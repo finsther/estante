@@ -1,22 +1,26 @@
 import {useQuery} from '@tanstack/react-query';
-import {channelNames} from '../shared/contract/channel-names';
+import {queryKeys} from './api/query-keys';
 import styles from './application.module.css';
+import {LibraryScreen} from './features/library/library-screen';
 import {messages} from './messages';
 
 export function Application() {
   const applicationInformation = useQuery({
-    queryKey: [channelNames.getApplicationInformation],
+    queryKey: queryKeys.applicationInformation,
     queryFn: () => window.estante.getApplicationInformation(),
   });
 
   return (
     <main className={styles.applicationShell}>
-      <h1 className={styles.title}>{messages.application.name}</h1>
-      {applicationInformation.data && (
-        <p className={styles.version}>
-          {messages.application.version(applicationInformation.data.version)}
-        </p>
-      )}
+      <header className={styles.header}>
+        <h1 className={styles.title}>{messages.application.name}</h1>
+        {applicationInformation.data && (
+          <p className={styles.version}>
+            {messages.application.version(applicationInformation.data.version)}
+          </p>
+        )}
+      </header>
+      <LibraryScreen />
     </main>
   );
 }

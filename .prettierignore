@@ -5,3 +5,4 @@ pnpm-lock.yaml
 pnpm-workspace.yaml
 design/tokens.json
 test-results/
+src/main/infrastructure/database/migrations/

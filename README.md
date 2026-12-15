@@ -16,21 +16,27 @@ pnpm dev
 
 ## Scripts
 
-| Script                 | What it does                                                          |
-| ---------------------- | --------------------------------------------------------------------- |
-| `pnpm dev`             | Runs the app with hot reload                                          |
-| `pnpm build`           | Builds main, preload and renderer into `out/`                         |
-| `pnpm check`           | Type checking, ESLint, Stylelint, Prettier and unit tests             |
-| `pnpm test`            | Unit tests with Vitest                                                |
-| `pnpm test:end-to-end` | Builds the app and opens it with Playwright                           |
-| `pnpm tokens`          | Regenerates `src/renderer/theme/tokens.css` from `design/tokens.json` |
+| Script                   | What it does                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| `pnpm dev`               | Runs the app with hot reload                                                    |
+| `pnpm build`             | Builds main, preload and renderer into `out/`                                   |
+| `pnpm check`             | Type checking, ESLint, Stylelint, Prettier and unit tests                       |
+| `pnpm test`              | Unit tests with Vitest                                                          |
+| `pnpm test:end-to-end`   | Builds the app and opens it with Playwright                                     |
+| `pnpm tokens`            | Regenerates `src/renderer/theme/tokens.css` from `design/tokens.json`           |
+| `pnpm database:generate` | Creates a migration after changing `src/main/infrastructure/database/schema.ts` |
 
 ## Layout
 
 ```
 src/
-  main/        Main process: the only one that touches the disk and the database
-    ipc/       Request handlers, validated with Zod
+  main/        Main process: the only one that writes to the database
+    domain/          Pure rules, such as choosing a game's executable
+    application/     Use cases
+    ports/           Interfaces the use cases depend on
+    infrastructure/  SQLite, the worker client and logging
+    ipc/             Request handlers and events, validated with Zod
+  worker/      Utility process for slow disk work, such as scanning folders
   preload/     Exposes window.estante to the renderer
   renderer/    React interface
     messages/  Interface text, one file per language

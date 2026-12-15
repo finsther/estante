@@ -14,13 +14,13 @@ describe('createRequestHandler', () => {
       greeting: `Hola, ${request.name}`,
     }));
 
-    await expect(handler({name: 'Ana'})).resolves.toEqual({greeting: 'Hola, Ana'});
+    await expect(handler({name: 'Ana'}, undefined)).resolves.toEqual({greeting: 'Hola, Ana'});
   });
 
   it('rejects a request that does not match the channel schema', async () => {
     const handler = createRequestHandler(greetChannel, () => ({greeting: 'Hola'}));
 
-    await expect(handler({name: 42})).rejects.toThrow(z.ZodError);
+    await expect(handler({name: 42}, undefined)).rejects.toThrow(z.ZodError);
   });
 
   it('rejects a response that does not match the channel schema', async () => {
@@ -29,6 +29,6 @@ describe('createRequestHandler', () => {
       () => ({farewell: 'Adiós'}) as unknown as {greeting: string},
     );
 
-    await expect(handler({name: 'Ana'})).rejects.toThrow(z.ZodError);
+    await expect(handler({name: 'Ana'}, undefined)).rejects.toThrow(z.ZodError);
   });
 });

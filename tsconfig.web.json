@@ -3,6 +3,8 @@
   "compilerOptions": {
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
+    // React Aria props reject an explicit undefined, which CSS Modules class lookups always include.
+    "exactOptionalPropertyTypes": false,
     "types": ["vite/client"],
     "tsBuildInfoFile": "./node_modules/.cache/tsconfig.web.tsbuildinfo"
   },

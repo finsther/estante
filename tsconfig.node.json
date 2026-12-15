@@ -11,6 +11,8 @@
     "src/shared/**/*",
     "scripts/**/*",
     "electron.vite.config.mts",
+    "drizzle.config.ts",
+    "src/worker/**/*",
     "vitest.config.mts",
     "playwright.config.mts",
     "tests/**/*"

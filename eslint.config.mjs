@@ -91,6 +91,13 @@ export default defineConfig(
     },
   },
   {
+    files: ['src/main/application/**/*.test.ts'],
+    rules: {
+      // Use cases are tested against a real in-memory SQLite database, as the architecture asks.
+      'import-x/no-restricted-paths': 'off',
+    },
+  },
+  {
     files: ['src/renderer/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat['recommended-latest']],
   },

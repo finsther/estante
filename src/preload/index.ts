@@ -1,12 +1,37 @@
 import {contextBridge, ipcRenderer} from 'electron';
-import {channelNames} from '../shared/contract/channel-names';
+import {eventChannelNames, requestChannelNames} from '../shared/contract/channel-names';
 import type {EstanteApi} from '../shared/contract/estante-api';
+import type {LibraryScanProgress} from '../shared/model/library-folder';
+
+function request<Response>(channelName: string, payload?: unknown): Promise<Response> {
+  return ipcRenderer.invoke(channelName, payload) as Promise<Response>;
+}
+
+function subscribe(channelName: string, listener: (payload: unknown) => void): () => void {
+  const handler = (event: Electron.IpcRendererEvent, payload: unknown): void => {
+    listener(payload);
+  };
+  ipcRenderer.on(channelName, handler);
+  return () => {
+    ipcRenderer.removeListener(channelName, handler);
+  };
+}
 
 const estanteApi: EstanteApi = {
-  getApplicationInformation: () =>
-    ipcRenderer.invoke(channelNames.getApplicationInformation) as ReturnType<
-      EstanteApi['getApplicationInformation']
-    >,
+  getApplicationInformation: () => request(requestChannelNames.getApplicationInformation),
+  addLibraryFolder: () => request(requestChannelNames.addLibraryFolder),
+  listLibraryFolders: () => request(requestChannelNames.listLibraryFolders),
+  scanLibraryFolder: scanRequest => request(requestChannelNames.scanLibraryFolder, scanRequest),
+  listGames: () => request(requestChannelNames.listGames),
+  onLibraryChanged: listener =>
+    subscribe(eventChannelNames.libraryChanged, () => {
+      listener();
+    }),
+  // The main process validates every event payload against its schema before sending it.
+  onScanProgressed: listener =>
+    subscribe(eventChannelNames.scanProgressed, payload => {
+      listener(payload as LibraryScanProgress);
+    }),
 };
 
 contextBridge.exposeInMainWorld('estante', estanteApi);

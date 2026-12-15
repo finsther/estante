@@ -7,7 +7,7 @@ export default defineConfig({
       {
         test: {
           name: 'main',
-          include: ['src/main/**/*.test.ts', 'src/shared/**/*.test.ts'],
+          include: ['src/main/**/*.test.ts', 'src/shared/**/*.test.ts', 'src/worker/**/*.test.ts'],
           environment: 'node',
         },
       },
@@ -18,6 +18,7 @@ export default defineConfig({
           name: 'renderer',
           include: ['src/renderer/**/*.test.tsx'],
           environment: 'jsdom',
+          setupFiles: ['src/renderer/testing/clean-up-after-each-test.ts'],
         },
       },
     ],

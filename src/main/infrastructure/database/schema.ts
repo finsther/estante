@@ -1,0 +1,34 @@
+import {integer, sqliteTable, text, uniqueIndex} from 'drizzle-orm/sqlite-core';
+
+export const libraryFolders = sqliteTable('library_folders', {
+  id: integer('id').primaryKey({autoIncrement: true}),
+  path: text('path').notNull().unique(),
+  addedAt: integer('added_at', {mode: 'timestamp_ms'}).notNull(),
+  lastScannedAt: integer('last_scanned_at', {mode: 'timestamp_ms'}),
+  isFound: integer('is_found', {mode: 'boolean'}).notNull().default(true),
+});
+
+export const games = sqliteTable(
+  'games',
+  {
+    id: integer('id').primaryKey({autoIncrement: true}),
+    store: text('store', {enum: ['local']}).notNull(),
+    storeGameId: text('store_game_id').notNull(),
+    libraryFolderId: integer('library_folder_id').references(() => libraryFolders.id, {
+      onDelete: 'set null',
+    }),
+    addedAt: integer('added_at', {mode: 'timestamp_ms'}).notNull(),
+    isHidden: integer('is_hidden', {mode: 'boolean'}).notNull().default(false),
+  },
+  table => [uniqueIndex('games_store_game_unique').on(table.store, table.storeGameId)],
+);
+
+export const gameLaunch = sqliteTable('game_launch', {
+  gameId: integer('game_id')
+    .primaryKey()
+    .references(() => games.id, {onDelete: 'cascade'}),
+  executablePath: text('executable_path').notNull(),
+  gameFolderPath: text('game_folder_path').notNull(),
+  launchArguments: text('launch_arguments').notNull().default(''),
+  watchedExecutablePath: text('watched_executable_path'),
+});
