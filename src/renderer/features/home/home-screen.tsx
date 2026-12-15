@@ -1,4 +1,6 @@
 import {useQuery} from '@tanstack/react-query';
+import {useLocation} from '@tanstack/react-router';
+import {useEffect, useRef, type Ref} from 'react';
 import type {GameSummary} from '../../../shared/model/game';
 import {gamesQuery} from '../../api/library-queries';
 import {ExpressiveShape} from '../../components/expressive-shape';
@@ -60,9 +62,10 @@ interface FeaturedGameHeroProperties {
   game: GameSummary;
   now: Date;
   onPlay: (game: GameSummary) => void;
+  playButtonReference: Ref<HTMLButtonElement>;
 }
 
-function FeaturedGameHero({game, now, onPlay}: FeaturedGameHeroProperties) {
+function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGameHeroProperties) {
   return (
     <section key={game.id} className={styles.hero} aria-labelledby="featured-game-title">
       <h1 id="featured-game-title" className={styles.title} title={game.name}>
@@ -73,6 +76,7 @@ function FeaturedGameHero({game, now, onPlay}: FeaturedGameHeroProperties) {
         {messages.home.notPlayedYet(game.addedAt, now)}
       </p>
       <HeroActionButton
+        ref={playButtonReference}
         iconName="play_arrow"
         onPress={() => {
           onPlay(game);
@@ -89,13 +93,29 @@ function GameShowcase({games, now}: {games: readonly GameSummary[]; now: Date}) 
   const launchGame = useLaunchGame();
   const recent = recentGames(games, featuredGameId);
   const shownGame = featuredGame(recent, featuredGameId);
+  const playButtonReference = useRef<HTMLButtonElement>(null);
+  const shouldFocusPlayButton = useLocation({
+    select: location => location.state.shouldFocusPlayButton === true,
+  });
+
+  // A game opened from Biblioteca is one key press away from playing.
+  useEffect(() => {
+    if (shouldFocusPlayButton) {
+      playButtonReference.current?.focus();
+    }
+  }, [shouldFocusPlayButton]);
 
   if (shownGame === undefined) {
     return null;
   }
   return (
     <>
-      <FeaturedGameHero game={shownGame} now={now} onPlay={launchGame.mutate} />
+      <FeaturedGameHero
+        game={shownGame}
+        now={now}
+        onPlay={launchGame.mutate}
+        playButtonReference={playButtonReference}
+      />
       <RecentGamesShelf
         recentGames={recent}
         libraryGameCount={games.length}

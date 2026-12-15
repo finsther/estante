@@ -1,4 +1,4 @@
-import type {ReactNode} from 'react';
+import type {ReactNode, Ref} from 'react';
 import {Button} from 'react-aria-components';
 import {ExpressiveShape} from '../../components/expressive-shape';
 import {Icon} from '../../components/icon';
@@ -8,11 +8,12 @@ interface HeroActionButtonProperties {
   iconName: string;
   onPress: () => void;
   children: ReactNode;
+  ref?: Ref<HTMLButtonElement>;
 }
 
-export function HeroActionButton({iconName, onPress, children}: HeroActionButtonProperties) {
+export function HeroActionButton({iconName, onPress, children, ref}: HeroActionButtonProperties) {
   return (
-    <Button className={styles.heroActionButton} onPress={onPress}>
+    <Button ref={ref} className={styles.heroActionButton} onPress={onPress}>
       <span className={styles.icon}>
         <ExpressiveShape shape="nineSidedCookie" className={styles.shape} />
         <Icon name={iconName} isFilled />

@@ -67,6 +67,7 @@ describe('openDatabase', () => {
       addedAt,
       lastScannedAt: null,
       isFound: true,
+      gameCount: 1,
     });
     expect(games.list()).toEqual([
       expect.objectContaining({name: 'Celeste', executablePath: '/games/Celeste/Celeste.exe'}),

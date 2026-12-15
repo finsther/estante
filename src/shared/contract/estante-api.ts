@@ -13,6 +13,9 @@ export interface EstanteApi {
   scanLibraryFolder(
     request: RequestOf<RequestChannels['scanLibraryFolder']>,
   ): Promise<ResponseOf<RequestChannels['scanLibraryFolder']>>;
+  removeLibraryFolder(
+    request: RequestOf<RequestChannels['removeLibraryFolder']>,
+  ): Promise<ResponseOf<RequestChannels['removeLibraryFolder']>>;
   listGames(): Promise<ResponseOf<RequestChannels['listGames']>>;
   launchGame(
     request: RequestOf<RequestChannels['launchGame']>,

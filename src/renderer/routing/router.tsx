@@ -45,6 +45,10 @@ declare module '@tanstack/react-router' {
   interface Register {
     router: ApplicationRouter;
   }
+
+  interface HistoryState {
+    shouldFocusPlayButton?: boolean;
+  }
 }
 
 declare module 'react-aria-components' {
