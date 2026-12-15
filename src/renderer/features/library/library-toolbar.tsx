@@ -1,0 +1,130 @@
+import {
+  Button as AriaButton,
+  Input,
+  MenuTrigger,
+  SearchField,
+  ToggleButton,
+  ToggleButtonGroup,
+} from 'react-aria-components';
+import type {GameStore} from '../../../shared/model/game';
+import {Button} from '../../components/button';
+import {Icon} from '../../components/icon';
+import {SelectionMenu} from '../../components/selection-menu';
+import {messages} from '../../messages';
+import {FilterChipMenu} from './filter-chip-menu';
+import styles from './library-toolbar.module.css';
+import {
+  librarySortOrders,
+  libraryViewModes,
+  useLibraryViewStore,
+  type LibraryViewMode,
+} from './library-view-store';
+
+const viewModeIconNames: Record<LibraryViewMode, string> = {
+  largeGrid: 'grid_view',
+  smallGrid: 'apps',
+  list: 'view_list',
+};
+
+const sortOrderOptions = librarySortOrders.map(sortOrder => ({
+  key: sortOrder,
+  label: messages.library.sortOrders[sortOrder],
+}));
+
+interface LibraryToolbarProperties {
+  searchText: string;
+  onSearchTextChange: (searchText: string) => void;
+  storesInLibrary: readonly GameStore[];
+  hasActiveFilters: boolean;
+  onClearFilters: () => void;
+}
+
+export function LibraryToolbar({
+  searchText,
+  onSearchTextChange,
+  storesInLibrary,
+  hasActiveFilters,
+  onClearFilters,
+}: LibraryToolbarProperties) {
+  const {viewMode, sortOrder, storeFilter, showAs, sortBy, filterByStore} = useLibraryViewStore();
+
+  return (
+    <div className={styles.toolbar}>
+      <SearchField
+        className={styles.searchField}
+        aria-label={messages.library.search}
+        value={searchText}
+        onChange={onSearchTextChange}
+      >
+        <Icon name="search" />
+        <Input className={styles.searchInput} placeholder={messages.library.search} />
+        <AriaButton className={styles.clearSearch} aria-label={messages.library.clearSearch}>
+          <Icon name="close" />
+        </AriaButton>
+      </SearchField>
+      <div className={styles.filters} role="group" aria-label={messages.library.filters}>
+        <FilterChipMenu
+          filterName={messages.library.storeFilter}
+          noFilterLabel={messages.library.allStores}
+          options={storesInLibrary.map(store => ({key: store, label: messages.stores[store]}))}
+          selectedKey={storeFilter}
+          onSelectionChange={filterByStore}
+        />
+        {hasActiveFilters && (
+          <Button variant="text" onPress={onClearFilters}>
+            {messages.library.clearFilters}
+          </Button>
+        )}
+      </div>
+      <div className={styles.viewOptions}>
+        <MenuTrigger>
+          <AriaButton
+            className={styles.sortButton}
+            aria-label={messages.library.sortByLabel(messages.library.sortOrders[sortOrder])}
+          >
+            <Icon name="sort" className={styles.sortButtonIcon} />
+            <span className={styles.sortButtonValue}>{messages.library.sortOrders[sortOrder]}</span>
+            <Icon name="arrow_drop_down" className={styles.sortButtonIcon} />
+          </AriaButton>
+          <SelectionMenu
+            label={messages.library.sortBy}
+            placement="bottom end"
+            options={sortOrderOptions}
+            selectedKey={sortOrder}
+            onSelect={sortBy}
+          />
+        </MenuTrigger>
+        <ToggleButtonGroup
+          className={styles.viewModes}
+          aria-label={messages.library.viewMode}
+          selectionMode="single"
+          disallowEmptySelection
+          selectedKeys={[viewMode]}
+          onSelectionChange={selectedKeys => {
+            const selectedViewMode = libraryViewModes.find(mode => selectedKeys.has(mode));
+            if (selectedViewMode !== undefined) {
+              showAs(selectedViewMode);
+            }
+          }}
+        >
+          {libraryViewModes.map(mode => (
+            <ToggleButton
+              key={mode}
+              id={mode}
+              className={styles.viewModeButton}
+              aria-label={messages.library.viewModes[mode]}
+            >
+              {({isSelected}) => (
+                <Icon
+                  name={viewModeIconNames[mode]}
+                  isFilled={isSelected}
+                  className={styles.viewModeIcon}
+                />
+              )}
+            </ToggleButton>
+          ))}
+        </ToggleButtonGroup>
+      </div>
+    </div>
+  );
+}

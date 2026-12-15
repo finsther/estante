@@ -1,0 +1,87 @@
+import {useMutation, useQuery} from '@tanstack/react-query';
+import type {LibraryFolder, LibraryScanProgress} from '../../../shared/model/library-folder';
+import {libraryFoldersQuery} from '../../api/library-queries';
+import {useScanProgress} from '../../api/use-library-events';
+import {Button} from '../../components/button';
+import {Icon} from '../../components/icon';
+import {messages} from '../../messages';
+import {
+  useAddLibraryFolder,
+  useIsLastAddedFolderAlreadyInLibrary,
+} from '../library-folders/use-add-library-folder';
+import styles from './settings-screen.module.css';
+
+const folderMessages = messages.settings.libraryFolders;
+
+function folderStatus(folder: LibraryFolder, progress: LibraryScanProgress | undefined): string {
+  if (progress !== undefined) {
+    return folderMessages.scanning(progress.scannedFolderCount, progress.totalFolderCount);
+  }
+  if (!folder.isFound) {
+    return folderMessages.folderNotFound;
+  }
+  if (folder.lastScannedAt === null) {
+    return folderMessages.neverScanned;
+  }
+  return folderMessages.lastScan(folder.lastScannedAt);
+}
+
+export function LibraryFoldersCard() {
+  const scanProgress = useScanProgress();
+  const libraryFolders = useQuery(libraryFoldersQuery);
+  const addFolder = useAddLibraryFolder();
+  const isLastAddedFolderAlreadyInLibrary = useIsLastAddedFolderAlreadyInLibrary();
+  const scanFolder = useMutation({
+    mutationFn: (libraryFolderId: number) => window.estante.scanLibraryFolder({libraryFolderId}),
+  });
+
+  return (
+    <section className={styles.card} aria-labelledby="library-folders-heading">
+      <h2 id="library-folders-heading" className={styles.cardHeading}>
+        {folderMessages.heading}
+      </h2>
+      {libraryFolders.data?.length === 0 && (
+        <p className={styles.cardMessage}>{folderMessages.noFolders}</p>
+      )}
+      <ul className={styles.rows}>
+        {libraryFolders.data?.map(folder => (
+          <li key={folder.id} className={styles.row} data-missing={!folder.isFound || undefined}>
+            <Icon name={folder.isFound ? 'folder' : 'folder_off'} className={styles.rowIcon} />
+            <div className={styles.rowText}>
+              <span className={styles.folderPath}>{folder.path}</span>
+              <span className={styles.rowSupportingText}>
+                {folderStatus(folder, scanProgress.get(folder.id))}
+              </span>
+            </div>
+            <Button
+              variant="outlined"
+              iconName="refresh"
+              isDisabled={scanProgress.has(folder.id)}
+              onPress={() => {
+                scanFolder.mutate(folder.id);
+              }}
+            >
+              {folderMessages.scanAgain}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {isLastAddedFolderAlreadyInLibrary && (
+        <p className={styles.cardMessage} role="status">
+          {folderMessages.folderAlreadyAdded}
+        </p>
+      )}
+      <div className={styles.cardFooter}>
+        <Button
+          variant="tonal"
+          iconName="create_new_folder"
+          onPress={() => {
+            addFolder.mutate();
+          }}
+        >
+          {folderMessages.addFolder}
+        </Button>
+      </div>
+    </section>
+  );
+}

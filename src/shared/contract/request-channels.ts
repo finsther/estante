@@ -42,4 +42,9 @@ export const requestChannels = {
     request: z.undefined(),
     response: z.array(gameSummarySchema),
   },
+  launchGame: {
+    name: requestChannelNames.launchGame,
+    request: z.object({gameId: z.number().int().positive()}),
+    response: resultSchema(z.undefined(), ['unknownGame', 'launchFailed']),
+  },
 } satisfies Record<keyof typeof requestChannelNames, RequestChannel>;

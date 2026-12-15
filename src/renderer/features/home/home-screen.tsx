@@ -1,0 +1,129 @@
+import {useQuery} from '@tanstack/react-query';
+import type {GameSummary} from '../../../shared/model/game';
+import {gamesQuery} from '../../api/library-queries';
+import {ExpressiveShape} from '../../components/expressive-shape';
+import {Icon} from '../../components/icon';
+import {messages} from '../../messages';
+import {useFeaturedGameStore} from '../games/featured-game-store';
+import {featuredGame, recentGames} from '../games/recent-games';
+import {useLaunchGame} from '../games/use-launch-game';
+import {useAddLibraryFolder} from '../library-folders/use-add-library-folder';
+import {GreetingClock} from './greeting-clock';
+import {HeroActionButton} from './hero-action-button';
+import styles from './home-screen.module.css';
+import {RecentGamesShelf} from './recent-games-shelf';
+import {useCurrentTime} from './use-current-time';
+
+function Welcome() {
+  const addFolder = useAddLibraryFolder();
+
+  return (
+    <div className={styles.welcome}>
+      <section className={styles.hero} aria-labelledby="welcome-title">
+        <p className={styles.kicker}>{messages.home.welcomeKicker}</p>
+        <h1 id="welcome-title" className={styles.title}>
+          {messages.home.welcomeTitle}
+        </h1>
+        <p className={styles.description}>{messages.home.welcomeDescription}</p>
+        <HeroActionButton
+          iconName="create_new_folder"
+          onPress={() => {
+            addFolder.mutate();
+          }}
+        >
+          {messages.home.addGameFolder}
+        </HeroActionButton>
+      </section>
+      <section className={styles.howItWorks} aria-labelledby="how-it-works-heading">
+        <h2 id="how-it-works-heading" className={styles.howItWorksHeading}>
+          {messages.home.howItWorksHeading}
+        </h2>
+        <ol className={styles.steps}>
+          {messages.home.steps.map((step, index) => (
+            <li key={step.title} className={styles.step}>
+              <span className={styles.stepIcon}>
+                <ExpressiveShape shape="nineSidedCookie" className={styles.stepIconShape} />
+                <Icon name={step.iconName} />
+              </span>
+              <span className={styles.stepNumber}>{messages.home.stepNumber(index + 1)}</span>
+              <strong className={styles.stepTitle}>{step.title}</strong>
+              <p className={styles.stepDescription}>{step.description}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+interface FeaturedGameHeroProperties {
+  game: GameSummary;
+  now: Date;
+  onPlay: (game: GameSummary) => void;
+}
+
+function FeaturedGameHero({game, now, onPlay}: FeaturedGameHeroProperties) {
+  return (
+    <section key={game.id} className={styles.hero} aria-labelledby="featured-game-title">
+      <h1 id="featured-game-title" className={styles.title} title={game.name}>
+        {game.name}
+      </h1>
+      <p className={styles.lastPlayed}>
+        <Icon name="history" className={styles.lastPlayedIcon} />
+        {messages.home.notPlayedYet(game.addedAt, now)}
+      </p>
+      <HeroActionButton
+        iconName="play_arrow"
+        onPress={() => {
+          onPlay(game);
+        }}
+      >
+        {messages.games.play}
+      </HeroActionButton>
+    </section>
+  );
+}
+
+function GameShowcase({games, now}: {games: readonly GameSummary[]; now: Date}) {
+  const {featuredGameId, featureGame} = useFeaturedGameStore();
+  const launchGame = useLaunchGame();
+  const recent = recentGames(games, featuredGameId);
+  const shownGame = featuredGame(recent, featuredGameId);
+
+  if (shownGame === undefined) {
+    return null;
+  }
+  return (
+    <>
+      <FeaturedGameHero game={shownGame} now={now} onPlay={launchGame.mutate} />
+      <RecentGamesShelf
+        recentGames={recent}
+        libraryGameCount={games.length}
+        featuredGameId={shownGame.id}
+        onFeatureGame={game => {
+          featureGame(game.id);
+        }}
+        onPlay={launchGame.mutate}
+      />
+    </>
+  );
+}
+
+export function HomeScreen() {
+  const games = useQuery(gamesQuery);
+  const now = useCurrentTime();
+
+  return (
+    <>
+      <div className={styles.backdrop} aria-hidden="true" />
+      {games.data !== undefined && (
+        <div className={styles.home}>
+          <header className={styles.topBar}>
+            <GreetingClock now={now} />
+          </header>
+          {games.data.length === 0 ? <Welcome /> : <GameShowcase games={games.data} now={now} />}
+        </div>
+      )}
+    </>
+  );
+}

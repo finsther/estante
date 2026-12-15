@@ -1,4 +1,5 @@
 import {integer, sqliteTable, text, uniqueIndex} from 'drizzle-orm/sqlite-core';
+import {gameStores} from '../../../shared/model/game';
 
 export const libraryFolders = sqliteTable('library_folders', {
   id: integer('id').primaryKey({autoIncrement: true}),
@@ -12,7 +13,7 @@ export const games = sqliteTable(
   'games',
   {
     id: integer('id').primaryKey({autoIncrement: true}),
-    store: text('store', {enum: ['local']}).notNull(),
+    store: text('store', {enum: gameStores}).notNull(),
     storeGameId: text('store_game_id').notNull(),
     libraryFolderId: integer('library_folder_id').references(() => libraryFolders.id, {
       onDelete: 'set null',

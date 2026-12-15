@@ -1,0 +1,196 @@
+.backdrop {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 78%;
+  background:
+    radial-gradient(55% 70% at 72% 26%, var(--md-sys-color-primary-container), transparent 70%),
+    radial-gradient(40% 60% at 34% 78%, var(--md-sys-color-tertiary-container), transparent 72%),
+    repeating-linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--md-sys-color-on-surface) 5%, transparent) 0 2px,
+      transparent 2px 18px
+    ),
+    var(--md-sys-color-surface-container-low);
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, var(--md-sys-color-scrim) 45%, transparent);
+}
+
+.home {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  animation: home-enter var(--md-sys-motion-duration-medium4)
+    var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-6);
+  min-height: 48px;
+  padding: var(--spacing-6) var(--spacing-6) 0 0;
+}
+
+.welcome {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+.hero {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: var(--spacing-6) var(--spacing-6) var(--spacing-6) 0;
+  animation: hero-enter 560ms var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.kicker {
+  margin: 0;
+  color: var(--md-sys-color-primary);
+  font: var(--md-sys-typescale-label-large);
+}
+
+.title {
+  display: -webkit-box;
+  margin: var(--spacing-2) 0 var(--spacing-4);
+  overflow: hidden;
+  font: var(--md-sys-typescale-display-large);
+  font-size: clamp(45px, 4.4vw, 57px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.welcome .title {
+  -webkit-line-clamp: 3;
+}
+
+.last-played {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin: calc(-1 * var(--spacing-2)) 0 var(--spacing-8);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-body-medium);
+}
+
+.last-played-icon {
+  font-size: 18px;
+}
+
+.description {
+  max-width: 60ch;
+  margin: 0 0 var(--spacing-8);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-body-large);
+}
+
+.how-it-works {
+  padding: 0 var(--spacing-6) var(--spacing-8) 0;
+}
+
+.how-it-works-heading {
+  margin: 0;
+  font: var(--md-sys-typescale-headline-small);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--spacing-4);
+  margin: var(--spacing-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  padding: var(--spacing-6);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.step-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--spacing-3);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.step-icon > :last-child {
+  position: relative;
+}
+
+.step-icon-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--md-sys-color-secondary-container);
+}
+
+.step-number {
+  color: var(--md-sys-color-primary);
+  font: var(--md-sys-typescale-label-medium);
+}
+
+.step-title {
+  color: var(--md-sys-color-on-surface);
+  font: var(--md-sys-typescale-title-medium);
+}
+
+.step-description {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-body-medium);
+}
+
+@media (height <= 760px) {
+  .top-bar {
+    padding-top: var(--spacing-4);
+  }
+
+  .hero {
+    padding-top: var(--spacing-2);
+    padding-bottom: var(--spacing-4);
+  }
+
+  .title {
+    margin: var(--spacing-1) 0 var(--spacing-2);
+    font-size: 45px;
+    line-height: 52px;
+  }
+
+  .last-played {
+    margin-bottom: var(--spacing-6);
+  }
+}
+
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+@keyframes home-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

@@ -14,6 +14,9 @@ export interface EstanteApi {
     request: RequestOf<RequestChannels['scanLibraryFolder']>,
   ): Promise<ResponseOf<RequestChannels['scanLibraryFolder']>>;
   listGames(): Promise<ResponseOf<RequestChannels['listGames']>>;
+  launchGame(
+    request: RequestOf<RequestChannels['launchGame']>,
+  ): Promise<ResponseOf<RequestChannels['launchGame']>>;
   onLibraryChanged(listener: () => void): Unsubscribe;
   onScanProgressed(
     listener: (progress: PayloadOf<typeof eventChannels.scanProgressed>) => void,

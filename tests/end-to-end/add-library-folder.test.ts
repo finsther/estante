@@ -19,22 +19,51 @@ test('adds a folder and finds the games inside it', async () => {
 
   const application = await launchEstante();
   const mainWindow = await application.firstWindow();
+  const navigationRail = mainWindow.getByRole('navigation', {name: 'Navegación principal'});
+  await expect(mainWindow.getByRole('heading', {name: 'Empieza tu biblioteca'})).toBeVisible();
+
+  await chooseFolderInNextDialog(application, libraryFolderPath);
+  await navigationRail.getByRole('button', {name: 'Añadir carpeta de juegos'}).click();
+
+  await expect(mainWindow.getByRole('heading', {name: 'Biblioteca', exact: true})).toBeVisible();
+  await expect(mainWindow.getByText('2 juegos')).toBeVisible();
+  const gameGrid = mainWindow.getByRole('grid', {name: 'Juegos'});
+  await expect(gameGrid.getByRole('row', {name: 'Celeste. Ver en Inicio'})).toBeVisible();
+  await expect(gameGrid.getByRole('row', {name: 'Hollow Knight. Ver en Inicio'})).toBeVisible();
+  await mainWindow.screenshot({path: 'test-results/library-grid.png'});
+
+  await mainWindow.getByRole('searchbox', {name: 'Buscar en la biblioteca'}).fill('holl');
+  await expect(mainWindow.getByText('1 de 2 juegos')).toBeVisible();
+  await mainWindow.getByRole('searchbox', {name: 'Buscar en la biblioteca'}).clear();
+  await mainWindow.getByRole('radio', {name: 'Lista'}).click();
+  await expect(mainWindow.getByRole('rowheader', {name: 'Hollow Knight'})).toBeVisible();
+  await mainWindow.screenshot({path: 'test-results/library-list.png'});
+
+  await mainWindow.getByRole('rowheader', {name: 'Celeste'}).click();
+  await expect(mainWindow.getByRole('heading', {level: 1, name: 'Celeste'})).toBeVisible();
+  await expect(navigationRail.getByRole('link', {name: 'Inicio'})).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   await expect(
-    mainWindow.getByText('Añade la carpeta donde guardas tus juegos para empezar.'),
+    mainWindow
+      .getByRole('listbox', {name: 'Juegos recientes'})
+      .getByRole('option', {name: 'Celeste'}),
+  ).toHaveAttribute('aria-selected', 'true');
+  await mainWindow.screenshot({path: 'test-results/home-featured-game.png'});
+
+  await mainWindow.getByRole('button', {name: 'Jugar', exact: true}).click();
+  await expect(
+    mainWindow.getByText('No se pudo abrir Celeste. Revisa que el ejecutable siga en su carpeta.'),
   ).toBeVisible();
 
-  await chooseFolderInNextDialog(application, libraryFolderPath);
-  await mainWindow.getByRole('button', {name: 'Añadir carpeta'}).click();
-
+  await navigationRail.getByRole('link', {name: 'Ajustes'}).click();
   await expect(mainWindow.getByText(libraryFolderPath, {exact: true})).toBeVisible();
-  await expect(mainWindow.getByRole('heading', {name: '2 juegos'})).toBeVisible();
-  await expect(mainWindow.getByText('Celeste', {exact: true})).toBeVisible();
-  await expect(mainWindow.getByText('Hollow Knight', {exact: true})).toBeVisible();
   await expect(mainWindow.getByText(/^Último escaneo:/)).toBeVisible();
-  await mainWindow.screenshot({path: 'test-results/library-after-scan.png'});
+  await mainWindow.screenshot({path: 'test-results/settings-folders.png'});
 
   await chooseFolderInNextDialog(application, libraryFolderPath);
-  await mainWindow.getByRole('button', {name: 'Añadir carpeta'}).click();
+  await mainWindow.getByRole('button', {name: 'Añadir carpeta', exact: true}).click();
   await expect(mainWindow.getByText('Esa carpeta ya está en tu biblioteca.')).toBeVisible();
 
   await application.close();

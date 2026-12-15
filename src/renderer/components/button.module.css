@@ -1,0 +1,54 @@
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--spacing-2);
+  height: 48px;
+  padding: 0 var(--spacing-6);
+  border: none;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: none;
+  font: var(--md-sys-typescale-label-large);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--md-sys-motion-spring-fast-duration) var(--md-sys-motion-spring-fast);
+}
+
+.button[data-pressed] {
+  transform: scale(0.96);
+}
+
+.button[data-focus-visible] {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.button[data-disabled] {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.icon {
+  font-size: 20px;
+}
+
+.filled {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.tonal {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.outlined {
+  border: 1px solid var(--md-sys-color-outline);
+  color: var(--md-sys-color-primary);
+}
+
+.text {
+  height: 40px;
+  padding: 0 var(--spacing-3);
+  color: var(--md-sys-color-primary);
+}

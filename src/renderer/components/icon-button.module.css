@@ -1,0 +1,54 @@
+.icon-button {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: none;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  transition: transform var(--md-sys-motion-spring-fast-duration) var(--md-sys-motion-spring-fast);
+}
+
+.icon-button::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: currentcolor;
+  content: '';
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-duration-short4);
+}
+
+.icon-button[data-hovered]::after {
+  opacity: 0.08;
+}
+
+.icon-button[data-pressed] {
+  transform: scale(0.94);
+}
+
+.icon-button[data-pressed]::after {
+  opacity: 0.12;
+}
+
+.icon-button[data-focus-visible] {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.filled {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.tonal {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}

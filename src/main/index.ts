@@ -6,6 +6,7 @@ import {configureLogging} from './infrastructure/configure-logging';
 import {openDatabase} from './infrastructure/database/open-database';
 import {SqliteGameRepository} from './infrastructure/database/sqlite-game-repository';
 import {SqliteLibraryFolderRepository} from './infrastructure/database/sqlite-library-folder-repository';
+import {DetachedProcessGameLauncher} from './infrastructure/process/detached-process-game-launcher';
 import {WorkerLibraryFolderScanner} from './infrastructure/worker/worker-library-folder-scanner';
 import {registerRequestHandlers} from './ipc/register-request-handlers';
 import {rendererLibraryEvents} from './ipc/renderer-library-events';
@@ -31,6 +32,7 @@ async function start(): Promise<void> {
   registerRequestHandlers({
     libraryFolders,
     games,
+    launcher: new DetachedProcessGameLauncher(),
     clock,
     developmentServerUrl,
     scanLibraryFolder: createScanLibraryFolder({

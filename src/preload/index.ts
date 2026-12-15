@@ -23,6 +23,7 @@ const estanteApi: EstanteApi = {
   listLibraryFolders: () => request(requestChannelNames.listLibraryFolders),
   scanLibraryFolder: scanRequest => request(requestChannelNames.scanLibraryFolder, scanRequest),
   listGames: () => request(requestChannelNames.listGames),
+  launchGame: launchRequest => request(requestChannelNames.launchGame, launchRequest),
   onLibraryChanged: listener =>
     subscribe(eventChannelNames.libraryChanged, () => {
       listener();

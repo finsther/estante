@@ -16,9 +16,15 @@ export default defineConfig({
         css: {modules: {localsConvention: 'camelCaseOnly'}},
         test: {
           name: 'renderer',
-          include: ['src/renderer/**/*.test.tsx'],
+          include: ['src/renderer/**/*.test.{ts,tsx}'],
           environment: 'jsdom',
-          setupFiles: ['src/renderer/testing/clean-up-after-each-test.ts'],
+          setupFiles: [
+            'src/renderer/testing/clean-up-after-each-test.ts',
+            'src/renderer/testing/stub-layout-apis.ts',
+          ],
+          // material-color-utilities 0.4.0 has one import without a file extension, which only a bundler resolves.
+          server: {deps: {inline: ['@material/material-color-utilities']}},
+          css: {include: [/theme\/tokens\.css/]},
         },
       },
     ],

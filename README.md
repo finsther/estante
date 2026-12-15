@@ -34,13 +34,18 @@ src/
     domain/          Pure rules, such as choosing a game's executable
     application/     Use cases
     ports/           Interfaces the use cases depend on
-    infrastructure/  SQLite, the worker client and logging
+    infrastructure/  SQLite, the worker client, game launching and logging
     ipc/             Request handlers and events, validated with Zod
   worker/      Utility process for slow disk work, such as scanning folders
   preload/     Exposes window.estante to the renderer
   renderer/    React interface
-    messages/  Interface text, one file per language
-    theme/     Generated tokens and global styles
+    routing/     Routes: Inicio (/), Biblioteca (/library) and Ajustes (/settings)
+    layout/      Application shell and navigation rail
+    features/    One folder per screen or feature
+    components/  Shared React Aria components
+    api/         Queries and main-process events
+    messages/    Interface text, one file per language
+    theme/       Generated tokens, global styles and the dynamic color scheme
   shared/
     contract/  IPC channels and the EstanteApi type shared by every process
 design/        Design tokens exported from the design system

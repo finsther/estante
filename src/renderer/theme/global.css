@@ -1,5 +1,24 @@
 :root {
+  /* color-mix() keeps the glass tinted by the dynamic scheme, so these cannot be fixed design tokens. */
+  --glass: color-mix(in srgb, var(--md-sys-color-surface-container) 44%, transparent);
+  /* stylelint-disable color-no-hex -- The glass catches white light, which is not a scheme role. */
+  --glass-sheen: linear-gradient(
+    160deg,
+    color-mix(in srgb, #fff 12%, transparent),
+    transparent 55%
+  );
+  --glass-highlight: inset 0 1px 0 color-mix(in srgb, #fff 9%, transparent);
+  /* stylelint-enable color-no-hex */
+  --glass-effect: blur(20px) saturate(1.8);
+  --glass-edge: color-mix(in srgb, var(--md-sys-color-on-surface) 20%, transparent);
+
   color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 html,
@@ -10,9 +29,17 @@ body,
 }
 
 body {
+  overflow: hidden;
   background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
-  font-family: var(--md-sys-typescale-body-medium-font);
-  font-size: var(--md-sys-typescale-body-medium-size);
-  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font: var(--md-sys-typescale-body-large);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

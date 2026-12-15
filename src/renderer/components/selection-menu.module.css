@@ -1,0 +1,63 @@
+.popover {
+  min-width: var(--trigger-width);
+  max-height: 320px;
+  overflow: auto;
+  padding: var(--spacing-1);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container);
+  box-shadow: var(--shadow-menu);
+  transform-origin: top;
+}
+
+.popover[data-entering] {
+  animation: menu-enter var(--md-sys-motion-duration-medium2)
+    var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.menu {
+  outline: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  height: 44px;
+  padding: 0 var(--spacing-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  color: var(--md-sys-color-on-surface);
+  font: var(--md-sys-typescale-body-large);
+  white-space: nowrap;
+  outline: none;
+  cursor: pointer;
+}
+
+.item[data-focused] {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.item[data-selected] {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.item[data-selected][data-focus-visible] {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: -2px;
+}
+
+.check-icon {
+  font-size: 20px;
+  visibility: hidden;
+}
+
+.item[data-selected] .check-icon {
+  visibility: visible;
+}
+
+@keyframes menu-enter {
+  from {
+    opacity: 0;
+    transform: scaleY(0.8);
+  }
+}

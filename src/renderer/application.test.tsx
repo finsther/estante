@@ -1,29 +1,50 @@
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import {act, render, screen} from '@testing-library/react';
-import {beforeEach, describe, expect, it} from 'vitest';
+import {createMemoryHistory} from '@tanstack/react-router';
+import {act, render, screen, within} from '@testing-library/react';
+import {userEvent} from '@testing-library/user-event';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 import type {EstanteApi} from '../shared/contract/estante-api';
+import type {GameSummary} from '../shared/model/game';
 import type {LibraryScanProgress} from '../shared/model/library-folder';
 import {Application} from './application';
+import {useFeaturedGameStore} from './features/games/featured-game-store';
+import {useLibraryViewStore} from './features/library/library-view-store';
+import {createApplicationRouter} from './routing/router';
 
 const addedAt = new Date('2026-12-15T10:00:00Z');
+
+const celeste: GameSummary = {
+  id: 7,
+  name: 'Celeste',
+  store: 'local',
+  executablePath: 'D:\\Juegos\\Celeste\\Celeste.exe',
+  gameFolderPath: 'D:\\Juegos\\Celeste',
+  addedAt,
+};
+
+const hollowKnight: GameSummary = {
+  id: 8,
+  name: 'Hollow Knight',
+  store: 'local',
+  executablePath: 'D:\\Juegos\\Hollow Knight\\hollow_knight.exe',
+  gameFolderPath: 'D:\\Juegos\\Hollow Knight',
+  addedAt: new Date('2026-12-15T11:00:00Z'),
+};
+
+let games: GameSummary[];
+let addLibraryFolderResult: Awaited<ReturnType<EstanteApi['addLibraryFolder']>>;
 let scanProgressListeners: ((progress: LibraryScanProgress) => void)[];
+let launchGameResult: Awaited<ReturnType<EstanteApi['launchGame']>>;
+const launchGame = vi.fn<EstanteApi['launchGame']>(() => Promise.resolve(launchGameResult));
 
 const estanteApi: EstanteApi = {
   getApplicationInformation: () => Promise.resolve({version: '0.1.0'}),
-  addLibraryFolder: () => Promise.resolve({ok: false, error: {code: 'selectionCancelled'}}),
+  addLibraryFolder: () => Promise.resolve(addLibraryFolderResult),
   listLibraryFolders: () =>
     Promise.resolve([{id: 1, path: 'D:\\Juegos', addedAt, lastScannedAt: null, isFound: true}]),
   scanLibraryFolder: () => Promise.resolve({ok: true, value: {addedGameCount: 0}}),
-  listGames: () =>
-    Promise.resolve([
-      {
-        id: 7,
-        name: 'Celeste',
-        executablePath: 'D:\\Juegos\\Celeste\\Celeste.exe',
-        gameFolderPath: 'D:\\Juegos\\Celeste',
-        addedAt,
-      },
-    ]),
+  listGames: () => Promise.resolve(games),
+  launchGame,
   onLibraryChanged: () => () => undefined,
   onScanProgressed: listener => {
     scanProgressListeners.push(listener);
@@ -31,38 +52,184 @@ const estanteApi: EstanteApi = {
   },
 };
 
-function renderApplication(): void {
+function renderApplication(path = '/'): void {
+  const router = createApplicationRouter(createMemoryHistory({initialEntries: [path]}));
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <Application />
+      <Application router={router} />
     </QueryClientProvider>,
   );
 }
 
+function expectInOrder(
+  container: HTMLElement,
+  role: 'option' | 'row' | 'rowheader',
+  accessibleNames: (string | RegExp)[],
+): void {
+  expect(within(container).getAllByRole(role)).toEqual(
+    accessibleNames.map(name => within(container).getByRole(role, {name})),
+  );
+}
+
+function navigationRail(): HTMLElement {
+  return screen.getByRole('navigation', {name: 'Navegación principal'});
+}
+
 describe('Application', () => {
   beforeEach(() => {
+    games = [];
+    addLibraryFolderResult = {ok: false, error: {code: 'selectionCancelled'}};
     scanProgressListeners = [];
+    launchGameResult = {ok: true, value: undefined};
+    launchGame.mockClear();
+    useFeaturedGameStore.setState({featuredGameId: undefined});
+    useLibraryViewStore.setState({
+      viewMode: 'largeGrid',
+      sortOrder: 'name',
+      storeFilter: undefined,
+    });
     Object.defineProperty(window, 'estante', {value: estanteApi, configurable: true});
   });
 
-  it('shows the application name and the version from the main process', async () => {
+  it('opens on Inicio with the welcome when the library is empty', async () => {
     renderApplication();
 
-    expect(screen.getByRole('heading', {name: 'Estante'})).toBeDefined();
-    expect(await screen.findByText('Versión 0.1.0')).toBeDefined();
+    expect(await screen.findByRole('heading', {name: 'Empieza tu biblioteca'})).toBeDefined();
+    expect(
+      within(navigationRail()).getByRole('link', {name: 'Inicio'}).getAttribute('aria-current'),
+    ).toBe('page');
   });
 
-  it('lists the library folders and their games', async () => {
+  it('features the most recently added game on Inicio and plays it', async () => {
+    games = [celeste, hollowKnight];
     renderApplication();
+
+    expect(await screen.findByRole('heading', {level: 1, name: 'Hollow Knight'})).toBeDefined();
+    const recentGames = screen.getByRole('listbox', {name: 'Juegos recientes'});
+    expectInOrder(recentGames, 'option', ['Hollow Knight', 'Celeste']);
+
+    await userEvent.click(screen.getByRole('button', {name: 'Jugar'}));
+
+    expect(launchGame).toHaveBeenCalledWith({gameId: hollowKnight.id});
+    expect(await screen.findByText('Abriendo Hollow Knight.')).toBeDefined();
+  });
+
+  it('features the cover picked on the Recientes shelf', async () => {
+    games = [celeste, hollowKnight];
+    renderApplication();
+    const recentGames = await screen.findByRole('listbox', {name: 'Juegos recientes'});
+
+    await userEvent.click(within(recentGames).getByRole('option', {name: 'Celeste'}));
+
+    expect(await screen.findByRole('heading', {level: 1, name: 'Celeste'})).toBeDefined();
+  });
+
+  it('says so when a game cannot be opened', async () => {
+    games = [celeste];
+    launchGameResult = {ok: false, error: {code: 'launchFailed'}};
+    renderApplication();
+
+    await userEvent.click(await screen.findByRole('button', {name: 'Jugar'}));
+
+    expect(
+      await screen.findByText(
+        'No se pudo abrir Celeste. Revisa que el ejecutable siga en su carpeta.',
+      ),
+    ).toBeDefined();
+  });
+
+  it('moves to Biblioteca from the navigation rail', async () => {
+    games = [celeste];
+    renderApplication();
+    await screen.findByRole('heading', {level: 1, name: 'Celeste'});
+
+    await userEvent.click(within(navigationRail()).getByRole('link', {name: 'Biblioteca'}));
+
+    expect(await screen.findByRole('heading', {name: 'Biblioteca'})).toBeDefined();
+    expect(screen.getByText('1 juego')).toBeDefined();
+    expect(
+      within(navigationRail()).getByRole('link', {name: 'Biblioteca'}).getAttribute('aria-current'),
+    ).toBe('page');
+  });
+
+  it('offers to add a folder when the library is empty', async () => {
+    renderApplication('/library');
+
+    expect(await screen.findByRole('heading', {name: 'Tu biblioteca está vacía'})).toBeDefined();
+    expect(
+      within(screen.getByRole('main')).getByRole('button', {name: 'Añadir carpeta de juegos'}),
+    ).toBeDefined();
+    expect(screen.queryByRole('searchbox')).toBeNull();
+  });
+
+  it('searches the library and clears the search', async () => {
+    games = [celeste, hollowKnight];
+    renderApplication('/library');
+    const gameGrid = await screen.findByRole('grid', {name: 'Juegos'});
+
+    await userEvent.type(screen.getByRole('searchbox', {name: 'Buscar en la biblioteca'}), 'holl');
+
+    expectInOrder(gameGrid, 'row', ['Hollow Knight. Ver en Inicio']);
+    expect(screen.getByText('1 de 2 juegos')).toBeDefined();
+
+    await userEvent.type(screen.getByRole('searchbox'), 'zzz');
+    expect(screen.getByText('Ningún juego coincide con la búsqueda o los filtros.')).toBeDefined();
+
+    await userEvent.click(
+      within(screen.getByRole('group', {name: 'Filtros'})).getByRole('button', {
+        name: 'Limpiar filtros',
+      }),
+    );
+    expect(await screen.findByText('2 juegos')).toBeDefined();
+  });
+
+  it('sorts the library by the most recently added', async () => {
+    games = [celeste, hollowKnight];
+    renderApplication('/library');
+    const gameGrid = await screen.findByRole('grid', {name: 'Juegos'});
+    expectInOrder(gameGrid, 'row', ['Celeste. Ver en Inicio', 'Hollow Knight. Ver en Inicio']);
+
+    await userEvent.click(screen.getByRole('button', {name: 'Ordenar por: Título (A–Z)'}));
+    await userEvent.click(screen.getByRole('menuitemradio', {name: 'Añadidos recientemente'}));
+
+    expectInOrder(gameGrid, 'row', ['Hollow Knight. Ver en Inicio', 'Celeste. Ver en Inicio']);
+  });
+
+  it('shows the library as a sortable list', async () => {
+    games = [celeste, hollowKnight];
+    renderApplication('/library');
+    await screen.findByRole('grid', {name: 'Juegos'});
+
+    await userEvent.click(screen.getByRole('radio', {name: 'Lista'}));
+    const gameTable = screen.getByRole('grid', {name: 'Juegos'});
+    await userEvent.click(within(gameTable).getByRole('columnheader', {name: 'Título'}));
+
+    expectInOrder(gameTable, 'rowheader', [/^Hollow Knight/, 'Celeste']);
+  });
+
+  it('opens a game from Biblioteca on Inicio', async () => {
+    games = [celeste, hollowKnight];
+    renderApplication('/library');
+    const gameGrid = await screen.findByRole('grid', {name: 'Juegos'});
+
+    await userEvent.click(within(gameGrid).getByRole('row', {name: 'Celeste. Ver en Inicio'}));
+
+    expect(await screen.findByRole('heading', {level: 1, name: 'Celeste'})).toBeDefined();
+    expect(
+      within(navigationRail()).getByRole('link', {name: 'Inicio'}).getAttribute('aria-current'),
+    ).toBe('page');
+  });
+
+  it('lists the library folders and the version in Ajustes', async () => {
+    renderApplication('/settings');
 
     expect(await screen.findByText('D:\\Juegos')).toBeDefined();
     expect(screen.getByText('Aún sin escanear')).toBeDefined();
-    expect(await screen.findByRole('heading', {name: '1 juego'})).toBeDefined();
-    expect(screen.getByText('Celeste')).toBeDefined();
+    expect(await screen.findByText('Versión 0.1.0')).toBeDefined();
   });
 
   it('shows scan progress on the folder being scanned', async () => {
-    renderApplication();
+    renderApplication('/settings');
     await screen.findByText('D:\\Juegos');
 
     act(() => {
@@ -75,5 +242,18 @@ describe('Application', () => {
     expect(screen.getByRole('button', {name: 'Escanear de nuevo'}).hasAttribute('disabled')).toBe(
       true,
     );
+  });
+
+  it('takes a folder that is already in the library to Ajustes and says so', async () => {
+    addLibraryFolderResult = {ok: false, error: {code: 'folderAlreadyAdded'}};
+    renderApplication();
+    await screen.findByRole('heading', {name: 'Empieza tu biblioteca'});
+
+    await userEvent.click(
+      within(navigationRail()).getByRole('button', {name: 'Añadir carpeta de juegos'}),
+    );
+
+    expect(await screen.findByRole('heading', {name: 'Ajustes'})).toBeDefined();
+    expect(screen.getByRole('status').textContent).toBe('Esa carpeta ya está en tu biblioteca.');
   });
 });

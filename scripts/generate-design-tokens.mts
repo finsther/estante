@@ -131,6 +131,10 @@ const sharedEntries: [string, string][] = [
     group.styles.flatMap((style): [string, string][] => {
       const prefix = `md-sys-typescale-${style.name}`;
       return [
+        [
+          prefix,
+          `${String(style.fontWeight)} ${style.fontSize}/${style.lineHeight} var(--md-ref-typeface-${style.family ?? group.family})`,
+        ],
         [`${prefix}-font`, `var(--md-ref-typeface-${style.family ?? group.family})`],
         [`${prefix}-size`, style.fontSize],
         [`${prefix}-line-height`, style.lineHeight],

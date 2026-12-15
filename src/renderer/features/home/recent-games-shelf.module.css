@@ -1,0 +1,184 @@
+.recent-games {
+  flex: none;
+}
+
+.heading {
+  margin: 0;
+  padding-right: var(--spacing-6);
+  font: var(--md-sys-typescale-headline-small);
+  white-space: nowrap;
+}
+
+.shelf-frame {
+  position: relative;
+}
+
+.shelf {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--spacing-6);
+  min-height: 248px;
+  margin-left: calc(-1 * var(--navigation-rail-width));
+  padding: var(--spacing-8) var(--spacing-6) var(--spacing-8) var(--navigation-rail-width);
+  overflow-x: auto;
+  scroll-padding-inline: var(--navigation-rail-width) var(--spacing-6);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.shelf-frame[data-can-scroll-forward] .shelf {
+  mask-image: linear-gradient(to right, var(--md-sys-color-scrim) calc(100% - 120px), transparent);
+}
+
+.covers {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--spacing-6);
+  outline: none;
+}
+
+.cover-item {
+  --lift: 0px;
+  --scale: 1;
+  --turn: -16deg;
+
+  flex: 0 0 144px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: var(--shadow-cover);
+  outline: none;
+  cursor: pointer;
+  transform: perspective(800px) translateY(var(--lift)) scale(var(--scale)) rotateY(var(--turn));
+  transition:
+    transform var(--md-sys-motion-spring-default-duration) var(--md-sys-motion-spring-default),
+    filter var(--md-sys-motion-duration-medium4),
+    box-shadow var(--md-sys-motion-duration-long2);
+  scroll-snap-align: start;
+}
+
+.cover-item[data-hovered] {
+  --turn: -8deg;
+}
+
+.cover-item[data-selected] {
+  --lift: -16px;
+  --scale: 1.06;
+  --turn: 0deg;
+
+  box-shadow: var(--shadow-cover-selected);
+}
+
+.covers:has([data-selected]) .cover-item:not([data-selected]) {
+  filter: brightness(0.6) saturate(0.75);
+}
+
+.cover-item[data-focus-visible] {
+  outline: 2px solid var(--md-sys-color-on-surface);
+  outline-offset: 4px;
+}
+
+.cover {
+  width: 100%;
+}
+
+.whole-library-link {
+  display: flex;
+  flex: 0 0 144px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: var(--spacing-2);
+  aspect-ratio: 2 / 3;
+  padding: var(--spacing-3);
+  border: 2px dashed var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: center;
+  text-decoration: none;
+  outline: none;
+  transition:
+    background var(--md-sys-motion-duration-short4),
+    border-color var(--md-sys-motion-duration-short4);
+  scroll-snap-align: start;
+}
+
+.whole-library-link[data-hovered] {
+  border-color: var(--md-sys-color-outline);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+}
+
+.whole-library-link[data-focus-visible] {
+  outline: 2px solid var(--md-sys-color-on-surface);
+  outline-offset: 4px;
+}
+
+.whole-library-icon {
+  color: var(--md-sys-color-primary);
+  font-size: 32px;
+}
+
+.whole-library-title {
+  color: var(--md-sys-color-on-surface);
+  font: var(--md-sys-typescale-title-small);
+}
+
+.whole-library-count {
+  font: var(--md-sys-typescale-body-small);
+}
+
+.scroll-backward,
+.scroll-forward {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 48px;
+  height: 48px;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  box-shadow: var(--shadow-shelf-nav);
+  opacity: 0;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.scroll-backward {
+  left: var(--spacing-2);
+}
+
+.scroll-forward {
+  right: var(--spacing-4);
+}
+
+.shelf-frame[data-can-scroll-backward]:hover .scroll-backward,
+.shelf-frame[data-can-scroll-forward]:hover .scroll-forward {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (height <= 760px) {
+  .shelf {
+    min-height: 0;
+    padding-top: var(--spacing-6);
+    padding-bottom: var(--spacing-4);
+  }
+
+  .cover-item,
+  .whole-library-link {
+    flex-basis: 112px;
+  }
+}
+
+@media (width >= 1680px) {
+  .cover-item,
+  .whole-library-link {
+    flex-basis: 176px;
+  }
+}

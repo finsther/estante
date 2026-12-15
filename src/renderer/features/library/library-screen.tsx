@@ -1,102 +1,138 @@
-import {useMutation, useQuery} from '@tanstack/react-query';
-import {Button} from 'react-aria-components';
-import type {LibraryFolder, LibraryScanProgress} from '../../../shared/model/library-folder';
-import {queryKeys} from '../../api/query-keys';
-import {useLibraryChanges, useScanProgress} from '../../api/use-library-events';
+import {useQuery} from '@tanstack/react-query';
+import {useNavigate} from '@tanstack/react-router';
+import {useState} from 'react';
+import type {GameSummary} from '../../../shared/model/game';
+import {gamesQuery} from '../../api/library-queries';
+import {Button} from '../../components/button';
+import {ExpressiveShape} from '../../components/expressive-shape';
+import {Icon} from '../../components/icon';
+import {Page} from '../../components/page';
 import {messages} from '../../messages';
+import {useFeaturedGameStore} from '../games/featured-game-store';
+import {featuredGame, recentGames} from '../games/recent-games';
+import {useLaunchGame} from '../games/use-launch-game';
+import {useAddLibraryFolder} from '../library-folders/use-add-library-folder';
+import {GameCardGrid} from './game-card-grid';
+import {GameTable} from './game-table';
+import {filterAndSortGames, hasActiveFilters, storesInLibrary} from './library-games';
 import styles from './library-screen.module.css';
+import {LibraryToolbar} from './library-toolbar';
+import {useLibraryViewStore} from './library-view-store';
 
-function folderStatus(folder: LibraryFolder, progress: LibraryScanProgress | undefined): string {
-  if (progress !== undefined) {
-    return messages.library.scanning(progress.scannedFolderCount, progress.totalFolderCount);
+function EmptyLibrary() {
+  const addFolder = useAddLibraryFolder();
+
+  return (
+    <div className={styles.emptyLibrary}>
+      <span className={styles.emptyLibraryIcon}>
+        <ExpressiveShape shape="nineSidedCookie" className={styles.emptyLibraryShape} />
+        <Icon name="sports_esports" isFilled />
+      </span>
+      <h2 className={styles.emptyLibraryTitle}>{messages.library.emptyLibraryTitle}</h2>
+      <p className={styles.emptyLibraryDescription}>{messages.library.emptyLibraryDescription}</p>
+      <Button
+        variant="filled"
+        iconName="create_new_folder"
+        onPress={() => {
+          addFolder.mutate();
+        }}
+      >
+        {messages.library.addGameFolder}
+      </Button>
+    </div>
+  );
+}
+
+function NoMatchingGames({onClearFilters}: {onClearFilters: () => void}) {
+  return (
+    <div className={styles.noMatches}>
+      <Icon name="search_off" className={styles.noMatchesIcon} />
+      <p className={styles.noMatchesText}>{messages.library.noMatches}</p>
+      <Button variant="tonal" iconName="filter_alt_off" onPress={onClearFilters}>
+        {messages.library.clearFilters}
+      </Button>
+    </div>
+  );
+}
+
+function Library({games}: {games: readonly GameSummary[]}) {
+  const navigate = useNavigate();
+  const launchGame = useLaunchGame();
+  const {featuredGameId: chosenGameId, featureGame} = useFeaturedGameStore();
+  const featuredGameId = featuredGame(recentGames(games, chosenGameId), chosenGameId)?.id;
+  const {viewMode, sortOrder, storeFilter, sortBy, filterByStore} = useLibraryViewStore();
+  const [searchText, setSearchText] = useState('');
+  const filters = {searchText, store: storeFilter};
+  const shownGames = filterAndSortGames(games, filters, sortOrder);
+
+  function clearFilters(): void {
+    setSearchText('');
+    filterByStore(undefined);
   }
-  if (!folder.isFound) {
-    return messages.library.folderNotFound;
+
+  function showInHome(game: GameSummary): void {
+    featureGame(game.id);
+    void navigate({to: '/'});
   }
-  if (folder.lastScannedAt === null) {
-    return messages.library.neverScanned;
+
+  function play(game: GameSummary): void {
+    launchGame.mutate(game);
   }
-  return messages.library.lastScan(folder.lastScannedAt);
+
+  return (
+    <Page
+      title={messages.library.title}
+      supportingText={
+        shownGames.length === games.length
+          ? messages.library.gameCount(games.length)
+          : messages.library.filteredGameCount(shownGames.length, games.length)
+      }
+      toolbar={
+        <LibraryToolbar
+          searchText={searchText}
+          onSearchTextChange={setSearchText}
+          storesInLibrary={storesInLibrary(games)}
+          hasActiveFilters={hasActiveFilters(filters)}
+          onClearFilters={clearFilters}
+        />
+      }
+    >
+      {shownGames.length === 0 && <NoMatchingGames onClearFilters={clearFilters} />}
+      {shownGames.length > 0 && viewMode === 'list' && (
+        <GameTable
+          games={shownGames}
+          sortOrder={sortOrder}
+          onSortOrderChange={sortBy}
+          featuredGameId={featuredGameId}
+          onShowInHome={showInHome}
+          onPlay={play}
+        />
+      )}
+      {shownGames.length > 0 && viewMode !== 'list' && (
+        <GameCardGrid
+          games={shownGames}
+          cardSize={viewMode === 'largeGrid' ? 'large' : 'small'}
+          featuredGameId={featuredGameId}
+          onShowInHome={showInHome}
+          onPlay={play}
+        />
+      )}
+    </Page>
+  );
 }
 
 export function LibraryScreen() {
-  useLibraryChanges();
-  const scanProgress = useScanProgress();
-  const libraryFolders = useQuery({
-    queryKey: queryKeys.libraryFolders,
-    queryFn: () => window.estante.listLibraryFolders(),
-  });
-  const games = useQuery({queryKey: queryKeys.games, queryFn: () => window.estante.listGames()});
-  const addFolder = useMutation({mutationFn: () => window.estante.addLibraryFolder()});
-  const scanFolder = useMutation({
-    mutationFn: (libraryFolderId: number) => window.estante.scanLibraryFolder({libraryFolderId}),
-  });
+  const games = useQuery(gamesQuery);
 
-  const folderAlreadyAdded =
-    addFolder.data?.ok === false && addFolder.data.error.code === 'folderAlreadyAdded';
-
-  return (
-    <div className={styles.libraryScreen}>
-      <section className={styles.section} aria-labelledby="library-folders-heading">
-        <header className={styles.sectionHeader}>
-          <h2 id="library-folders-heading" className={styles.sectionTitle}>
-            {messages.library.foldersHeading}
-          </h2>
-          <Button
-            className={styles.filledButton}
-            onPress={() => {
-              addFolder.mutate();
-            }}
-          >
-            <span className={`material-symbols-rounded ${styles.icon ?? ''}`} aria-hidden="true">
-              create_new_folder
-            </span>
-            {messages.library.addFolder}
-          </Button>
-        </header>
-        {folderAlreadyAdded && <p role="status">{messages.library.folderAlreadyAdded}</p>}
-        {libraryFolders.data?.length === 0 && (
-          <p className={styles.emptyState}>{messages.library.noFolders}</p>
-        )}
-        <ul className={styles.list}>
-          {libraryFolders.data?.map(folder => (
-            <li key={folder.id} className={styles.folderRow}>
-              <div className={styles.rowText}>
-                <span className={styles.folderPath}>{folder.path}</span>
-                <span className={styles.supportingText}>
-                  {folderStatus(folder, scanProgress.get(folder.id))}
-                </span>
-              </div>
-              <Button
-                className={styles.outlinedButton}
-                isDisabled={scanProgress.has(folder.id)}
-                onPress={() => {
-                  scanFolder.mutate(folder.id);
-                }}
-              >
-                {messages.library.scanAgain}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className={styles.section} aria-labelledby="library-games-heading">
-        <h2 id="library-games-heading" className={styles.sectionTitle}>
-          {messages.library.gamesHeading(games.data?.length ?? 0)}
-        </h2>
-        {games.data?.length === 0 && (
-          <p className={styles.emptyState}>{messages.library.noGames}</p>
-        )}
-        <ul className={styles.list}>
-          {games.data?.map(game => (
-            <li key={game.id} className={styles.gameRow}>
-              <span className={styles.gameName}>{game.name}</span>
-              <span className={styles.supportingText}>{game.executablePath}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </div>
-  );
+  if (games.data === undefined) {
+    return null;
+  }
+  if (games.data.length === 0) {
+    return (
+      <Page title={messages.library.title} supportingText={messages.library.gameCount(0)}>
+        <EmptyLibrary />
+      </Page>
+    );
+  }
+  return <Library games={games.data} />;
 }
