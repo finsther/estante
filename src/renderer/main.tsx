@@ -1,0 +1,25 @@
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/manrope';
+import '@fontsource-variable/jetbrains-mono';
+import 'material-symbols/rounded.css';
+import './theme/tokens.css';
+import './theme/global.css';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+import {StrictMode} from 'react';
+import {createRoot} from 'react-dom/client';
+import {Application} from './application';
+
+const rootElement = document.getElementById('root');
+if (rootElement === null) {
+  throw new Error('index.html is missing the #root element');
+}
+
+const queryClient = new QueryClient();
+
+createRoot(rootElement).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <Application />
+    </QueryClientProvider>
+  </StrictMode>,
+);
