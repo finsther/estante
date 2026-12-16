@@ -1,4 +1,5 @@
 import {useMatchRoute, useNavigate} from '@tanstack/react-router';
+import type {Ref} from 'react';
 import {Button, Link, Tooltip, TooltipTrigger} from 'react-aria-components';
 import {ExpressiveShape} from '../components/expressive-shape';
 import {Icon} from '../components/icon';
@@ -12,7 +13,7 @@ const destinations = [
   {to: '/settings', iconName: 'settings', label: messages.navigation.settings},
 ] as const;
 
-export function NavigationRail() {
+export function NavigationRail({ref}: {ref: Ref<HTMLElement>}) {
   const matchRoute = useMatchRoute();
   const navigate = useNavigate();
   const addFolder = useAddLibraryFolder();
@@ -33,7 +34,7 @@ export function NavigationRail() {
   }
 
   return (
-    <nav className={styles.navigationRail} aria-label={messages.navigation.label}>
+    <nav ref={ref} className={styles.navigationRail} aria-label={messages.navigation.label}>
       <TooltipTrigger delay={500}>
         <Button
           className={styles.addButton}

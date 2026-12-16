@@ -160,6 +160,12 @@ export const spanishMexicoMessages = {
       lastScan: (scannedAt: Date) => `Último escaneo: ${dateTimeFormat.format(scannedAt)}`,
       neverScanned: 'Aún sin escanear',
       folderNotFound: 'No se encontró la carpeta. Sus juegos siguen en tu biblioteca.',
+      noGamesFound:
+        'No se encontraron juegos. Elige la carpeta que contiene las carpetas de tus juegos.',
+      remove: 'Quitar de la biblioteca',
+      removeFolder: (folderPath: string) => `Quitar ${folderPath}`,
+      folderRemoved: 'Se quitó la carpeta y sus juegos de tu biblioteca.',
+      undo: 'Deshacer',
     },
     about: {
       heading: 'Acerca de',

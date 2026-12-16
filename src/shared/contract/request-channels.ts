@@ -37,6 +37,11 @@ export const requestChannels = {
       'unknownLibraryFolder',
     ]),
   },
+  removeLibraryFolder: {
+    name: requestChannelNames.removeLibraryFolder,
+    request: z.object({libraryFolderId: z.number().int().positive()}),
+    response: resultSchema(z.undefined(), ['unknownLibraryFolder']),
+  },
   listGames: {
     name: requestChannelNames.listGames,
     request: z.undefined(),

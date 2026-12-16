@@ -5,8 +5,9 @@ import {userEvent} from '@testing-library/user-event';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import type {EstanteApi} from '../shared/contract/estante-api';
 import type {GameSummary} from '../shared/model/game';
-import type {LibraryScanProgress} from '../shared/model/library-folder';
+import type {LibraryFolder, LibraryScanProgress} from '../shared/model/library-folder';
 import {Application} from './application';
+import {useSnackbarStore} from './components/snackbar-store';
 import {useFeaturedGameStore} from './features/games/featured-game-store';
 import {useLibraryViewStore} from './features/library/library-view-store';
 import {createApplicationRouter} from './routing/router';
@@ -32,17 +33,21 @@ const hollowKnight: GameSummary = {
 };
 
 let games: GameSummary[];
+let libraryFolders: LibraryFolder[];
 let addLibraryFolderResult: Awaited<ReturnType<EstanteApi['addLibraryFolder']>>;
 let scanProgressListeners: ((progress: LibraryScanProgress) => void)[];
 let launchGameResult: Awaited<ReturnType<EstanteApi['launchGame']>>;
 const launchGame = vi.fn<EstanteApi['launchGame']>(() => Promise.resolve(launchGameResult));
+const removeLibraryFolder = vi.fn<EstanteApi['removeLibraryFolder']>(() =>
+  Promise.resolve({ok: true, value: undefined}),
+);
 
 const estanteApi: EstanteApi = {
   getApplicationInformation: () => Promise.resolve({version: '0.1.0'}),
   addLibraryFolder: () => Promise.resolve(addLibraryFolderResult),
-  listLibraryFolders: () =>
-    Promise.resolve([{id: 1, path: 'D:\\Juegos', addedAt, lastScannedAt: null, isFound: true}]),
+  listLibraryFolders: () => Promise.resolve(libraryFolders),
   scanLibraryFolder: () => Promise.resolve({ok: true, value: {addedGameCount: 0}}),
+  removeLibraryFolder,
   listGames: () => Promise.resolve(games),
   launchGame,
   onLibraryChanged: () => () => undefined,
@@ -78,10 +83,15 @@ function navigationRail(): HTMLElement {
 describe('Application', () => {
   beforeEach(() => {
     games = [];
+    libraryFolders = [
+      {id: 1, path: 'D:\\Juegos', addedAt, lastScannedAt: null, isFound: true, gameCount: 0},
+    ];
     addLibraryFolderResult = {ok: false, error: {code: 'selectionCancelled'}};
     scanProgressListeners = [];
     launchGameResult = {ok: true, value: undefined};
     launchGame.mockClear();
+    removeLibraryFolder.mockClear();
+    useSnackbarStore.setState({message: undefined});
     useFeaturedGameStore.setState({featuredGameId: undefined});
     useLibraryViewStore.setState({
       viewMode: 'largeGrid',
@@ -136,6 +146,30 @@ describe('Application', () => {
         'No se pudo abrir Celeste. Revisa que el ejecutable siga en su carpeta.',
       ),
     ).toBeDefined();
+  });
+
+  it('walks through the section on screen before the next rail destination with Tab', async () => {
+    games = [celeste, hollowKnight];
+    renderApplication();
+    await screen.findByRole('heading', {level: 1, name: 'Hollow Knight'});
+    const homeLink = within(navigationRail()).getByRole('link', {name: 'Inicio'});
+    const libraryLink = within(navigationRail()).getByRole('link', {name: 'Biblioteca'});
+    const seeWholeLibraryLink = screen.getByRole('link', {name: /Ver toda la biblioteca/});
+    act(() => {
+      homeLink.focus();
+    });
+
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', {name: 'Jugar'}));
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole('option', {name: 'Hollow Knight'}));
+    await userEvent.tab();
+    expect(document.activeElement).toBe(seeWholeLibraryLink);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(libraryLink);
+
+    await userEvent.tab({shift: true});
+    expect(document.activeElement).toBe(seeWholeLibraryLink);
   });
 
   it('moves to Biblioteca from the navigation rail', async () => {
@@ -218,6 +252,7 @@ describe('Application', () => {
     expect(
       within(navigationRail()).getByRole('link', {name: 'Inicio'}).getAttribute('aria-current'),
     ).toBe('page');
+    expect(document.activeElement).toBe(screen.getByRole('button', {name: 'Jugar'}));
   });
 
   it('lists the library folders and the version in Ajustes', async () => {
@@ -242,6 +277,38 @@ describe('Application', () => {
     expect(screen.getByRole('button', {name: 'Escanear de nuevo'}).hasAttribute('disabled')).toBe(
       true,
     );
+  });
+
+  it('explains which folder to choose when a scanned folder has no games', async () => {
+    libraryFolders = [
+      {id: 1, path: 'D:\\PC Games', addedAt, lastScannedAt: addedAt, isFound: true, gameCount: 0},
+    ];
+    renderApplication('/settings');
+
+    expect(
+      await screen.findByText(
+        'No se encontraron juegos. Elige la carpeta que contiene las carpetas de tus juegos.',
+      ),
+    ).toBeDefined();
+  });
+
+  it('removes a folder only once the undo message is gone', async () => {
+    renderApplication('/settings');
+    await screen.findByText('D:\\Juegos');
+
+    await userEvent.click(screen.getByRole('button', {name: 'Quitar D:\\Juegos'}));
+    expect(screen.queryByText('D:\\Juegos')).toBeNull();
+    expect(screen.getByText('Se quitó la carpeta y sus juegos de tu biblioteca.')).toBeDefined();
+
+    await userEvent.click(screen.getByRole('button', {name: 'Deshacer'}));
+    expect(screen.getByText('D:\\Juegos')).toBeDefined();
+    expect(removeLibraryFolder).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', {name: 'Quitar D:\\Juegos'}));
+    act(() => {
+      useSnackbarStore.getState().dismiss();
+    });
+    expect(removeLibraryFolder).toHaveBeenCalledWith({libraryFolderId: 1});
   });
 
   it('takes a folder that is already in the library to Ajustes and says so', async () => {

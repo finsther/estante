@@ -3,6 +3,7 @@ export const requestChannelNames = {
   addLibraryFolder: 'library.addFolder',
   listLibraryFolders: 'library.listFolders',
   scanLibraryFolder: 'library.scanFolder',
+  removeLibraryFolder: 'library.removeFolder',
   listGames: 'games.list',
   launchGame: 'games.launch',
 } as const;

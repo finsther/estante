@@ -8,6 +8,7 @@ const CONTAINED_NAME_SCORE = 2;
 
 const supportExecutableNames: readonly RegExp[] = [
   /^unins\d*$/,
+  /^uninst$/,
   /uninstall/,
   /^setup$/,
   /[_-]setup$/,

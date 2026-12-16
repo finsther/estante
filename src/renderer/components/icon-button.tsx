@@ -12,19 +12,26 @@ interface IconButtonProperties extends Omit<AriaButtonProperties, 'className' | 
   variant: IconButtonVariant;
   iconName: string;
   'aria-label': string;
+  isDestructive?: boolean;
   className?: string;
 }
 
 export function IconButton({
   variant,
   iconName,
+  isDestructive = false,
   className,
   ...ariaButtonProperties
 }: IconButtonProperties) {
   return (
     <AriaButton
       {...ariaButtonProperties}
-      className={classNames(styles.iconButton, styles[variant], className)}
+      className={classNames(
+        styles.iconButton,
+        styles[variant],
+        isDestructive && styles.destructive,
+        className,
+      )}
     >
       <Icon name={iconName} isFilled={variant === 'filled'} />
     </AriaButton>

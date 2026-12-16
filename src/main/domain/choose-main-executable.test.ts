@@ -28,6 +28,15 @@ describe('chooseMainExecutable', () => {
     expect(chosen?.relativePath).toBe('Game.exe');
   });
 
+  it('ignores an uninstaller named uninst next to the launcher', () => {
+    const chosen = chooseMainExecutable('Neverness To Everness', [
+      executable('uninst.exe', 40),
+      executable('NTEGlobalLauncher.exe', 8),
+    ]);
+
+    expect(chosen?.relativePath).toBe('NTEGlobalLauncher.exe');
+  });
+
   it('understands build suffixes such as Win64 and Shipping', () => {
     const chosen = chooseMainExecutable('Stray', [
       executable('Launcher.exe', 5),

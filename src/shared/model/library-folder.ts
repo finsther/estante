@@ -6,6 +6,7 @@ export const libraryFolderSchema = z.object({
   addedAt: z.date(),
   lastScannedAt: z.date().nullable(),
   isFound: z.boolean(),
+  gameCount: z.number().int().nonnegative(),
 });
 
 export type LibraryFolder = z.infer<typeof libraryFolderSchema>;

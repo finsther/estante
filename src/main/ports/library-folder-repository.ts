@@ -6,4 +6,5 @@ export interface LibraryFolderRepository {
   findByPath(path: string): LibraryFolder | undefined;
   add(path: string, addedAt: Date): LibraryFolder;
   recordScan(id: number, scannedAt: Date, isFound: boolean): void;
+  removeWithItsGames(id: number): boolean;
 }

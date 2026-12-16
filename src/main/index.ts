@@ -33,6 +33,7 @@ async function start(): Promise<void> {
     libraryFolders,
     games,
     launcher: new DetachedProcessGameLauncher(),
+    events: rendererLibraryEvents,
     clock,
     developmentServerUrl,
     scanLibraryFolder: createScanLibraryFolder({

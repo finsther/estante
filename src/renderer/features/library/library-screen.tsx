@@ -72,7 +72,7 @@ function Library({games}: {games: readonly GameSummary[]}) {
 
   function showInHome(game: GameSummary): void {
     featureGame(game.id);
-    void navigate({to: '/'});
+    void navigate({to: '/', state: {shouldFocusPlayButton: true}});
   }
 
   function play(game: GameSummary): void {

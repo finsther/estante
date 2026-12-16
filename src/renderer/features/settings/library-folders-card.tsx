@@ -1,14 +1,18 @@
 import {useMutation, useQuery} from '@tanstack/react-query';
+import {TooltipTrigger} from 'react-aria-components';
 import type {LibraryFolder, LibraryScanProgress} from '../../../shared/model/library-folder';
 import {libraryFoldersQuery} from '../../api/library-queries';
 import {useScanProgress} from '../../api/use-library-events';
 import {Button} from '../../components/button';
 import {Icon} from '../../components/icon';
+import {IconButton} from '../../components/icon-button';
+import {PlainTooltip} from '../../components/plain-tooltip';
 import {messages} from '../../messages';
 import {
   useAddLibraryFolder,
   useIsLastAddedFolderAlreadyInLibrary,
 } from '../library-folders/use-add-library-folder';
+import {useRemoveLibraryFolder} from '../library-folders/use-remove-library-folder';
 import styles from './settings-screen.module.css';
 
 const folderMessages = messages.settings.libraryFolders;
@@ -23,6 +27,9 @@ function folderStatus(folder: LibraryFolder, progress: LibraryScanProgress | und
   if (folder.lastScannedAt === null) {
     return folderMessages.neverScanned;
   }
+  if (folder.gameCount === 0) {
+    return folderMessages.noGamesFound;
+  }
   return folderMessages.lastScan(folder.lastScannedAt);
 }
 
@@ -31,6 +38,10 @@ export function LibraryFoldersCard() {
   const libraryFolders = useQuery(libraryFoldersQuery);
   const addFolder = useAddLibraryFolder();
   const isLastAddedFolderAlreadyInLibrary = useIsLastAddedFolderAlreadyInLibrary();
+  const folderRemoval = useRemoveLibraryFolder();
+  const visibleFolders = libraryFolders.data?.filter(
+    folder => !folderRemoval.isRemoving(folder.id),
+  );
   const scanFolder = useMutation({
     mutationFn: (libraryFolderId: number) => window.estante.scanLibraryFolder({libraryFolderId}),
   });
@@ -40,11 +51,11 @@ export function LibraryFoldersCard() {
       <h2 id="library-folders-heading" className={styles.cardHeading}>
         {folderMessages.heading}
       </h2>
-      {libraryFolders.data?.length === 0 && (
+      {visibleFolders?.length === 0 && (
         <p className={styles.cardMessage}>{folderMessages.noFolders}</p>
       )}
       <ul className={styles.rows}>
-        {libraryFolders.data?.map(folder => (
+        {visibleFolders?.map(folder => (
           <li key={folder.id} className={styles.row} data-missing={!folder.isFound || undefined}>
             <Icon name={folder.isFound ? 'folder' : 'folder_off'} className={styles.rowIcon} />
             <div className={styles.rowText}>
@@ -63,6 +74,19 @@ export function LibraryFoldersCard() {
             >
               {folderMessages.scanAgain}
             </Button>
+            <TooltipTrigger delay={500}>
+              <IconButton
+                variant="standard"
+                iconName="link_off"
+                isDestructive
+                aria-label={folderMessages.removeFolder(folder.path)}
+                isDisabled={scanProgress.has(folder.id)}
+                onPress={() => {
+                  folderRemoval.removeFolder(folder.id);
+                }}
+              />
+              <PlainTooltip>{folderMessages.remove}</PlainTooltip>
+            </TooltipTrigger>
           </li>
         ))}
       </ul>

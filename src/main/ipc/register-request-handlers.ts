@@ -8,16 +8,19 @@ import {
   type AddLibraryFolderDependencies,
 } from '../application/add-library-folder';
 import {launchGame} from '../application/launch-game';
+import {removeLibraryFolder} from '../application/remove-library-folder';
 import type {ScanLibraryFolder} from '../application/scan-library-folder';
 import {mainProcessMessages} from '../messages/es-MX';
 import type {GameLauncher} from '../ports/game-launcher';
 import type {GameRepository} from '../ports/game-repository';
+import type {LibraryEvents} from '../ports/library-events';
 import {createRequestHandler, type RequestImplementation} from './create-request-handler';
 import {isTrustedSender} from './is-trusted-sender';
 
 export interface RequestHandlerDependencies extends AddLibraryFolderDependencies {
   readonly games: GameRepository;
   readonly launcher: GameLauncher;
+  readonly events: LibraryEvents;
   readonly scanLibraryFolder: ScanLibraryFolder;
   readonly developmentServerUrl: string | undefined;
 }
@@ -37,7 +40,8 @@ async function chooseFolder(event: IpcMainInvokeEvent): Promise<string | undefin
 }
 
 export function registerRequestHandlers(dependencies: RequestHandlerDependencies): void {
-  const {libraryFolders, games, launcher, scanLibraryFolder, developmentServerUrl} = dependencies;
+  const {libraryFolders, games, launcher, events, scanLibraryFolder, developmentServerUrl} =
+    dependencies;
 
   function scanInBackground(libraryFolderId: number): void {
     scanLibraryFolder(libraryFolderId).catch((error: unknown) => {
@@ -76,6 +80,10 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
 
   handle(requestChannels.scanLibraryFolder, ({libraryFolderId}) =>
     scanLibraryFolder(libraryFolderId),
+  );
+
+  handle(requestChannels.removeLibraryFolder, ({libraryFolderId}) =>
+    removeLibraryFolder({libraryFolders, events}, libraryFolderId),
   );
 
   handle(requestChannels.listGames, () => games.list());

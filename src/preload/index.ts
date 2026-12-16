@@ -22,6 +22,8 @@ const estanteApi: EstanteApi = {
   addLibraryFolder: () => request(requestChannelNames.addLibraryFolder),
   listLibraryFolders: () => request(requestChannelNames.listLibraryFolders),
   scanLibraryFolder: scanRequest => request(requestChannelNames.scanLibraryFolder, scanRequest),
+  removeLibraryFolder: removeRequest =>
+    request(requestChannelNames.removeLibraryFolder, removeRequest),
   listGames: () => request(requestChannelNames.listGames),
   launchGame: launchRequest => request(requestChannelNames.launchGame, launchRequest),
   onLibraryChanged: listener =>
