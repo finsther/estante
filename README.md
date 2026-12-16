@@ -22,7 +22,7 @@ pnpm dev
 | `pnpm build`             | Builds main, preload and renderer into `out/`                                   |
 | `pnpm check`             | Type checking, ESLint, Stylelint, Prettier and unit tests                       |
 | `pnpm test`              | Unit tests with Vitest                                                          |
-| `pnpm test:end-to-end`   | Builds the app and opens it with Playwright                                     |
+| `pnpm test:end-to-end`   | Downloads Electron if missing, builds the app and opens it with Playwright      |
 | `pnpm tokens`            | Regenerates `src/renderer/theme/tokens.css` from `design/tokens.json`           |
 | `pnpm database:generate` | Creates a migration after changing `src/main/infrastructure/database/schema.ts` |
 
