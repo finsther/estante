@@ -43,6 +43,11 @@
   outline-offset: 2px;
 }
 
+.icon-button[data-disabled] {
+  opacity: 0.38;
+  cursor: default;
+}
+
 .filled {
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
@@ -51,4 +56,8 @@
 .tonal {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
+}
+
+.destructive {
+  color: var(--md-sys-color-error);
 }

@@ -1,15 +1,46 @@
 import {Outlet, useRouter} from '@tanstack/react-router';
+import {useRef, type KeyboardEvent} from 'react';
 import {RouterProvider} from 'react-aria-components';
 import {useLibraryChanges} from '../api/use-library-events';
 import {Snackbar} from '../components/snackbar';
 import {useDynamicColorScheme} from '../theme/use-dynamic-color-scheme';
 import styles from './application-layout.module.css';
 import {NavigationRail} from './navigation-rail';
+import {nextInSectionTabOrder} from './section-tab-order';
 
 export function ApplicationLayout() {
   const router = useRouter();
   useLibraryChanges();
   useDynamicColorScheme();
+  const applicationReference = useRef<HTMLDivElement>(null);
+  const navigationRailReference = useRef<HTMLElement>(null);
+
+  function moveFocusInSectionOrder(event: KeyboardEvent<HTMLDivElement>): void {
+    const application = applicationReference.current;
+    const navigationRail = navigationRailReference.current;
+    if (
+      event.key !== 'Tab' ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      application === null ||
+      navigationRail === null ||
+      !(event.target instanceof Element)
+    ) {
+      return;
+    }
+    const nextElement = nextInSectionTabOrder(
+      application,
+      navigationRail,
+      event.target,
+      event.shiftKey,
+    );
+    if (nextElement !== undefined) {
+      event.preventDefault();
+      nextElement.focus();
+    }
+  }
 
   return (
     <RouterProvider
@@ -18,8 +49,12 @@ export function ApplicationLayout() {
       }}
       useHref={to => router.history.createHref(router.buildLocation({to}).href)}
     >
-      <div className={styles.application}>
-        <NavigationRail />
+      <div
+        ref={applicationReference}
+        className={styles.application}
+        onKeyDown={moveFocusInSectionOrder}
+      >
+        <NavigationRail ref={navigationRailReference} />
         <main className={styles.main}>
           <Outlet />
         </main>

@@ -1,9 +1,12 @@
 import {useMutation, useQuery} from '@tanstack/react-query';
+import {TooltipTrigger} from 'react-aria-components';
 import type {LibraryFolder, LibraryScanProgress} from '../../../shared/model/library-folder';
 import {libraryFoldersQuery} from '../../api/library-queries';
 import {useScanProgress} from '../../api/use-library-events';
 import {Button} from '../../components/button';
 import {Icon} from '../../components/icon';
+import {IconButton} from '../../components/icon-button';
+import {PlainTooltip} from '../../components/plain-tooltip';
 import {messages} from '../../messages';
 import {
   useAddLibraryFolder,
@@ -71,17 +74,19 @@ export function LibraryFoldersCard() {
             >
               {folderMessages.scanAgain}
             </Button>
-            <Button
-              variant="text"
-              iconName="folder_delete"
-              aria-label={folderMessages.removeFolder(folder.path)}
-              isDisabled={scanProgress.has(folder.id)}
-              onPress={() => {
-                folderRemoval.removeFolder(folder.id);
-              }}
-            >
-              {folderMessages.remove}
-            </Button>
+            <TooltipTrigger delay={500}>
+              <IconButton
+                variant="standard"
+                iconName="link_off"
+                isDestructive
+                aria-label={folderMessages.removeFolder(folder.path)}
+                isDisabled={scanProgress.has(folder.id)}
+                onPress={() => {
+                  folderRemoval.removeFolder(folder.id);
+                }}
+              />
+              <PlainTooltip>{folderMessages.remove}</PlainTooltip>
+            </TooltipTrigger>
           </li>
         ))}
       </ul>

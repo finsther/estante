@@ -148,6 +148,30 @@ describe('Application', () => {
     ).toBeDefined();
   });
 
+  it('walks through the section on screen before the next rail destination with Tab', async () => {
+    games = [celeste, hollowKnight];
+    renderApplication();
+    await screen.findByRole('heading', {level: 1, name: 'Hollow Knight'});
+    const homeLink = within(navigationRail()).getByRole('link', {name: 'Inicio'});
+    const libraryLink = within(navigationRail()).getByRole('link', {name: 'Biblioteca'});
+    const seeWholeLibraryLink = screen.getByRole('link', {name: /Ver toda la biblioteca/});
+    act(() => {
+      homeLink.focus();
+    });
+
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', {name: 'Jugar'}));
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole('option', {name: 'Hollow Knight'}));
+    await userEvent.tab();
+    expect(document.activeElement).toBe(seeWholeLibraryLink);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(libraryLink);
+
+    await userEvent.tab({shift: true});
+    expect(document.activeElement).toBe(seeWholeLibraryLink);
+  });
+
   it('moves to Biblioteca from the navigation rail', async () => {
     games = [celeste];
     renderApplication();
