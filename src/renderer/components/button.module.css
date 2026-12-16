@@ -52,3 +52,10 @@
   padding: 0 var(--spacing-3);
   color: var(--md-sys-color-primary);
 }
+
+.glassy {
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-sheen), var(--glass);
+  color: var(--md-sys-color-on-surface);
+  backdrop-filter: var(--glass-effect);
+}

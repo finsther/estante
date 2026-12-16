@@ -12,6 +12,7 @@ interface GameCardGridProperties {
   featuredGameId: number | undefined;
   onShowInHome: (game: GameSummary) => void;
   onPlay: (game: GameSummary) => void;
+  onShowDetails: (game: GameSummary) => void;
 }
 
 export function GameCardGrid({
@@ -20,6 +21,7 @@ export function GameCardGrid({
   featuredGameId,
   onShowInHome,
   onPlay,
+  onShowDetails,
 }: GameCardGridProperties) {
   return (
     <GridList
@@ -56,6 +58,14 @@ export function GameCardGrid({
               aria-label={messages.games.playGame(game.name)}
               onPress={() => {
                 onPlay(game);
+              }}
+            />
+            <IconButton
+              variant="tonal"
+              iconName="info"
+              aria-label={messages.games.detailsOf(game.name)}
+              onPress={() => {
+                onShowDetails(game);
               }}
             />
           </div>

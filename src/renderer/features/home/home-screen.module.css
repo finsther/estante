@@ -95,6 +95,13 @@
   font: var(--md-sys-typescale-body-large);
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
 .how-it-works {
   padding: 0 var(--spacing-6) var(--spacing-8) 0;
 }

@@ -7,10 +7,15 @@ import {
   addLibraryFolder,
   type AddLibraryFolderDependencies,
 } from '../application/add-library-folder';
+import {addGameExecutable} from '../application/add-game-executable';
+import {changeGameExecutable} from '../application/change-game-executable';
 import {launchGame} from '../application/launch-game';
 import {removeLibraryFolder} from '../application/remove-library-folder';
 import type {ScanLibraryFolder} from '../application/scan-library-folder';
+import {setGameInLibrary} from '../application/set-game-in-library';
+import {showGameInFolder} from '../application/show-game-in-folder';
 import {mainProcessMessages} from '../messages/es-MX';
+import type {FileExplorer} from '../ports/file-explorer';
 import type {GameLauncher} from '../ports/game-launcher';
 import type {GameRepository} from '../ports/game-repository';
 import type {LibraryEvents} from '../ports/library-events';
@@ -20,17 +25,16 @@ import {isTrustedSender} from './is-trusted-sender';
 export interface RequestHandlerDependencies extends AddLibraryFolderDependencies {
   readonly games: GameRepository;
   readonly launcher: GameLauncher;
+  readonly fileExplorer: FileExplorer;
   readonly events: LibraryEvents;
   readonly scanLibraryFolder: ScanLibraryFolder;
   readonly developmentServerUrl: string | undefined;
 }
 
-async function chooseFolder(event: IpcMainInvokeEvent): Promise<string | undefined> {
-  const options: Electron.OpenDialogOptions = {
-    title: mainProcessMessages.folderPicker.title,
-    buttonLabel: mainProcessMessages.folderPicker.confirm,
-    properties: ['openDirectory'],
-  };
+async function showOpenDialog(
+  event: IpcMainInvokeEvent,
+  options: Electron.OpenDialogOptions,
+): Promise<string | undefined> {
   const ownerWindow = BrowserWindow.fromWebContents(event.sender);
   const selection =
     ownerWindow === null
@@ -39,9 +43,37 @@ async function chooseFolder(event: IpcMainInvokeEvent): Promise<string | undefin
   return selection.canceled ? undefined : selection.filePaths[0];
 }
 
+function chooseFolder(event: IpcMainInvokeEvent): Promise<string | undefined> {
+  return showOpenDialog(event, {
+    title: mainProcessMessages.folderPicker.title,
+    buttonLabel: mainProcessMessages.folderPicker.confirm,
+    properties: ['openDirectory'],
+  });
+}
+
+function chooseExecutable(
+  event: IpcMainInvokeEvent,
+  {title, buttonLabel, defaultPath}: {title: string; buttonLabel: string; defaultPath?: string},
+): Promise<string | undefined> {
+  return showOpenDialog(event, {
+    title,
+    buttonLabel,
+    ...(defaultPath === undefined ? {} : {defaultPath}),
+    properties: ['openFile'],
+    filters: [{name: mainProcessMessages.executablePicker.fileTypeName, extensions: ['exe']}],
+  });
+}
+
 export function registerRequestHandlers(dependencies: RequestHandlerDependencies): void {
-  const {libraryFolders, games, launcher, events, scanLibraryFolder, developmentServerUrl} =
-    dependencies;
+  const {
+    libraryFolders,
+    games,
+    launcher,
+    fileExplorer,
+    events,
+    scanLibraryFolder,
+    developmentServerUrl,
+  } = dependencies;
 
   function scanInBackground(libraryFolderId: number): void {
     scanLibraryFolder(libraryFolderId).catch((error: unknown) => {
@@ -89,4 +121,43 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
   handle(requestChannels.listGames, () => games.list());
 
   handle(requestChannels.launchGame, ({gameId}) => launchGame({games, launcher}, gameId));
+
+  handle(requestChannels.addGameExecutable, async (request, event) => {
+    const executablePath = await chooseExecutable(event, {
+      title: mainProcessMessages.executablePicker.title,
+      buttonLabel: mainProcessMessages.executablePicker.confirm,
+    });
+    if (executablePath === undefined) {
+      return failure('selectionCancelled');
+    }
+    return addGameExecutable(dependencies, executablePath);
+  });
+
+  handle(requestChannels.changeGameExecutable, async ({gameId}, event) => {
+    const launchDetails = games.findLaunchDetails(gameId);
+    if (launchDetails === undefined) {
+      return failure('unknownGame');
+    }
+    const executablePath = await chooseExecutable(event, {
+      title: mainProcessMessages.executablePicker.changeTitle,
+      buttonLabel: mainProcessMessages.executablePicker.changeConfirm,
+      defaultPath: launchDetails.executablePath,
+    });
+    if (executablePath === undefined) {
+      return failure('selectionCancelled');
+    }
+    return changeGameExecutable({games, events}, gameId, executablePath);
+  });
+
+  handle(requestChannels.showGameInFolder, ({gameId}) =>
+    showGameInFolder({games, fileExplorer}, gameId),
+  );
+
+  handle(requestChannels.removeGame, ({gameId}) =>
+    setGameInLibrary({games, events}, gameId, false),
+  );
+
+  handle(requestChannels.restoreGame, ({gameId}) =>
+    setGameInLibrary({games, events}, gameId, true),
+  );
 }
