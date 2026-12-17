@@ -25,6 +25,27 @@ pnpm dev
 | `pnpm test:end-to-end`   | Downloads Electron if missing, builds the app and opens it with Playwright      |
 | `pnpm tokens`            | Regenerates `src/renderer/theme/tokens.css` from `design/tokens.json`           |
 | `pnpm database:generate` | Creates a migration after changing `src/main/infrastructure/database/schema.ts` |
+| `pnpm package:directory` | Packages the app for the current system into `release/`, without an installer   |
+| `pnpm package:windows`   | Builds the Windows installer into `release/` (run it on Windows)                |
+
+## Windows installer
+
+The installer is built and signed on a Windows machine, never in CI. The code signing certificate stays in that machine's certificate store; electron-builder only receives its thumbprint.
+
+1. Find the thumbprint of your code signing certificate in PowerShell:
+
+   ```powershell
+   Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Format-List Subject, Thumbprint
+   ```
+
+2. Build the installer with that thumbprint:
+
+   ```powershell
+   $env:ESTANTE_CERTIFICATE_SHA1 = '<thumbprint>'
+   pnpm package:windows
+   ```
+
+The installer is written to `release/<version>/Estante-<version>-instalador.exe`. Without `ESTANTE_CERTIFICATE_SHA1` the installer is built unsigned, and Windows SmartScreen warns before running it.
 
 ## Layout
 

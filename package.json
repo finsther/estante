@@ -23,7 +23,9 @@
     "postinstall": "electron-builder install-app-deps",
     "tokens": "node scripts/generate-design-tokens.mts && prettier --write src/renderer/theme/tokens.css",
     "test:end-to-end": "install-electron && pnpm build && playwright test",
-    "database:generate": "drizzle-kit generate"
+    "database:generate": "drizzle-kit generate",
+    "package:directory": "pnpm build && electron-builder --dir --publish never",
+    "package:windows": "pnpm build && electron-builder --win --publish never"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "5.3.2",

@@ -12,6 +12,7 @@
     "scripts/**/*",
     "electron.vite.config.mts",
     "drizzle.config.ts",
+    "electron-builder.ts",
     "src/worker/**/*",
     "vitest.config.mts",
     "playwright.config.mts",
