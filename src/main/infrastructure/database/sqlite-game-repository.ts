@@ -1,9 +1,9 @@
-import {eq} from 'drizzle-orm';
+import {and, eq} from 'drizzle-orm';
 import {basename} from 'node:path';
 import type {GameSummary} from '../../../shared/model/game';
 import type {GameLaunchDetails} from '../../ports/game-launcher';
-import type {GameRepository, NewLocalGame} from '../../ports/game-repository';
-import type {EstanteDatabase} from './open-database';
+import type {GameRepository, LocalGameEntry, NewLocalGame} from '../../ports/game-repository';
+import type {EstanteDatabase, EstanteTransaction} from './open-database';
 import {gameLaunch, games} from './schema';
 
 const LOCAL_STORE = 'local';
@@ -41,6 +41,14 @@ export class SqliteGameRepository implements GameRepository {
       .get();
   }
 
+  findLocalGameByFolder(gameFolderPath: string): LocalGameEntry | undefined {
+    return this.database
+      .select({id: games.id, isHidden: games.isHidden})
+      .from(games)
+      .where(and(eq(games.store, LOCAL_STORE), eq(games.storeGameId, gameFolderPath)))
+      .get();
+  }
+
   listLocalGameFolderPaths(): Set<string> {
     const localGames = this.database
       .select({storeGameId: games.storeGameId})
@@ -50,28 +58,51 @@ export class SqliteGameRepository implements GameRepository {
     return new Set(localGames.map(game => game.storeGameId));
   }
 
+  addLocalGame(newGame: NewLocalGame): number {
+    return this.database.transaction(transaction => insertLocalGame(transaction, newGame));
+  }
+
   addLocalGames(newGames: readonly NewLocalGame[]): void {
     this.database.transaction(transaction => {
       for (const newGame of newGames) {
-        const {id} = transaction
-          .insert(games)
-          .values({
-            store: LOCAL_STORE,
-            storeGameId: newGame.gameFolderPath,
-            libraryFolderId: newGame.libraryFolderId,
-            addedAt: newGame.addedAt,
-          })
-          .returning({id: games.id})
-          .get();
-        transaction
-          .insert(gameLaunch)
-          .values({
-            gameId: id,
-            executablePath: newGame.executablePath,
-            gameFolderPath: newGame.gameFolderPath,
-          })
-          .run();
+        insertLocalGame(transaction, newGame);
       }
     });
   }
+
+  changeExecutable(gameId: number, executablePath: string): boolean {
+    const {changes} = this.database
+      .update(gameLaunch)
+      .set({executablePath})
+      .where(eq(gameLaunch.gameId, gameId))
+      .run();
+    return changes > 0;
+  }
+
+  setHidden(gameId: number, isHidden: boolean): boolean {
+    const {changes} = this.database.update(games).set({isHidden}).where(eq(games.id, gameId)).run();
+    return changes > 0;
+  }
+}
+
+function insertLocalGame(transaction: EstanteTransaction, newGame: NewLocalGame): number {
+  const {id} = transaction
+    .insert(games)
+    .values({
+      store: LOCAL_STORE,
+      storeGameId: newGame.gameFolderPath,
+      libraryFolderId: newGame.libraryFolderId,
+      addedAt: newGame.addedAt,
+    })
+    .returning({id: games.id})
+    .get();
+  transaction
+    .insert(gameLaunch)
+    .values({
+      gameId: id,
+      executablePath: newGame.executablePath,
+      gameFolderPath: newGame.gameFolderPath,
+    })
+    .run();
+  return id;
 }

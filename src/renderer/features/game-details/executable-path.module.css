@@ -1,0 +1,20 @@
+.executable-path {
+  display: flex;
+  min-width: 0;
+  font-family: var(--md-ref-typeface-mono);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.folder {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-name {
+  flex: none;
+  white-space: nowrap;
+}

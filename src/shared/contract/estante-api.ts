@@ -20,6 +20,19 @@ export interface EstanteApi {
   launchGame(
     request: RequestOf<RequestChannels['launchGame']>,
   ): Promise<ResponseOf<RequestChannels['launchGame']>>;
+  addGameExecutable(): Promise<ResponseOf<RequestChannels['addGameExecutable']>>;
+  changeGameExecutable(
+    request: RequestOf<RequestChannels['changeGameExecutable']>,
+  ): Promise<ResponseOf<RequestChannels['changeGameExecutable']>>;
+  showGameInFolder(
+    request: RequestOf<RequestChannels['showGameInFolder']>,
+  ): Promise<ResponseOf<RequestChannels['showGameInFolder']>>;
+  removeGame(
+    request: RequestOf<RequestChannels['removeGame']>,
+  ): Promise<ResponseOf<RequestChannels['removeGame']>>;
+  restoreGame(
+    request: RequestOf<RequestChannels['restoreGame']>,
+  ): Promise<ResponseOf<RequestChannels['restoreGame']>>;
   onLibraryChanged(listener: () => void): Unsubscribe;
   onScanProgressed(
     listener: (progress: PayloadOf<typeof eventChannels.scanProgressed>) => void,

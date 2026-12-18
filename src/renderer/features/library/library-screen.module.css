@@ -43,6 +43,15 @@
   font: var(--md-sys-typescale-body-large);
 }
 
+.empty-library-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-2);
+}
+
 .no-matches {
   display: flex;
   flex-direction: column;

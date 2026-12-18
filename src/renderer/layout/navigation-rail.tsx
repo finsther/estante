@@ -1,8 +1,10 @@
 import {useMatchRoute, useNavigate} from '@tanstack/react-router';
 import type {Ref} from 'react';
-import {Button, Link, Tooltip, TooltipTrigger} from 'react-aria-components';
+import {Button, Link, MenuTrigger, Tooltip, TooltipTrigger} from 'react-aria-components';
+import {ActionMenu} from '../components/action-menu';
 import {ExpressiveShape} from '../components/expressive-shape';
 import {Icon} from '../components/icon';
+import {useAddGameExecutable} from '../features/games/use-add-game-executable';
 import {useAddLibraryFolder} from '../features/library-folders/use-add-library-folder';
 import {messages} from '../messages';
 import styles from './navigation-rail.module.css';
@@ -13,10 +15,16 @@ const destinations = [
   {to: '/settings', iconName: 'settings', label: messages.navigation.settings},
 ] as const;
 
+const addGameOptions = [
+  {key: 'folder', label: messages.navigation.addGameFolder, iconName: 'create_new_folder'},
+  {key: 'executable', label: messages.games.addExecutable, iconName: 'add'},
+] as const;
+
 export function NavigationRail({ref}: {ref: Ref<HTMLElement>}) {
   const matchRoute = useMatchRoute();
   const navigate = useNavigate();
   const addFolder = useAddLibraryFolder();
+  const addExecutable = useAddGameExecutable();
   const activeDestinationIndex = destinations.findIndex(
     destination => matchRoute({to: destination.to}) !== false,
   );
@@ -35,19 +43,31 @@ export function NavigationRail({ref}: {ref: Ref<HTMLElement>}) {
 
   return (
     <nav ref={ref} className={styles.navigationRail} aria-label={messages.navigation.label}>
-      <TooltipTrigger delay={500}>
-        <Button
-          className={styles.addButton}
-          aria-label={messages.navigation.addGameFolder}
-          onPress={addGameFolder}
-        >
-          <ExpressiveShape shape="pentagon" className={styles.addButtonShape} />
-          <Icon name="add" />
-        </Button>
-        <Tooltip className={styles.tooltip} placement="end" offset={12}>
-          {messages.navigation.addGameFolder}
-        </Tooltip>
-      </TooltipTrigger>
+      <MenuTrigger>
+        <TooltipTrigger delay={500}>
+          <Button className={styles.addButton} aria-label={messages.games.addGame}>
+            <ExpressiveShape shape="pentagon" className={styles.addButtonShape} />
+            <Icon name="add" />
+          </Button>
+          <Tooltip className={styles.tooltip} placement="end" offset={12}>
+            {messages.games.addGame}
+          </Tooltip>
+        </TooltipTrigger>
+        <ActionMenu
+          label={messages.games.addGame}
+          items={addGameOptions}
+          placement="end top"
+          // Clears the rail, whose glass edge sits past the button.
+          offset={24}
+          onAction={option => {
+            if (option === 'folder') {
+              addGameFolder();
+            } else {
+              addExecutable.mutate();
+            }
+          }}
+        />
+      </MenuTrigger>
       <div className={styles.destinations}>
         {activeDestinationIndex >= 0 && (
           <span

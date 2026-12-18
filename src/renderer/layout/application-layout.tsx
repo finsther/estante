@@ -3,6 +3,7 @@ import {useRef, type KeyboardEvent} from 'react';
 import {RouterProvider} from 'react-aria-components';
 import {useLibraryChanges} from '../api/use-library-events';
 import {Snackbar} from '../components/snackbar';
+import {GameDetailsDialog} from '../features/game-details/game-details-dialog';
 import {useDynamicColorScheme} from '../theme/use-dynamic-color-scheme';
 import styles from './application-layout.module.css';
 import {NavigationRail} from './navigation-rail';
@@ -58,6 +59,7 @@ export function ApplicationLayout() {
         <main className={styles.main}>
           <Outlet />
         </main>
+        <GameDetailsDialog />
         <Snackbar />
       </div>
     </RouterProvider>

@@ -8,12 +8,11 @@ export async function launchEstante(): Promise<ElectronApplication> {
   return electron.launch({args: ['.', `--user-data-dir=${userDataPath}`]});
 }
 
-export async function chooseFolderInNextDialog(
+export async function choosePathInNextDialog(
   application: ElectronApplication,
-  folderPath: string,
+  selectedPath: string,
 ): Promise<void> {
-  await application.evaluate(({dialog}, selectedFolderPath) => {
-    dialog.showOpenDialog = () =>
-      Promise.resolve({canceled: false, filePaths: [selectedFolderPath]});
-  }, folderPath);
+  await application.evaluate(({dialog}, chosenPath) => {
+    dialog.showOpenDialog = () => Promise.resolve({canceled: false, filePaths: [chosenPath]});
+  }, selectedPath);
 }

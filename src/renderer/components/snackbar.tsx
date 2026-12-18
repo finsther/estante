@@ -53,7 +53,8 @@ export function Snackbar() {
   }, [message, seconds, dismiss]);
 
   return (
-    <div className={styles.region} aria-live="polite">
+    // A top layer stays visible and readable while a modal dialog hides the rest of the window.
+    <div className={styles.region} aria-live="polite" data-react-aria-top-layer>
       {message !== undefined && (
         <div key={messageNumber} className={styles.snackbar}>
           <p className={styles.text}>{message.text}</p>

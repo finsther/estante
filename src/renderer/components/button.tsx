@@ -7,7 +7,7 @@ import styles from './button.module.css';
 import {classNames} from './class-names';
 import {Icon} from './icon';
 
-type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text';
+type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text' | 'glassy';
 
 interface ButtonProperties extends Omit<AriaButtonProperties, 'className' | 'children'> {
   variant: ButtonVariant;

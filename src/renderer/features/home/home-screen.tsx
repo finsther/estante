@@ -3,11 +3,14 @@ import {useLocation} from '@tanstack/react-router';
 import {useEffect, useRef, type Ref} from 'react';
 import type {GameSummary} from '../../../shared/model/game';
 import {gamesQuery} from '../../api/library-queries';
+import {Button} from '../../components/button';
 import {ExpressiveShape} from '../../components/expressive-shape';
 import {Icon} from '../../components/icon';
 import {messages} from '../../messages';
+import {useGameDetailsStore} from '../game-details/game-details-store';
 import {useFeaturedGameStore} from '../games/featured-game-store';
 import {featuredGame, recentGames} from '../games/recent-games';
+import {useAddGameExecutable} from '../games/use-add-game-executable';
 import {useLaunchGame} from '../games/use-launch-game';
 import {useAddLibraryFolder} from '../library-folders/use-add-library-folder';
 import {GreetingClock} from './greeting-clock';
@@ -18,6 +21,7 @@ import {useCurrentTime} from './use-current-time';
 
 function Welcome() {
   const addFolder = useAddLibraryFolder();
+  const addExecutable = useAddGameExecutable();
 
   return (
     <div className={styles.welcome}>
@@ -27,14 +31,25 @@ function Welcome() {
           {messages.home.welcomeTitle}
         </h1>
         <p className={styles.description}>{messages.home.welcomeDescription}</p>
-        <HeroActionButton
-          iconName="create_new_folder"
-          onPress={() => {
-            addFolder.mutate();
-          }}
-        >
-          {messages.home.addGameFolder}
-        </HeroActionButton>
+        <div className={styles.actions}>
+          <HeroActionButton
+            iconName="create_new_folder"
+            onPress={() => {
+              addFolder.mutate();
+            }}
+          >
+            {messages.home.addGameFolder}
+          </HeroActionButton>
+          <Button
+            variant="glassy"
+            iconName="add"
+            onPress={() => {
+              addExecutable.mutate();
+            }}
+          >
+            {messages.games.addExecutable}
+          </Button>
+        </div>
       </section>
       <section className={styles.howItWorks} aria-labelledby="how-it-works-heading">
         <h2 id="how-it-works-heading" className={styles.howItWorksHeading}>
@@ -66,6 +81,8 @@ interface FeaturedGameHeroProperties {
 }
 
 function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGameHeroProperties) {
+  const openGameDetails = useGameDetailsStore(state => state.openGameDetails);
+
   return (
     <section key={game.id} className={styles.hero} aria-labelledby="featured-game-title">
       <h1 id="featured-game-title" className={styles.title} title={game.name}>
@@ -75,15 +92,26 @@ function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGame
         <Icon name="history" className={styles.lastPlayedIcon} />
         {messages.home.notPlayedYet(game.addedAt, now)}
       </p>
-      <HeroActionButton
-        ref={playButtonReference}
-        iconName="play_arrow"
-        onPress={() => {
-          onPlay(game);
-        }}
-      >
-        {messages.games.play}
-      </HeroActionButton>
+      <div className={styles.actions}>
+        <HeroActionButton
+          ref={playButtonReference}
+          iconName="play_arrow"
+          onPress={() => {
+            onPlay(game);
+          }}
+        >
+          {messages.games.play}
+        </HeroActionButton>
+        <Button
+          variant="glassy"
+          iconName="info"
+          onPress={() => {
+            openGameDetails(game.id);
+          }}
+        >
+          {messages.games.details}
+        </Button>
+      </div>
     </section>
   );
 }

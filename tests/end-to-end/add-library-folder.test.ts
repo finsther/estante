@@ -2,7 +2,7 @@ import {expect, test} from '@playwright/test';
 import {mkdir, mkdtemp, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {chooseFolderInNextDialog, launchEstante} from './launch-estante';
+import {choosePathInNextDialog, launchEstante} from './launch-estante';
 
 async function createGameFile(libraryFolderPath: string, relativePath: string): Promise<void> {
   const filePath = join(libraryFolderPath, relativePath);
@@ -22,8 +22,9 @@ test('adds a folder and finds the games inside it', async () => {
   const navigationRail = mainWindow.getByRole('navigation', {name: 'Navegación principal'});
   await expect(mainWindow.getByRole('heading', {name: 'Empieza tu biblioteca'})).toBeVisible();
 
-  await chooseFolderInNextDialog(application, libraryFolderPath);
-  await navigationRail.getByRole('button', {name: 'Añadir carpeta de juegos'}).click();
+  await choosePathInNextDialog(application, libraryFolderPath);
+  await navigationRail.getByRole('button', {name: 'Añadir juego'}).click();
+  await mainWindow.getByRole('menuitem', {name: 'Añadir carpeta de juegos'}).click();
 
   await expect(mainWindow.getByRole('heading', {name: 'Biblioteca', exact: true})).toBeVisible();
   await expect(mainWindow.getByText('2 juegos')).toBeVisible();
@@ -62,7 +63,7 @@ test('adds a folder and finds the games inside it', async () => {
   await expect(mainWindow.getByText(/^Último escaneo:/)).toBeVisible();
   await mainWindow.screenshot({path: 'test-results/settings-folders.png'});
 
-  await chooseFolderInNextDialog(application, libraryFolderPath);
+  await choosePathInNextDialog(application, libraryFolderPath);
   await mainWindow.getByRole('button', {name: 'Añadir carpeta', exact: true}).click();
   await expect(mainWindow.getByText('Esa carpeta ya está en tu biblioteca.')).toBeVisible();
 
