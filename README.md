@@ -30,22 +30,9 @@ pnpm dev
 
 ## Windows installer
 
-The installer is built and signed on a Windows machine, never in CI. The code signing certificate stays in that machine's certificate store; electron-builder only receives its thumbprint.
+Run `pnpm package:windows` on Windows. The installer is written to `release/<version>/Estante-<version>-instalador.exe`.
 
-1. Find the thumbprint of your code signing certificate in PowerShell:
-
-   ```powershell
-   Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Format-List Subject, Thumbprint
-   ```
-
-2. Build the installer with that thumbprint:
-
-   ```powershell
-   $env:ESTANTE_CERTIFICATE_SHA1 = '<thumbprint>'
-   pnpm package:windows
-   ```
-
-The installer is written to `release/<version>/Estante-<version>-instalador.exe`. Without `ESTANTE_CERTIFICATE_SHA1` the installer is built unsigned, and Windows SmartScreen warns before running it.
+The installer is not signed yet, so Windows SmartScreen warns the first time it runs: choose "Más información" and then "Ejecutar de todas formas". Signing through SignPath Foundation, which signs open source projects for free, is planned for a later release.
 
 ## Layout
 
@@ -69,6 +56,7 @@ src/
     theme/       Generated tokens, global styles and the dynamic color scheme
   shared/
     contract/  IPC channels and the EstanteApi type shared by every process
+build/         App icon for the installer: icon.svg is the source of icon.png (512 px)
 design/        Design tokens exported from the design system
 scripts/       Build-time tools
 tests/         End-to-end tests
