@@ -3,6 +3,13 @@ export const mainProcessMessages = {
     title: 'Elige la carpeta donde guardas tus juegos',
     confirm: 'Añadir carpeta',
   },
+  executablePicker: {
+    title: 'Elige el ejecutable del juego',
+    confirm: 'Añadir juego',
+    changeTitle: 'Elige el nuevo ejecutable del juego',
+    changeConfirm: 'Usar este ejecutable',
+    fileTypeName: 'Programas',
+  },
   databaseError: {
     title: 'Estante no pudo abrir tu biblioteca',
     detail:

@@ -17,9 +17,9 @@ export function GameCover({gameName, className}: GameCoverProperties) {
   );
 }
 
-export function GameThumbnail() {
+export function GameThumbnail({className}: {className?: string}) {
   return (
-    <span className={styles.thumbnail}>
+    <span className={classNames(styles.thumbnail, className)}>
       <Icon name="image" className={styles.thumbnailIcon} />
     </span>
   );

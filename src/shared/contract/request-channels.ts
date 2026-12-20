@@ -14,6 +14,8 @@ function resultSchema<
   ]);
 }
 
+const gameRequestSchema = z.object({gameId: z.number().int().positive()});
+
 export const requestChannels = {
   getApplicationInformation: {
     name: requestChannelNames.getApplicationInformation,
@@ -49,7 +51,35 @@ export const requestChannels = {
   },
   launchGame: {
     name: requestChannelNames.launchGame,
-    request: z.object({gameId: z.number().int().positive()}),
+    request: gameRequestSchema,
     response: resultSchema(z.undefined(), ['unknownGame', 'launchFailed']),
+  },
+  addGameExecutable: {
+    name: requestChannelNames.addGameExecutable,
+    request: z.undefined(),
+    response: resultSchema(z.object({gameId: z.number().int().positive()}), [
+      'selectionCancelled',
+      'gameAlreadyInLibrary',
+    ]),
+  },
+  changeGameExecutable: {
+    name: requestChannelNames.changeGameExecutable,
+    request: gameRequestSchema,
+    response: resultSchema(z.undefined(), ['selectionCancelled', 'unknownGame']),
+  },
+  showGameInFolder: {
+    name: requestChannelNames.showGameInFolder,
+    request: gameRequestSchema,
+    response: resultSchema(z.undefined(), ['unknownGame']),
+  },
+  removeGame: {
+    name: requestChannelNames.removeGame,
+    request: gameRequestSchema,
+    response: resultSchema(z.undefined(), ['unknownGame']),
+  },
+  restoreGame: {
+    name: requestChannelNames.restoreGame,
+    request: gameRequestSchema,
+    response: resultSchema(z.undefined(), ['unknownGame']),
   },
 } satisfies Record<keyof typeof requestChannelNames, RequestChannel>;

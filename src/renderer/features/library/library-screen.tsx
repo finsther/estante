@@ -8,8 +8,10 @@ import {ExpressiveShape} from '../../components/expressive-shape';
 import {Icon} from '../../components/icon';
 import {Page} from '../../components/page';
 import {messages} from '../../messages';
+import {useGameDetailsStore} from '../game-details/game-details-store';
 import {useFeaturedGameStore} from '../games/featured-game-store';
 import {featuredGame, recentGames} from '../games/recent-games';
+import {useAddGameExecutable} from '../games/use-add-game-executable';
 import {useLaunchGame} from '../games/use-launch-game';
 import {useAddLibraryFolder} from '../library-folders/use-add-library-folder';
 import {GameCardGrid} from './game-card-grid';
@@ -21,6 +23,7 @@ import {useLibraryViewStore} from './library-view-store';
 
 function EmptyLibrary() {
   const addFolder = useAddLibraryFolder();
+  const addExecutable = useAddGameExecutable();
 
   return (
     <div className={styles.emptyLibrary}>
@@ -30,15 +33,26 @@ function EmptyLibrary() {
       </span>
       <h2 className={styles.emptyLibraryTitle}>{messages.library.emptyLibraryTitle}</h2>
       <p className={styles.emptyLibraryDescription}>{messages.library.emptyLibraryDescription}</p>
-      <Button
-        variant="filled"
-        iconName="create_new_folder"
-        onPress={() => {
-          addFolder.mutate();
-        }}
-      >
-        {messages.library.addGameFolder}
-      </Button>
+      <div className={styles.emptyLibraryActions}>
+        <Button
+          variant="filled"
+          iconName="create_new_folder"
+          onPress={() => {
+            addFolder.mutate();
+          }}
+        >
+          {messages.library.addGameFolder}
+        </Button>
+        <Button
+          variant="text"
+          iconName="add"
+          onPress={() => {
+            addExecutable.mutate();
+          }}
+        >
+          {messages.games.addExecutable}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -58,6 +72,7 @@ function NoMatchingGames({onClearFilters}: {onClearFilters: () => void}) {
 function Library({games}: {games: readonly GameSummary[]}) {
   const navigate = useNavigate();
   const launchGame = useLaunchGame();
+  const openGameDetails = useGameDetailsStore(state => state.openGameDetails);
   const {featuredGameId: chosenGameId, featureGame} = useFeaturedGameStore();
   const featuredGameId = featuredGame(recentGames(games, chosenGameId), chosenGameId)?.id;
   const {viewMode, sortOrder, storeFilter, sortBy, filterByStore} = useLibraryViewStore();
@@ -77,6 +92,10 @@ function Library({games}: {games: readonly GameSummary[]}) {
 
   function play(game: GameSummary): void {
     launchGame.mutate(game);
+  }
+
+  function showDetails(game: GameSummary): void {
+    openGameDetails(game.id);
   }
 
   return (
@@ -106,6 +125,7 @@ function Library({games}: {games: readonly GameSummary[]}) {
           featuredGameId={featuredGameId}
           onShowInHome={showInHome}
           onPlay={play}
+          onShowDetails={showDetails}
         />
       )}
       {shownGames.length > 0 && viewMode !== 'list' && (
@@ -115,6 +135,7 @@ function Library({games}: {games: readonly GameSummary[]}) {
           featuredGameId={featuredGameId}
           onShowInHome={showInHome}
           onPlay={play}
+          onShowDetails={showDetails}
         />
       )}
     </Page>

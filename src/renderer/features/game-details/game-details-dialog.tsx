@@ -1,0 +1,164 @@
+import {useQuery} from '@tanstack/react-query';
+import {
+  Dialog,
+  Heading,
+  MenuTrigger,
+  Modal,
+  ModalOverlay,
+  TooltipTrigger,
+} from 'react-aria-components';
+import type {GameSummary} from '../../../shared/model/game';
+import {gamesQuery} from '../../api/library-queries';
+import {ActionMenu} from '../../components/action-menu';
+import {Button} from '../../components/button';
+import {Icon} from '../../components/icon';
+import {IconButton} from '../../components/icon-button';
+import {PlainTooltip} from '../../components/plain-tooltip';
+import {messages} from '../../messages';
+import {GameCover, GameThumbnail} from '../games/game-cover';
+import {useLaunchGame} from '../games/use-launch-game';
+import {ExecutablePath} from './executable-path';
+import styles from './game-details-dialog.module.css';
+import {useGameDetailsStore} from './game-details-store';
+import {useChangeGameExecutable} from './use-change-game-executable';
+import {useRemoveGame} from './use-remove-game';
+
+const moreActions = [
+  {
+    key: 'removeFromLibrary',
+    label: messages.gameDetails.removeFromLibrary,
+    iconName: 'playlist_remove',
+  },
+] as const;
+
+function GameDetails({game}: {game: GameSummary}) {
+  const closeGameDetails = useGameDetailsStore(state => state.closeGameDetails);
+  const launchGame = useLaunchGame();
+  const changeExecutable = useChangeGameExecutable();
+  const removeGame = useRemoveGame();
+  const storeName = messages.stores[game.store];
+
+  return (
+    <>
+      <div className={styles.backdrop} aria-hidden="true" />
+      <header className={styles.topBar}>
+        <TooltipTrigger delay={500}>
+          <IconButton
+            variant="standard"
+            iconName="close"
+            aria-label={messages.gameDetails.close}
+            slot="close"
+          />
+          <PlainTooltip placement="bottom">{messages.gameDetails.close}</PlainTooltip>
+        </TooltipTrigger>
+        <Heading slot="title" level={2} className={styles.dialogTitle}>
+          {messages.gameDetails.title}
+        </Heading>
+        <MenuTrigger>
+          <TooltipTrigger delay={500}>
+            <IconButton
+              variant="standard"
+              iconName="more_vert"
+              aria-label={messages.gameDetails.moreActions}
+            />
+            <PlainTooltip placement="bottom">{messages.gameDetails.moreActions}</PlainTooltip>
+          </TooltipTrigger>
+          <ActionMenu
+            label={messages.gameDetails.moreActions}
+            items={moreActions}
+            placement="bottom end"
+            onAction={() => {
+              closeGameDetails();
+              removeGame.mutate(game);
+            }}
+          />
+        </MenuTrigger>
+        <Button
+          variant="filled"
+          iconName="play_arrow"
+          onPress={() => {
+            launchGame.mutate(game);
+          }}
+        >
+          {messages.games.play}
+        </Button>
+      </header>
+      <div className={styles.body}>
+        <GameCover gameName={game.name} className={styles.cover} />
+        <div className={styles.information}>
+          <div className={styles.heading}>
+            <GameThumbnail className={styles.smallCover} />
+            <div>
+              <h3 className={styles.gameName} title={game.name}>
+                {game.name}
+              </h3>
+              <p className={styles.subtitle}>
+                {storeName} · {messages.gameDetails.addedOn(game.addedAt)}
+              </p>
+            </div>
+          </div>
+          <section className={styles.section} aria-labelledby="game-files-heading">
+            <h4 id="game-files-heading" className={styles.sectionHeading}>
+              {messages.gameDetails.filesHeading}
+            </h4>
+            <div className={styles.fileRow}>
+              <Icon name="terminal" className={styles.fileIcon} />
+              <div className={styles.file}>
+                <small className={styles.fileKind}>
+                  {messages.gameDetails.executable(storeName)}
+                </small>
+                <ExecutablePath path={game.executablePath} />
+              </div>
+            </div>
+            <div className={styles.fileActions}>
+              <Button
+                variant="text"
+                iconName="folder_open"
+                onPress={() => {
+                  void window.estante.showGameInFolder({gameId: game.id});
+                }}
+              >
+                {messages.gameDetails.showInFolder}
+              </Button>
+              <Button
+                variant="text"
+                iconName="swap_horiz"
+                isDisabled={changeExecutable.isPending}
+                onPress={() => {
+                  changeExecutable.mutate(game);
+                }}
+              >
+                {messages.gameDetails.changeExecutable}
+              </Button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export function GameDetailsDialog() {
+  const openGameId = useGameDetailsStore(state => state.openGameId);
+  const closeGameDetails = useGameDetailsStore(state => state.closeGameDetails);
+  const games = useQuery(gamesQuery);
+  const game = games.data?.find(candidate => candidate.id === openGameId);
+
+  return (
+    <ModalOverlay
+      className={styles.overlay}
+      isOpen={game !== undefined}
+      onOpenChange={isOpen => {
+        if (!isOpen) {
+          closeGameDetails();
+        }
+      }}
+    >
+      <Modal className={styles.modal}>
+        <Dialog className={styles.dialog}>
+          {game !== undefined && <GameDetails game={game} />}
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
+  );
+}

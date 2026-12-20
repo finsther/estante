@@ -1,6 +1,6 @@
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {createMemoryHistory} from '@tanstack/react-router';
-import {act, render, screen, within} from '@testing-library/react';
+import {act, render, screen, waitFor, within} from '@testing-library/react';
 import {userEvent} from '@testing-library/user-event';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import type {EstanteApi} from '../shared/contract/estante-api';
@@ -41,6 +41,22 @@ const launchGame = vi.fn<EstanteApi['launchGame']>(() => Promise.resolve(launchG
 const removeLibraryFolder = vi.fn<EstanteApi['removeLibraryFolder']>(() =>
   Promise.resolve({ok: true, value: undefined}),
 );
+let addGameExecutableResult: Awaited<ReturnType<EstanteApi['addGameExecutable']>>;
+const addGameExecutable = vi.fn<EstanteApi['addGameExecutable']>(() =>
+  Promise.resolve(addGameExecutableResult),
+);
+const changeGameExecutable = vi.fn<EstanteApi['changeGameExecutable']>(() =>
+  Promise.resolve({ok: true, value: undefined}),
+);
+const showGameInFolder = vi.fn<EstanteApi['showGameInFolder']>(() =>
+  Promise.resolve({ok: true, value: undefined}),
+);
+const removeGame = vi.fn<EstanteApi['removeGame']>(() =>
+  Promise.resolve({ok: true, value: undefined}),
+);
+const restoreGame = vi.fn<EstanteApi['restoreGame']>(() =>
+  Promise.resolve({ok: true, value: undefined}),
+);
 
 const estanteApi: EstanteApi = {
   getApplicationInformation: () => Promise.resolve({version: '0.1.0'}),
@@ -50,6 +66,11 @@ const estanteApi: EstanteApi = {
   removeLibraryFolder,
   listGames: () => Promise.resolve(games),
   launchGame,
+  addGameExecutable,
+  changeGameExecutable,
+  showGameInFolder,
+  removeGame,
+  restoreGame,
   onLibraryChanged: () => () => undefined,
   onScanProgressed: listener => {
     scanProgressListeners.push(listener);
@@ -91,6 +112,16 @@ describe('Application', () => {
     launchGameResult = {ok: true, value: undefined};
     launchGame.mockClear();
     removeLibraryFolder.mockClear();
+    addGameExecutableResult = {ok: false, error: {code: 'selectionCancelled'}};
+    for (const gameAction of [
+      addGameExecutable,
+      changeGameExecutable,
+      showGameInFolder,
+      removeGame,
+      restoreGame,
+    ]) {
+      gameAction.mockClear();
+    }
     useSnackbarStore.setState({message: undefined});
     useFeaturedGameStore.setState({featuredGameId: undefined});
     useLibraryViewStore.setState({
@@ -161,6 +192,8 @@ describe('Application', () => {
 
     await userEvent.tab();
     expect(document.activeElement).toBe(screen.getByRole('button', {name: 'Jugar'}));
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', {name: 'Detalles'}));
     await userEvent.tab();
     expect(document.activeElement).toBe(screen.getByRole('option', {name: 'Hollow Knight'}));
     await userEvent.tab();
@@ -316,11 +349,76 @@ describe('Application', () => {
     renderApplication();
     await screen.findByRole('heading', {name: 'Empieza tu biblioteca'});
 
-    await userEvent.click(
-      within(navigationRail()).getByRole('button', {name: 'Añadir carpeta de juegos'}),
-    );
+    await userEvent.click(within(navigationRail()).getByRole('button', {name: 'Añadir juego'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: 'Añadir carpeta de juegos'}));
 
     expect(await screen.findByRole('heading', {name: 'Ajustes'})).toBeDefined();
     expect(screen.getByRole('status').textContent).toBe('Esa carpeta ya está en tu biblioteca.');
+  });
+
+  it('adds a single executable and features it on Inicio', async () => {
+    addGameExecutable.mockImplementationOnce(() => {
+      games = [celeste];
+      return Promise.resolve({ok: true, value: {gameId: celeste.id}});
+    });
+    renderApplication();
+    await screen.findByRole('heading', {name: 'Empieza tu biblioteca'});
+
+    await userEvent.click(screen.getByRole('button', {name: 'Añadir un ejecutable'}));
+
+    expect(await screen.findByRole('heading', {level: 1, name: 'Celeste'})).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByRole('button', {name: 'Jugar'}));
+  });
+
+  it('says so when the chosen executable is already in the library', async () => {
+    games = [celeste];
+    addGameExecutableResult = {ok: false, error: {code: 'gameAlreadyInLibrary'}};
+    renderApplication('/library');
+    await screen.findByRole('heading', {name: 'Biblioteca'});
+
+    await userEvent.click(within(navigationRail()).getByRole('button', {name: 'Añadir juego'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: 'Añadir un ejecutable'}));
+
+    expect(await screen.findByText('Ese juego ya está en tu biblioteca.')).toBeDefined();
+  });
+
+  it('shows the executable of a game in Detalles and changes it', async () => {
+    games = [celeste];
+    renderApplication();
+    await screen.findByRole('heading', {level: 1, name: 'Celeste'});
+    const detailsButton = screen.getByRole('button', {name: 'Detalles'});
+
+    await userEvent.click(detailsButton);
+
+    const details = screen.getByRole('dialog', {name: 'Detalles del juego'});
+    expect(within(details).getByTitle(celeste.executablePath)).toBeDefined();
+    await userEvent.click(within(details).getByRole('button', {name: 'Abrir ubicación'}));
+    expect(showGameInFolder).toHaveBeenCalledWith({gameId: celeste.id});
+    await userEvent.click(within(details).getByRole('button', {name: 'Cambiar ejecutable'}));
+    expect(changeGameExecutable).toHaveBeenCalledWith({gameId: celeste.id});
+    expect(await screen.findByText('Se cambió el ejecutable de Celeste.')).toBeDefined();
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(detailsButton);
+    });
+  });
+
+  it('removes a game from the library in Detalles and brings it back with Deshacer', async () => {
+    games = [celeste, hollowKnight];
+    renderApplication('/library');
+
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles de Celeste'}));
+    await userEvent.click(screen.getByRole('button', {name: 'Más acciones'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: 'Quitar de la biblioteca'}));
+
+    expect(removeGame).toHaveBeenCalledWith({gameId: celeste.id});
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+      await screen.findByText('Se quitó Celeste de la biblioteca. El juego sigue en el disco.'),
+    ).toBeDefined();
+    await userEvent.click(screen.getByRole('button', {name: 'Deshacer'}));
+    expect(restoreGame).toHaveBeenCalledWith({gameId: celeste.id});
   });
 });

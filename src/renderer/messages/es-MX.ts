@@ -59,6 +59,26 @@ export const spanishMexicoMessages = {
       unknownGame: (gameName: string) => `${gameName} ya no está en tu biblioteca.`,
     },
     featuredInHome: 'En Inicio',
+    addExecutable: 'Añadir un ejecutable',
+    gameAlreadyInLibrary: 'Ese juego ya está en tu biblioteca.',
+    addGame: 'Añadir juego',
+    details: 'Detalles',
+    detailsOf: (gameName: string) => `Detalles de ${gameName}`,
+  },
+  gameDetails: {
+    title: 'Detalles del juego',
+    close: 'Cerrar detalles',
+    moreActions: 'Más acciones',
+    removeFromLibrary: 'Quitar de la biblioteca',
+    gameRemoved: (gameName: string) =>
+      `Se quitó ${gameName} de la biblioteca. El juego sigue en el disco.`,
+    undo: 'Deshacer',
+    filesHeading: 'Archivos',
+    executable: (storeName: string) => `Ejecutable · ${storeName}`,
+    showInFolder: 'Abrir ubicación',
+    changeExecutable: 'Cambiar ejecutable',
+    executableChanged: (gameName: string) => `Se cambió el ejecutable de ${gameName}.`,
+    addedOn: (addedAt: Date) => `Añadido el ${dateFormat.format(addedAt)}`,
   },
   navigation: {
     label: 'Navegación principal',
@@ -112,7 +132,8 @@ export const spanishMexicoMessages = {
     filteredGameCount: (shownCount: number, totalCount: number) =>
       `${numberFormat.format(shownCount)} de ${gameCount(totalCount)}`,
     emptyLibraryTitle: 'Tu biblioteca está vacía',
-    emptyLibraryDescription: 'Añade la carpeta donde instalas tus juegos y Estante los encontrará.',
+    emptyLibraryDescription:
+      'Añade la carpeta donde instalas tus juegos y Estante los encontrará. También puedes añadir un ejecutable suelto.',
     addGameFolder: 'Añadir carpeta de juegos',
     search: 'Buscar en la biblioteca',
     clearSearch: 'Borrar búsqueda',

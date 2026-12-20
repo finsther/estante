@@ -6,6 +6,11 @@ export const requestChannelNames = {
   removeLibraryFolder: 'library.removeFolder',
   listGames: 'games.list',
   launchGame: 'games.launch',
+  addGameExecutable: 'games.addExecutable',
+  changeGameExecutable: 'games.changeExecutable',
+  showGameInFolder: 'games.showInFolder',
+  removeGame: 'games.remove',
+  restoreGame: 'games.restore',
 } as const;
 
 export const eventChannelNames = {

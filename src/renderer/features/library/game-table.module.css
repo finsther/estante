@@ -31,7 +31,7 @@
 }
 
 .actions-column {
-  width: 72px;
+  width: 120px;
 }
 
 .column[data-allows-sorting] {
@@ -144,12 +144,14 @@
   font-size: 16px;
 }
 
-.play-button {
+.row-actions {
+  display: flex;
+  gap: var(--spacing-1);
   opacity: 0;
   transition: opacity var(--md-sys-motion-duration-short4);
 }
 
-.row[data-hovered] .play-button,
-.row:focus-within .play-button {
+.row[data-hovered] .row-actions,
+.row:focus-within .row-actions {
   opacity: 1;
 }

@@ -8,6 +8,8 @@ export type EstanteDatabase = BetterSQLite3Database<typeof schema> & {
   $client: BetterSqlite3.Database;
 };
 
+export type EstanteTransaction = Parameters<Parameters<EstanteDatabase['transaction']>[0]>[0];
+
 export interface DatabaseLocation {
   readonly databasePath: string;
   readonly backupPath: string;

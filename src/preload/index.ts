@@ -26,6 +26,12 @@ const estanteApi: EstanteApi = {
     request(requestChannelNames.removeLibraryFolder, removeRequest),
   listGames: () => request(requestChannelNames.listGames),
   launchGame: launchRequest => request(requestChannelNames.launchGame, launchRequest),
+  addGameExecutable: () => request(requestChannelNames.addGameExecutable),
+  changeGameExecutable: gameRequest =>
+    request(requestChannelNames.changeGameExecutable, gameRequest),
+  showGameInFolder: gameRequest => request(requestChannelNames.showGameInFolder, gameRequest),
+  removeGame: gameRequest => request(requestChannelNames.removeGame, gameRequest),
+  restoreGame: gameRequest => request(requestChannelNames.restoreGame, gameRequest),
   onLibraryChanged: listener =>
     subscribe(eventChannelNames.libraryChanged, () => {
       listener();

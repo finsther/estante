@@ -53,6 +53,7 @@ interface GameTableProperties {
   featuredGameId: number | undefined;
   onShowInHome: (game: GameSummary) => void;
   onPlay: (game: GameSummary) => void;
+  onShowDetails: (game: GameSummary) => void;
 }
 
 export function GameTable({
@@ -62,6 +63,7 @@ export function GameTable({
   featuredGameId,
   onShowInHome,
   onPlay,
+  onShowDetails,
 }: GameTableProperties) {
   return (
     <Table
@@ -130,15 +132,24 @@ export function GameTable({
               <span className={styles.secondaryText}>{messages.library.addedOn(game.addedAt)}</span>
             </Cell>
             <Cell className={styles.cell}>
-              <IconButton
-                variant="filled"
-                iconName="play_arrow"
-                className={styles.playButton}
-                aria-label={messages.games.playGame(game.name)}
-                onPress={() => {
-                  onPlay(game);
-                }}
-              />
+              <div className={styles.rowActions}>
+                <IconButton
+                  variant="filled"
+                  iconName="play_arrow"
+                  aria-label={messages.games.playGame(game.name)}
+                  onPress={() => {
+                    onPlay(game);
+                  }}
+                />
+                <IconButton
+                  variant="tonal"
+                  iconName="info"
+                  aria-label={messages.games.detailsOf(game.name)}
+                  onPress={() => {
+                    onShowDetails(game);
+                  }}
+                />
+              </div>
             </Cell>
           </Row>
         )}
