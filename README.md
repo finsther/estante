@@ -25,6 +25,14 @@ pnpm dev
 | `pnpm test:end-to-end`   | Downloads Electron if missing, builds the app and opens it with Playwright      |
 | `pnpm tokens`            | Regenerates `src/renderer/theme/tokens.css` from `design/tokens.json`           |
 | `pnpm database:generate` | Creates a migration after changing `src/main/infrastructure/database/schema.ts` |
+| `pnpm package:directory` | Packages the app for the current system into `release/`, without an installer   |
+| `pnpm package:windows`   | Builds the Windows installer into `release/` (run it on Windows)                |
+
+## Windows installer
+
+Run `pnpm package:windows` on Windows. The installer is written to `release/<version>/Estante-<version>-instalador.exe`.
+
+The installer is not signed yet, so Windows SmartScreen warns the first time it runs: choose "Más información" and then "Ejecutar de todas formas". Signing through SignPath Foundation, which signs open source projects for free, is planned for a later release.
 
 ## Layout
 
@@ -48,6 +56,7 @@ src/
     theme/       Generated tokens, global styles and the dynamic color scheme
   shared/
     contract/  IPC channels and the EstanteApi type shared by every process
+build/         App icon for the installer: icon.svg is the source of icon.png (512 px)
 design/        Design tokens exported from the design system
 scripts/       Build-time tools
 tests/         End-to-end tests

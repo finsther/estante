@@ -16,6 +16,11 @@ import {mainProcessMessages} from './messages/es-MX';
 
 const developmentServerUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
 
+// electron-builder copies the migrations next to the app as an extra resource; src/ is not shipped.
+const migrationsFolder = app.isPackaged
+  ? join(process.resourcesPath, 'migrations')
+  : join(app.getAppPath(), 'src/main/infrastructure/database/migrations');
+
 async function start(): Promise<void> {
   const userDataPath = app.getPath('userData');
   configureLogging(userDataPath);
@@ -24,7 +29,7 @@ async function start(): Promise<void> {
   const database = await openDatabase({
     databasePath: join(userDataPath, 'estante.db'),
     backupPath: join(userDataPath, 'estante.backup.db'),
-    migrationsFolder: join(app.getAppPath(), 'src/main/infrastructure/database/migrations'),
+    migrationsFolder,
   });
   const libraryFolders = new SqliteLibraryFolderRepository(database);
   const games = new SqliteGameRepository(database);
