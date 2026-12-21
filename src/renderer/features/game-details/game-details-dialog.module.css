@@ -39,6 +39,16 @@
   content: '';
 }
 
+.backdrop-banner {
+  position: absolute;
+  inset: -80px;
+  width: calc(100% + 160px);
+  height: calc(100% + 160px);
+  object-fit: cover;
+  opacity: 0.6;
+  filter: blur(40px);
+}
+
 .backdrop::after {
   position: absolute;
   inset: 0;

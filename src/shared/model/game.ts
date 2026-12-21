@@ -41,6 +41,7 @@ export const gameSummarySchema = z.object({
   gameFolderPath: z.string(),
   addedAt: z.date(),
   metadata: gameMetadataSchema.extend({providerGameId: z.string()}).nullable(),
+  bannerUrl: z.string().nullable(),
 });
 
 export type GameSummary = z.infer<typeof gameSummarySchema>;

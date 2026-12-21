@@ -1,13 +1,21 @@
 import {app, BrowserWindow, dialog} from 'electron';
 import log from 'electron-log/main';
 import {join} from 'node:path';
+import {createDownloadGameBanners} from './application/download-game-banners';
 import {createScanLibraryFolder} from './application/scan-library-folder';
 import {createSyncGameMetadata} from './application/sync-game-metadata';
 import {configureLogging} from './infrastructure/configure-logging';
 import {openDatabase} from './infrastructure/database/open-database';
+import {SqliteGameImageRepository} from './infrastructure/database/sqlite-game-image-repository';
 import {SqliteGameMetadataRepository} from './infrastructure/database/sqlite-game-metadata-repository';
 import {SqliteGameRepository} from './infrastructure/database/sqlite-game-repository';
 import {SqliteLibraryFolderRepository} from './infrastructure/database/sqlite-library-folder-repository';
+import {createImageDownloader} from './infrastructure/images/create-image-downloader';
+import {FileSystemImageFileStore} from './infrastructure/images/file-system-image-file-store';
+import {
+  registerSavedImageScheme,
+  serveSavedImages,
+} from './infrastructure/images/saved-image-protocol';
 import {createGameMetadataProvider} from './infrastructure/metadata/create-game-metadata-provider';
 import {DetachedProcessGameLauncher} from './infrastructure/process/detached-process-game-launcher';
 import {ShellFileExplorer} from './infrastructure/shell/shell-file-explorer';
@@ -26,10 +34,17 @@ const migrationsFolder = app.isPackaged
   ? join(process.resourcesPath, 'migrations')
   : join(app.getAppPath(), 'src/main/infrastructure/database/migrations');
 
+function messageOf(error: unknown): unknown {
+  return error instanceof Error ? error.message : error;
+}
+
 async function start(): Promise<void> {
   const userDataPath = app.getPath('userData');
   configureLogging(userDataPath);
+  registerSavedImageScheme();
   await app.whenReady();
+  const imagesFolderPath = join(userDataPath, 'images');
+  serveSavedImages(imagesFolderPath);
 
   const database = await openDatabase({
     databasePath: join(userDataPath, 'estante.db'),
@@ -51,21 +66,35 @@ async function start(): Promise<void> {
           events: rendererLibraryEvents,
           clock,
         });
-  function syncGameMetadataInBackground(): void {
-    syncGameMetadata?.().catch((error: unknown) => {
-      // Only the message: the failed request carries the RAWG key in its query.
-      log.warn('Game metadata could not be synced', error instanceof Error ? error.message : error);
-    });
+  const downloadGameBanners = createDownloadGameBanners({
+    provider: 'rawg',
+    images: new SqliteGameImageRepository(database),
+    downloader: createImageDownloader(),
+    files: new FileSystemImageFileStore(imagesFolderPath),
+    events: rendererLibraryEvents,
+    clock,
+  });
+  // Banners wait for the metadata, which tells where each one is.
+  function syncProviderDataInBackground(): void {
+    void (syncGameMetadata?.() ?? Promise.resolve())
+      .catch((error: unknown) => {
+        // Only the message: the failed request carries the RAWG key in its query.
+        log.warn('Game metadata could not be synced', messageOf(error));
+      })
+      .then(downloadGameBanners)
+      .catch((error: unknown) => {
+        log.warn('Game banners could not be downloaded', messageOf(error));
+      });
   }
 
-  // Every change to the library may bring games that have no metadata yet.
+  // Every change to the library may bring games that have no metadata or banner yet.
   const events: LibraryEvents = {
     scanProgressed: progress => {
       rendererLibraryEvents.scanProgressed(progress);
     },
     libraryChanged: () => {
       rendererLibraryEvents.libraryChanged();
-      syncGameMetadataInBackground();
+      syncProviderDataInBackground();
     },
   };
 
@@ -89,7 +118,7 @@ async function start(): Promise<void> {
     }),
   });
   createMainWindow(developmentServerUrl);
-  syncGameMetadataInBackground();
+  syncProviderDataInBackground();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

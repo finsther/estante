@@ -22,6 +22,7 @@ const celeste: GameSummary = {
   executablePath: 'D:\\Juegos\\Celeste\\Celeste.exe',
   gameFolderPath: 'D:\\Juegos\\Celeste',
   addedAt,
+  bannerUrl: null,
   metadata: null,
 };
 
@@ -32,6 +33,7 @@ const hollowKnight: GameSummary = {
   executablePath: 'D:\\Juegos\\Hollow Knight\\hollow_knight.exe',
   gameFolderPath: 'D:\\Juegos\\Hollow Knight',
   addedAt: new Date('2026-12-15T11:00:00Z'),
+  bannerUrl: null,
   metadata: null,
 };
 
@@ -42,6 +44,7 @@ const hades: GameSummary = {
   executablePath: 'D:\\Juegos\\Hades\\Hades.exe',
   gameFolderPath: 'D:\\Juegos\\Hades',
   addedAt,
+  bannerUrl: null,
   metadata: {
     provider: 'rawg',
     providerGameId: '274755',
@@ -568,6 +571,18 @@ describe('Application', () => {
     expect(within(information).getByRole('link', {name: 'Ver Hades en RAWG'})).toBeDefined();
   });
 
+  it('shows the banner saved from RAWG on Inicio and behind Detalles', async () => {
+    const bannerUrl = 'estante-image://saved/banner-9-1766318400000.jpg';
+    games = [{...hades, bannerUrl}];
+    renderApplication();
+
+    await screen.findByRole('heading', {level: 1, name: 'Hades'});
+    expect(document.querySelectorAll(`img[src="${bannerUrl}"]`)).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', {name: 'Detalles'}));
+    await screen.findByRole('dialog');
+    expect(document.querySelectorAll(`img[src="${bannerUrl}"]`)).toHaveLength(2);
+  });
+
   it('searches RAWG again from Detalles and uses the chosen game', async () => {
     games = [hades];
     searchProviderGamesResult = {
@@ -631,5 +646,6 @@ describe('Application', () => {
 
     expect(screen.queryByRole('region', {name: 'Información'})).toBeNull();
     expect(screen.queryByRole('link', {name: /RAWG/})).toBeNull();
+    expect(document.querySelector('img[src^="estante-image:"]')).toBeNull();
   });
 });

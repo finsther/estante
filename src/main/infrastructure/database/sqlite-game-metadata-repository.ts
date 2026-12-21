@@ -51,6 +51,7 @@ export class SqliteGameMetadataRepository implements GameMetadataRepository {
       sourceUrl: providerGame.sourceUrl,
       metadata: providerGame.metadata,
       rawData: providerGame.rawData,
+      bannerImageUrl: providerGame.bannerImageUrl,
       fetchedAt,
     };
     this.database
@@ -66,6 +67,7 @@ export class SqliteGameMetadataRepository implements GameMetadataRepository {
       sourceUrl: null,
       metadata: null,
       rawData: null,
+      bannerImageUrl: null,
       fetchedAt,
     };
     this.database

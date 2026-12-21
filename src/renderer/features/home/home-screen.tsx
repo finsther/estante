@@ -129,6 +129,20 @@ function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGame
   );
 }
 
+// Drawn outside the animated screen: a transformed ancestor would pin it to that ancestor, not the window.
+function FeaturedGameBanner({games}: {games: readonly GameSummary[]}) {
+  const featuredGameId = useFeaturedGameStore(state => state.featuredGameId);
+  const bannerUrl = featuredGame(recentGames(games, featuredGameId), featuredGameId)?.bannerUrl;
+  if (bannerUrl === undefined || bannerUrl === null) {
+    return null;
+  }
+  return (
+    <div key={bannerUrl} className={styles.banner} aria-hidden="true">
+      <img className={styles.bannerImage} src={bannerUrl} alt="" draggable={false} />
+    </div>
+  );
+}
+
 interface GameShowcaseProperties {
   games: readonly GameSummary[];
   now: Date;
@@ -184,6 +198,7 @@ export function HomeScreen() {
   return (
     <>
       <div className={styles.backdrop} aria-hidden="true" />
+      {hasGames && <FeaturedGameBanner games={games.data} />}
       {games.data !== undefined && (
         <div className={styles.home}>
           <header className={styles.topBar}>

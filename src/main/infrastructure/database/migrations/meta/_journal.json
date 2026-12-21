@@ -36,6 +36,13 @@
       "when": 1797815591167,
       "tag": "0004_retry_games_not_found_with_base_game",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797872885996,
+      "tag": "0005_add_game_banners",
+      "breakpoints": true
     }
   ]
 }

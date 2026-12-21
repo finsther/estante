@@ -14,6 +14,7 @@ function game(
     executablePath: `D:\\Juegos\\${name}\\game.exe`,
     gameFolderPath: `D:\\Juegos\\${name}`,
     addedAt: new Date(2026, 11, id),
+    bannerUrl: null,
     metadata:
       metadata === null
         ? null

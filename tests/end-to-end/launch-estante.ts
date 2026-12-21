@@ -3,8 +3,12 @@ import {mkdtemp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
-export async function launchEstante(): Promise<ElectronApplication> {
-  const userDataPath = await mkdtemp(join(tmpdir(), 'estante-user-data-'));
+export function createUserDataFolder(): Promise<string> {
+  return mkdtemp(join(tmpdir(), 'estante-user-data-'));
+}
+
+export async function launchEstante(userDataPath?: string): Promise<ElectronApplication> {
+  userDataPath ??= await createUserDataFolder();
   return electron.launch({args: ['.', `--user-data-dir=${userDataPath}`]});
 }
 

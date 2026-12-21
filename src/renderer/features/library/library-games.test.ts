@@ -10,6 +10,7 @@ function game(id: number, name: string, addedOnDay: number): GameSummary {
     executablePath: `D:\\Juegos\\${name}\\game.exe`,
     gameFolderPath: `D:\\Juegos\\${name}`,
     addedAt: new Date(2026, 11, addedOnDay),
+    bannerUrl: null,
     metadata: null,
   };
 }
