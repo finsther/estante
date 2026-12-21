@@ -35,6 +35,7 @@ interface LibraryToolbarProperties {
   searchText: string;
   onSearchTextChange: (searchText: string) => void;
   storesInLibrary: readonly GameStore[];
+  genresInLibrary: readonly string[];
   hasActiveFilters: boolean;
   onClearFilters: () => void;
 }
@@ -43,10 +44,20 @@ export function LibraryToolbar({
   searchText,
   onSearchTextChange,
   storesInLibrary,
+  genresInLibrary,
   hasActiveFilters,
   onClearFilters,
 }: LibraryToolbarProperties) {
-  const {viewMode, sortOrder, storeFilter, showAs, sortBy, filterByStore} = useLibraryViewStore();
+  const {
+    viewMode,
+    sortOrder,
+    storeFilter,
+    genreFilter,
+    showAs,
+    sortBy,
+    filterByStore,
+    filterByGenre,
+  } = useLibraryViewStore();
 
   return (
     <div className={styles.toolbar}>
@@ -70,6 +81,18 @@ export function LibraryToolbar({
           selectedKey={storeFilter}
           onSelectionChange={filterByStore}
         />
+        {genresInLibrary.length > 0 && (
+          <FilterChipMenu
+            filterName={messages.library.genreFilter}
+            noFilterLabel={messages.library.allGenres}
+            options={genresInLibrary.map(genre => ({
+              key: genre,
+              label: messages.gameMetadata.genreName(genre),
+            }))}
+            selectedKey={genreFilter}
+            onSelectionChange={filterByGenre}
+          />
+        )}
         {hasActiveFilters && (
           <Button variant="text" onPress={onClearFilters}>
             {messages.library.clearFilters}

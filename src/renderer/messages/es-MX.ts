@@ -120,6 +120,7 @@ export const spanishMexicoMessages = {
     developers: 'Desarrollo',
     releaseYear: 'Lanzamiento',
     rating: 'Valoración',
+    genreName,
     genreList: (genres: readonly string[]) => listFormat.format(genres.map(genreName)),
     developerList: (developers: readonly string[]) => listFormat.format(developers),
     ratingValue: (rating: number) => `${ratingFormat.format(rating)} de 5`,
@@ -255,6 +256,8 @@ export const spanishMexicoMessages = {
     filters: 'Filtros',
     storeFilter: 'Tienda',
     allStores: 'Todas',
+    genreFilter: 'Género',
+    allGenres: 'Todos',
     filterChipLabel: (filterName: string, selection: string | undefined) =>
       `${filterName}: ${selection ?? 'sin filtro'}`,
     clearFilters: 'Limpiar filtros',
