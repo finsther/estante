@@ -6,6 +6,7 @@ import type {LibrarySortOrder} from './library-view-store';
 export interface LibraryFilters {
   readonly searchText: string;
   readonly store: GameStore | undefined;
+  readonly genre: string | undefined;
 }
 
 const nameOrder = new Intl.Collator(messages.locale, {numeric: true, sensitivity: 'base'});
@@ -17,11 +18,24 @@ const gameOrders: Record<LibrarySortOrder, (first: GameSummary, second: GameSumm
 };
 
 export function hasActiveFilters(filters: LibraryFilters): boolean {
-  return filters.searchText.trim() !== '' || filters.store !== undefined;
+  return (
+    filters.searchText.trim() !== '' || filters.store !== undefined || filters.genre !== undefined
+  );
 }
 
 export function storesInLibrary(games: readonly GameSummary[]): GameStore[] {
   return [...new Set(games.map(game => game.store))];
+}
+
+// Sorted by the name shown, which is the Spanish one, not RAWG's English one.
+export function genresInLibrary(games: readonly GameSummary[]): string[] {
+  const genres = new Set(games.flatMap(game => game.metadata?.genres ?? []));
+  return [...genres].toSorted((first, second) =>
+    nameOrder.compare(
+      messages.gameMetadata.genreName(first),
+      messages.gameMetadata.genreName(second),
+    ),
+  );
 }
 
 export function filterAndSortGames(
@@ -35,6 +49,7 @@ export function filterAndSortGames(
       game =>
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Only the local store exists today; Steam, Epic and GOG join it later.
         (filters.store === undefined || game.store === filters.store) &&
+        (filters.genre === undefined || game.metadata?.genres.includes(filters.genre) === true) &&
         searchableText(game.name).includes(searchText),
     )
     .toSorted(gameOrders[sortOrder]);

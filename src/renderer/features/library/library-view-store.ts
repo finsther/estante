@@ -13,15 +13,18 @@ interface LibraryViewState {
   viewMode: LibraryViewMode;
   sortOrder: LibrarySortOrder;
   storeFilter: GameStore | undefined;
+  genreFilter: string | undefined;
   showAs: (viewMode: LibraryViewMode) => void;
   sortBy: (sortOrder: LibrarySortOrder) => void;
   filterByStore: (store: GameStore | undefined) => void;
+  filterByGenre: (genre: string | undefined) => void;
 }
 
 export const useLibraryViewStore = create<LibraryViewState>()(set => ({
   viewMode: 'largeGrid',
   sortOrder: 'name',
   storeFilter: undefined,
+  genreFilter: undefined,
   showAs: viewMode => {
     set({viewMode});
   },
@@ -30,5 +33,8 @@ export const useLibraryViewStore = create<LibraryViewState>()(set => ({
   },
   filterByStore: storeFilter => {
     set({storeFilter});
+  },
+  filterByGenre: genreFilter => {
+    set({genreFilter});
   },
 }));

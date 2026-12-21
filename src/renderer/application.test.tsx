@@ -134,7 +134,7 @@ function renderApplication(path = '/'): void {
 
 function expectInOrder(
   container: HTMLElement,
-  role: 'option' | 'row' | 'rowheader',
+  role: 'option' | 'row' | 'rowheader' | 'menuitemradio',
   accessibleNames: (string | RegExp)[],
 ): void {
   expect(within(container).getAllByRole(role)).toEqual(
@@ -187,6 +187,7 @@ describe('Application', () => {
       viewMode: 'largeGrid',
       sortOrder: 'name',
       storeFilter: undefined,
+      genreFilter: undefined,
     });
     Object.defineProperty(window, 'estante', {value: estanteApi, configurable: true});
   });
@@ -375,6 +376,25 @@ describe('Application', () => {
       }),
     );
     expect(await screen.findByText('2 juegos')).toBeDefined();
+  });
+
+  it('filters the library by genre and clears the filter', async () => {
+    games = [celeste, hollowKnight, hades];
+    renderApplication('/library');
+    const gameGrid = await screen.findByRole('grid', {name: 'Juegos'});
+
+    await userEvent.click(screen.getByRole('button', {name: 'Género: sin filtro'}));
+    const genres = await screen.findByRole('menu');
+    expectInOrder(genres, 'menuitemradio', ['Todos', 'Acción', 'Indie', 'Rol']);
+    await userEvent.click(within(genres).getByRole('menuitemradio', {name: 'Rol'}));
+
+    expectInOrder(gameGrid, 'row', ['Hades. Ver en Inicio']);
+    expect(screen.getByText('1 de 3 juegos')).toBeDefined();
+    expect(screen.getByRole('button', {name: 'Género: Rol'})).toBeDefined();
+
+    await userEvent.click(screen.getByRole('button', {name: 'Limpiar filtros'}));
+    expect(await screen.findByText('3 juegos')).toBeDefined();
+    expect(screen.getByRole('button', {name: 'Género: sin filtro'})).toBeDefined();
   });
 
   it('sorts the library by the most recently added', async () => {
