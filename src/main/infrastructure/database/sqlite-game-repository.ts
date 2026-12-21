@@ -27,6 +27,7 @@ export class SqliteGameRepository implements GameRepository {
         gameFolderPath: gameLaunch.gameFolderPath,
         addedAt: games.addedAt,
         storedMetadata: providerData.metadata,
+        providerGameId: providerData.providerGameId,
       })
       .from(games)
       .innerJoin(gameLaunch, eq(gameLaunch.gameId, games.id))
@@ -36,9 +37,13 @@ export class SqliteGameRepository implements GameRepository {
       )
       .where(eq(games.isHidden, false))
       .all()
-      .map(({storedMetadata, ...game}) => {
+      .map(({storedMetadata, providerGameId, ...game}) => {
         // Metadata saved by an older version may not fit today's shape; the game still shows by its folder name.
-        const metadata = gameMetadataSchema.nullable().catch(null).parse(storedMetadata);
+        const storedGameMetadata = gameMetadataSchema.nullable().catch(null).parse(storedMetadata);
+        const metadata =
+          storedGameMetadata === null || providerGameId === null
+            ? null
+            : {...storedGameMetadata, providerGameId};
         return {...game, metadata, name: metadata?.name ?? basename(game.gameFolderPath)};
       })
       .toSorted((first, second) => this.nameOrder.compare(first.name, second.name));

@@ -1,4 +1,5 @@
 import {useQuery} from '@tanstack/react-query';
+import {useState} from 'react';
 import {
   Dialog,
   Heading,
@@ -22,9 +23,18 @@ import styles from './game-details-dialog.module.css';
 import {GameInformation} from './game-information';
 import {useGameDetailsStore} from './game-details-store';
 import {useChangeGameExecutable} from './use-change-game-executable';
+import {SearchAgainDialog} from './search-again-dialog';
 import {useRemoveGame} from './use-remove-game';
 
+// The only provider today; its key comes with the build.
+const METADATA_PROVIDER = 'rawg';
+
 const moreActions = [
+  {
+    key: 'searchAgain',
+    label: messages.searchAgain.title(METADATA_PROVIDER),
+    iconName: 'manage_search',
+  },
   {
     key: 'removeFromLibrary',
     label: messages.gameDetails.removeFromLibrary,
@@ -37,6 +47,7 @@ function GameDetails({game}: {game: GameSummary}) {
   const launchGame = useLaunchGame();
   const changeExecutable = useChangeGameExecutable();
   const removeGame = useRemoveGame();
+  const [isSearchAgainOpen, setIsSearchAgainOpen] = useState(false);
   const storeName = messages.stores[game.store];
 
   return (
@@ -68,9 +79,13 @@ function GameDetails({game}: {game: GameSummary}) {
             label={messages.gameDetails.moreActions}
             items={moreActions}
             placement="bottom end"
-            onAction={() => {
-              closeGameDetails();
-              removeGame.mutate(game);
+            onAction={action => {
+              if (action === 'searchAgain') {
+                setIsSearchAgainOpen(true);
+              } else {
+                closeGameDetails();
+                removeGame.mutate(game);
+              }
             }}
           />
         </MenuTrigger>
@@ -136,6 +151,14 @@ function GameDetails({game}: {game: GameSummary}) {
           </section>
         </div>
       </div>
+      <SearchAgainDialog
+        isOpen={isSearchAgainOpen}
+        game={game}
+        provider={METADATA_PROVIDER}
+        onClose={() => {
+          setIsSearchAgainOpen(false);
+        }}
+      />
     </>
   );
 }

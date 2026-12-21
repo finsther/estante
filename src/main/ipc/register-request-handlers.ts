@@ -2,21 +2,24 @@ import {app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent} from 'elec
 import log from 'electron-log/main';
 import type {RequestChannel} from '../../shared/contract/request-channel';
 import {requestChannels} from '../../shared/contract/request-channels';
-import {failure} from '../../shared/result';
+import {failure, type Result} from '../../shared/result';
 import {
   addLibraryFolder,
   type AddLibraryFolderDependencies,
 } from '../application/add-library-folder';
 import {addGameExecutable} from '../application/add-game-executable';
 import {changeGameExecutable} from '../application/change-game-executable';
+import {chooseProviderGame} from '../application/choose-provider-game';
 import {launchGame} from '../application/launch-game';
 import {openGameSourcePage} from '../application/open-game-source-page';
 import {removeLibraryFolder} from '../application/remove-library-folder';
 import type {ScanLibraryFolder} from '../application/scan-library-folder';
+import {searchProviderGames} from '../application/search-provider-games';
 import {setGameInLibrary} from '../application/set-game-in-library';
 import {showGameInFolder} from '../application/show-game-in-folder';
 import {mainProcessMessages} from '../messages/es-MX';
 import type {FileExplorer} from '../ports/file-explorer';
+import type {GameMetadataProvider} from '../ports/game-metadata-provider';
 import type {GameMetadataRepository} from '../ports/game-metadata-repository';
 import type {GameLauncher} from '../ports/game-launcher';
 import type {GameRepository} from '../ports/game-repository';
@@ -30,6 +33,7 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly launcher: GameLauncher;
   readonly fileExplorer: FileExplorer;
   readonly metadata: GameMetadataRepository;
+  readonly metadataProvider: GameMetadataProvider | undefined;
   readonly webBrowser: WebBrowser;
   readonly events: LibraryEvents;
   readonly scanLibraryFolder: ScanLibraryFolder;
@@ -69,6 +73,21 @@ function chooseExecutable(
   });
 }
 
+async function reachingProvider<Value, ErrorCode extends string>(
+  request: () => Promise<Result<Value, ErrorCode>>,
+): Promise<Result<Value, ErrorCode | 'providerUnreachable'>> {
+  try {
+    return await request();
+  } catch (error) {
+    // Only the message: the failed request carries the provider key in its query.
+    log.warn(
+      'The metadata provider could not be reached',
+      error instanceof Error ? error.message : error,
+    );
+    return failure('providerUnreachable');
+  }
+}
+
 export function registerRequestHandlers(dependencies: RequestHandlerDependencies): void {
   const {
     libraryFolders,
@@ -76,8 +95,10 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     launcher,
     fileExplorer,
     metadata,
+    metadataProvider,
     webBrowser,
     events,
+    clock,
     scanLibraryFolder,
     developmentServerUrl,
   } = dependencies;
@@ -170,5 +191,20 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
 
   handle(requestChannels.openGameSourcePage, ({gameId, provider}) =>
     openGameSourcePage({metadata, webBrowser}, gameId, provider),
+  );
+
+  handle(requestChannels.searchProviderGames, ({provider, query}) =>
+    reachingProvider(() => searchProviderGames({metadataProvider}, provider, query)),
+  );
+
+  handle(requestChannels.chooseProviderGame, ({gameId, provider, providerGameId}) =>
+    reachingProvider(() =>
+      chooseProviderGame(
+        {games, metadata, metadataProvider, events, clock},
+        gameId,
+        provider,
+        providerGameId,
+      ),
+    ),
   );
 }

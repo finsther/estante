@@ -73,6 +73,7 @@ async function start(): Promise<void> {
     libraryFolders,
     games,
     metadata,
+    metadataProvider,
     launcher: new DetachedProcessGameLauncher(),
     fileExplorer: new ShellFileExplorer(),
     webBrowser: new ShellWebBrowser(),

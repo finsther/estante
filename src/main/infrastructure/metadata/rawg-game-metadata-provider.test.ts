@@ -195,5 +195,37 @@ describe('RawgGameMetadataProvider', () => {
     const {provider} = providerAnswering({});
 
     await expect(provider.findGame('Celeste')).rejects.toThrow();
+    await expect(provider.searchGames('Celeste')).rejects.toThrow();
+  });
+
+  it('lists every search result as a game to choose from', async () => {
+    const {provider} = providerAnswering({
+      '/games': {
+        results: [
+          {id: 9767, name: 'Hollow Knight', released: '2017-02-23', genres: hollowKnight.genres},
+          {id: 4, name: 'Hollow', released: null},
+        ],
+      },
+    });
+
+    await expect(provider.searchGames('hollow')).resolves.toEqual([
+      {
+        providerGameId: '9767',
+        name: 'Hollow Knight',
+        releaseYear: 2017,
+        genres: ['Action', 'Indie'],
+      },
+      {providerGameId: '4', name: 'Hollow', releaseYear: null, genres: []},
+    ]);
+  });
+
+  it('reads the details of the game chosen by its id', async () => {
+    const {provider} = providerAnswering({'/games/9767': hollowKnight});
+
+    await expect(provider.readGame('9767')).resolves.toMatchObject({
+      providerGameId: '9767',
+      sourceUrl: 'https://rawg.io/games/hollow-knight',
+      metadata: {name: 'Hollow Knight', developers: ['Team Cherry']},
+    });
   });
 });

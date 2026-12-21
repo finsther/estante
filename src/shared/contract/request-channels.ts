@@ -1,5 +1,9 @@
 import {z} from 'zod';
-import {gameSummarySchema, metadataProviderIdSchema} from '../model/game';
+import {
+  gameSummarySchema,
+  metadataProviderIdSchema,
+  providerGameCandidateSchema,
+} from '../model/game';
 import {libraryFolderSchema} from '../model/library-folder';
 import {requestChannelNames} from './channel-names';
 import type {RequestChannel} from './request-channel';
@@ -86,5 +90,28 @@ export const requestChannels = {
     name: requestChannelNames.openGameSourcePage,
     request: gameRequestSchema.extend({provider: metadataProviderIdSchema}),
     response: resultSchema(z.undefined(), ['unknownSourcePage']),
+  },
+  searchProviderGames: {
+    name: requestChannelNames.searchProviderGames,
+    request: z.object({
+      provider: metadataProviderIdSchema,
+      query: z.string().trim().min(1).max(200),
+    }),
+    response: resultSchema(z.array(providerGameCandidateSchema), [
+      'providerUnavailable',
+      'providerUnreachable',
+    ]),
+  },
+  chooseProviderGame: {
+    name: requestChannelNames.chooseProviderGame,
+    request: gameRequestSchema.extend({
+      provider: metadataProviderIdSchema,
+      providerGameId: z.string().min(1).max(64),
+    }),
+    response: resultSchema(z.undefined(), [
+      'unknownGame',
+      'providerUnavailable',
+      'providerUnreachable',
+    ]),
   },
 } satisfies Record<keyof typeof requestChannelNames, RequestChannel>;

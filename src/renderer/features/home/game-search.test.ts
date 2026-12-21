@@ -19,6 +19,7 @@ function game(
         ? null
         : {
             provider: 'rawg',
+            providerGameId: String(id),
             name,
             genres: [],
             developers: [],

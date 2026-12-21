@@ -141,6 +141,33 @@ export const spanishMexicoMessages = {
     executableChanged: (gameName: string) => `Se cambió el ejecutable de ${gameName}.`,
     addedOn: (addedAt: Date) => `Añadido el ${dateFormat.format(addedAt)}`,
   },
+  searchAgain: {
+    title: (provider: MetadataProviderId) => `Buscar de nuevo en ${metadataProviders[provider]}`,
+    description: 'Elige el juego correcto.',
+    gameName: 'Nombre del juego',
+    clear: 'Borrar búsqueda',
+    candidates: 'Coincidencias',
+    current: 'Actual',
+    candidateDetails: (releaseYear: number | null, genres: readonly string[]) =>
+      [releaseYear === null ? '' : String(releaseYear), listFormat.format(genres.map(genreName))]
+        .filter(detail => detail !== '')
+        .join(' · '),
+    typeName: 'Escribe el nombre del juego.',
+    searching: (provider: MetadataProviderId) => `Buscando en ${metadataProviders[provider]}…`,
+    noCandidates: (provider: MetadataProviderId) =>
+      `${metadataProviders[provider]} no tiene juegos con ese nombre.`,
+    errors: {
+      providerUnavailable: (provider: MetadataProviderId) =>
+        `Esta versión de Estante no tiene clave de ${metadataProviders[provider]}, así que no puede buscar ahí.`,
+      providerUnreachable: (provider: MetadataProviderId) =>
+        `No se pudo conectar con ${metadataProviders[provider]}. Revisa tu conexión e inténtalo de nuevo.`,
+      unknownGame: () => 'Ese juego ya no está en tu biblioteca.',
+    },
+    cancel: 'Cancelar',
+    useThisGame: 'Usar estos datos',
+    updated: (provider: MetadataProviderId) =>
+      `Datos actualizados desde ${metadataProviders[provider]}.`,
+  },
   navigation: {
     label: 'Navegación principal',
     home: 'Inicio',

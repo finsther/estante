@@ -5,7 +5,7 @@ import type {LibraryEvents} from '../ports/library-events';
 
 export interface SyncGameMetadataDependencies {
   readonly metadata: GameMetadataRepository;
-  readonly provider: GameMetadataProvider;
+  readonly provider: Pick<GameMetadataProvider, 'id' | 'findGame'>;
   readonly events: Pick<LibraryEvents, 'libraryChanged'>;
   readonly clock: Clock;
 }

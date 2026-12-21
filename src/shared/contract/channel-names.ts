@@ -12,6 +12,8 @@ export const requestChannelNames = {
   removeGame: 'games.remove',
   restoreGame: 'games.restore',
   openGameSourcePage: 'games.openSourcePage',
+  searchProviderGames: 'metadata.searchGames',
+  chooseProviderGame: 'games.chooseProviderGame',
 } as const;
 
 export const eventChannelNames = {

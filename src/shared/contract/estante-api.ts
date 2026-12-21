@@ -36,6 +36,12 @@ export interface EstanteApi {
   openGameSourcePage(
     request: RequestOf<RequestChannels['openGameSourcePage']>,
   ): Promise<ResponseOf<RequestChannels['openGameSourcePage']>>;
+  searchProviderGames(
+    request: RequestOf<RequestChannels['searchProviderGames']>,
+  ): Promise<ResponseOf<RequestChannels['searchProviderGames']>>;
+  chooseProviderGame(
+    request: RequestOf<RequestChannels['chooseProviderGame']>,
+  ): Promise<ResponseOf<RequestChannels['chooseProviderGame']>>;
   onLibraryChanged(listener: () => void): Unsubscribe;
   onScanProgressed(
     listener: (progress: PayloadOf<typeof eventChannels.scanProgressed>) => void,
