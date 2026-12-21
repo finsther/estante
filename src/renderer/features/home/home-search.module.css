@@ -1,0 +1,119 @@
+.search-bar {
+  display: flex;
+  flex: 0 1 480px;
+  align-items: center;
+  gap: var(--spacing-4);
+  min-width: 0;
+  height: 56px;
+  padding: 0 var(--spacing-4);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--md-sys-shape-corner-full);
+  outline: none;
+  background: var(--glass-sheen), var(--glass);
+  box-shadow: var(--glass-highlight);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-body-large);
+  backdrop-filter: var(--glass-effect);
+  cursor: pointer;
+  transition:
+    background var(--md-sys-motion-duration-short4),
+    color var(--md-sys-motion-duration-short4);
+}
+
+.search-bar[data-hovered] {
+  background:
+    var(--glass-sheen),
+    color-mix(in srgb, var(--md-sys-color-surface-container-high) 56%, transparent);
+  color: var(--md-sys-color-on-surface);
+}
+
+.search-bar[data-focus-visible] {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+/* The open panel takes the bar's place. */
+.search-bar[aria-expanded='true'] {
+  visibility: hidden;
+}
+
+.search-bar-label {
+  flex: 1;
+  overflow: hidden;
+  text-align: start;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.key {
+  padding: 2px 6px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-label-small);
+  font-family: var(--md-ref-typeface-mono);
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--md-sys-color-scrim) 40%, transparent);
+}
+
+.overlay[data-entering] {
+  animation: scrim-enter var(--md-sys-motion-duration-medium2) linear;
+}
+
+.panel {
+  position: absolute;
+  display: flex;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  overflow: hidden;
+  background:
+    var(--glass-sheen),
+    color-mix(in srgb, var(--md-sys-color-surface-container-high) 72%, transparent);
+  box-shadow: var(--shadow-level3);
+  backdrop-filter: blur(40px) saturate(1.6);
+}
+
+.panel[data-entering] {
+  animation: panel-grow-from-bar 450ms var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.dialog {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  outline: none;
+}
+
+.panel[data-entering] .dialog > :not(:first-child) {
+  animation: content-appear var(--md-sys-motion-duration-medium4) linear;
+}
+
+@keyframes scrim-enter {
+  from {
+    background: transparent;
+  }
+}
+
+/* Starts as the bar: 8 px below the panel's top, 56 px tall and as wide as the bar. */
+@keyframes panel-grow-from-bar {
+  from {
+    clip-path: inset(8px calc(100% - var(--search-bar-width)) calc(100% - 64px) 0 round 28px);
+  }
+
+  to {
+    clip-path: inset(0 round 28px);
+  }
+}
+
+@keyframes content-appear {
+  0%,
+  25% {
+    opacity: 0;
+  }
+}

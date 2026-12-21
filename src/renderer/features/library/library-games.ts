@@ -1,5 +1,6 @@
 import type {GameStore, GameSummary} from '../../../shared/model/game';
 import {messages} from '../../messages';
+import {searchableText} from '../games/searchable-text';
 import type {LibrarySortOrder} from './library-view-store';
 
 export interface LibraryFilters {
@@ -15,13 +16,6 @@ const gameOrders: Record<LibrarySortOrder, (first: GameSummary, second: GameSumm
   recentlyAdded: (first, second) => second.addedAt.getTime() - first.addedAt.getTime(),
 };
 
-function searchable(text: string): string {
-  return text
-    .normalize('NFD')
-    .replaceAll(/\p{Diacritic}/gu, '')
-    .toLocaleLowerCase(messages.locale);
-}
-
 export function hasActiveFilters(filters: LibraryFilters): boolean {
   return filters.searchText.trim() !== '' || filters.store !== undefined;
 }
@@ -35,13 +29,13 @@ export function filterAndSortGames(
   filters: LibraryFilters,
   sortOrder: LibrarySortOrder,
 ): GameSummary[] {
-  const searchText = searchable(filters.searchText.trim());
+  const searchText = searchableText(filters.searchText.trim());
   return games
     .filter(
       game =>
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Only the local store exists today; Steam, Epic and GOG join it later.
         (filters.store === undefined || game.store === filters.store) &&
-        searchable(game.name).includes(searchText),
+        searchableText(game.name).includes(searchText),
     )
     .toSorted(gameOrders[sortOrder]);
 }

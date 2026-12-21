@@ -8,6 +8,7 @@ import type {GameSummary} from '../shared/model/game';
 import type {LibraryFolder, LibraryScanProgress} from '../shared/model/library-folder';
 import {Application} from './application';
 import {useSnackbarStore} from './components/snackbar-store';
+import {useGameDetailsStore} from './features/game-details/game-details-store';
 import {useFeaturedGameStore} from './features/games/featured-game-store';
 import {useLibraryViewStore} from './features/library/library-view-store';
 import {createApplicationRouter} from './routing/router';
@@ -121,6 +122,15 @@ function expectInOrder(
   );
 }
 
+function searchBar(): HTMLElement {
+  return screen.getByRole('button', {name: 'Buscar en tu biblioteca'});
+}
+
+async function openSearch(): Promise<HTMLElement> {
+  await userEvent.click(await screen.findByRole('button', {name: 'Buscar en tu biblioteca'}));
+  return screen.getByRole('dialog', {name: 'Buscar en tu biblioteca'});
+}
+
 function navigationRail(): HTMLElement {
   return screen.getByRole('navigation', {name: 'Navegación principal'});
 }
@@ -149,6 +159,7 @@ describe('Application', () => {
     }
     useSnackbarStore.setState({message: undefined});
     useFeaturedGameStore.setState({featuredGameId: undefined});
+    useGameDetailsStore.setState({openGameId: undefined});
     useLibraryViewStore.setState({
       viewMode: 'largeGrid',
       sortOrder: 'name',
@@ -216,6 +227,8 @@ describe('Application', () => {
     });
 
     await userEvent.tab();
+    expect(document.activeElement).toBe(searchBar());
+    await userEvent.tab();
     expect(document.activeElement).toBe(screen.getByRole('button', {name: 'Jugar'}));
     await userEvent.tab();
     expect(document.activeElement).toBe(screen.getByRole('button', {name: 'Detalles'}));
@@ -228,6 +241,72 @@ describe('Application', () => {
 
     await userEvent.tab({shift: true});
     expect(document.activeElement).toBe(seeWholeLibraryLink);
+  });
+
+  it('opens the search with / and goes back where it was with Esc', async () => {
+    games = [celeste, hollowKnight];
+    renderApplication();
+    await screen.findByRole('heading', {level: 1, name: 'Hollow Knight'});
+    const playButton = screen.getByRole('button', {name: 'Jugar'});
+    act(() => {
+      playButton.focus();
+    });
+
+    await userEvent.keyboard('/');
+
+    const search = screen.getByRole('dialog', {name: 'Buscar en tu biblioteca'});
+    expect(document.activeElement).toBe(within(search).getByRole('combobox'));
+    expectInOrder(within(search).getByRole('listbox', {name: 'Recientes'}), 'option', [
+      'Hollow Knight',
+      'Celeste',
+    ]);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(playButton);
+    });
+  });
+
+  it('finds a game by genre and features it on Inicio with Enter', async () => {
+    games = [celeste, hollowKnight, hades];
+    renderApplication();
+    const search = await openSearch();
+
+    await userEvent.keyboard('rol');
+
+    expect(within(search).getByRole('heading', {name: '1 resultado'})).toBeDefined();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('heading', {level: 1, name: 'Hades'})).toBeDefined();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('button', {name: 'Jugar'}));
+    });
+  });
+
+  it('plays the chosen game with Ctrl + Enter and opens Detalles with Mayús + Enter', async () => {
+    games = [celeste, hollowKnight];
+    renderApplication();
+    await openSearch();
+
+    await userEvent.keyboard('{ArrowDown}{Control>}{Enter}{/Control}');
+    expect(launchGame).toHaveBeenCalledWith({gameId: celeste.id});
+
+    await openSearch();
+    await userEvent.keyboard('{ArrowUp}{Shift>}{Enter}{/Shift}');
+    expect(screen.getByRole('dialog', {name: 'Detalles del juego'})).toBeDefined();
+    expect(screen.getByRole('heading', {level: 3, name: 'Celeste'})).toBeDefined();
+  });
+
+  it('offers the closest name when nothing matches the search', async () => {
+    games = [celeste, hades];
+    renderApplication();
+    const search = await openSearch();
+
+    await userEvent.keyboard('hadse');
+
+    expect(within(search).getByText('Nada en tu biblioteca coincide con “hadse”.')).toBeDefined();
+    await userEvent.click(within(search).getByRole('button', {name: 'Hades'}));
+    expect(within(search).getByRole('option', {name: /Hades/})).toBeDefined();
   });
 
   it('moves to Biblioteca from the navigation rail', async () => {

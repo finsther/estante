@@ -187,6 +187,33 @@ export const spanishMexicoMessages = {
     scrollBackward: 'Desplazar a la izquierda',
     scrollForward: 'Desplazar a la derecha',
   },
+  homeSearch: {
+    open: 'Buscar en tu biblioteca',
+    placeholder: 'Título, género, estudio o año',
+    close: 'Cerrar búsqueda',
+    clear: 'Borrar búsqueda',
+    recentHeading: 'Recientes',
+    resultCount: (count: number) =>
+      pluralRules.select(count) === 'one'
+        ? `${numberFormat.format(count)} resultado`
+        : `${numberFormat.format(count)} resultados`,
+    noResults: (query: string) => `Nada en tu biblioteca coincide con “${query}”.`,
+    noResultsAnnouncement: 'Sin resultados',
+    didYouMeanBefore: '¿Quisiste decir ',
+    didYouMeanAfter: '?',
+    keys: {
+      enter: 'Enter',
+      controlEnter: 'Ctrl + Enter',
+      shiftEnter: 'Mayús + Enter',
+      escape: 'Esc',
+    },
+    keyActions: {
+      open: 'abrir',
+      play: 'jugar',
+      details: 'detalles',
+      close: 'cerrar',
+    },
+  },
   library: {
     title: 'Biblioteca',
     gameCount,

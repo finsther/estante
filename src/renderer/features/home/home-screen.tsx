@@ -1,6 +1,6 @@
 import {useQuery} from '@tanstack/react-query';
 import {useLocation} from '@tanstack/react-router';
-import {useEffect, useRef, type Ref} from 'react';
+import {useEffect, useRef, type RefObject} from 'react';
 import type {GameSummary} from '../../../shared/model/game';
 import {gamesQuery} from '../../api/library-queries';
 import {Button} from '../../components/button';
@@ -16,6 +16,7 @@ import {useLaunchGame} from '../games/use-launch-game';
 import {useAddLibraryFolder} from '../library-folders/use-add-library-folder';
 import {GreetingClock} from './greeting-clock';
 import {HeroActionButton} from './hero-action-button';
+import {HomeSearch} from './home-search';
 import styles from './home-screen.module.css';
 import {RecentGamesShelf} from './recent-games-shelf';
 import {useCurrentTime} from './use-current-time';
@@ -78,7 +79,7 @@ interface FeaturedGameHeroProperties {
   game: GameSummary;
   now: Date;
   onPlay: (game: GameSummary) => void;
-  playButtonReference: Ref<HTMLButtonElement>;
+  playButtonReference: RefObject<HTMLButtonElement | null>;
 }
 
 function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGameHeroProperties) {
@@ -128,12 +129,17 @@ function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGame
   );
 }
 
-function GameShowcase({games, now}: {games: readonly GameSummary[]; now: Date}) {
+interface GameShowcaseProperties {
+  games: readonly GameSummary[];
+  now: Date;
+  playButtonReference: RefObject<HTMLButtonElement | null>;
+}
+
+function GameShowcase({games, now, playButtonReference}: GameShowcaseProperties) {
   const {featuredGameId, featureGame} = useFeaturedGameStore();
   const launchGame = useLaunchGame();
   const recent = recentGames(games, featuredGameId);
   const shownGame = featuredGame(recent, featuredGameId);
-  const playButtonReference = useRef<HTMLButtonElement>(null);
   const shouldFocusPlayButton = useLocation({
     select: location => location.state.shouldFocusPlayButton === true,
   });
@@ -143,7 +149,7 @@ function GameShowcase({games, now}: {games: readonly GameSummary[]; now: Date}) 
     if (shouldFocusPlayButton) {
       playButtonReference.current?.focus();
     }
-  }, [shouldFocusPlayButton]);
+  }, [shouldFocusPlayButton, playButtonReference]);
 
   if (shownGame === undefined) {
     return null;
@@ -172,6 +178,8 @@ function GameShowcase({games, now}: {games: readonly GameSummary[]; now: Date}) 
 export function HomeScreen() {
   const games = useQuery(gamesQuery);
   const now = useCurrentTime();
+  const playButtonReference = useRef<HTMLButtonElement>(null);
+  const hasGames = games.data !== undefined && games.data.length > 0;
 
   return (
     <>
@@ -179,9 +187,25 @@ export function HomeScreen() {
       {games.data !== undefined && (
         <div className={styles.home}>
           <header className={styles.topBar}>
+            {hasGames && (
+              <HomeSearch
+                games={games.data}
+                onGameOpened={() => {
+                  // The chosen game's hero is drawn after this press; its play button takes focus
+                  // before the closed search would hand it back to the bar.
+                  requestAnimationFrame(() => {
+                    playButtonReference.current?.focus();
+                  });
+                }}
+              />
+            )}
             <GreetingClock now={now} />
           </header>
-          {games.data.length === 0 ? <Welcome /> : <GameShowcase games={games.data} now={now} />}
+          {hasGames ? (
+            <GameShowcase games={games.data} now={now} playButtonReference={playButtonReference} />
+          ) : (
+            <Welcome />
+          )}
         </div>
       )}
     </>
