@@ -26,6 +26,21 @@ describe('recentGames', () => {
     ]);
   });
 
+  it('counts the last time a game was played as recent too', () => {
+    const [firstGame, ...otherGames] = twelveGames as [GameSummary, ...GameSummary[]];
+    const playedYesterday: GameSummary = {
+      ...firstGame,
+      playtime: {
+        totalMilliseconds: 60_000,
+        sessionCount: 1,
+        lastPlayedAt: new Date(2026, 11, 20),
+        lastSessionMilliseconds: 60_000,
+      },
+    };
+
+    expect(recentGames([playedYesterday, ...otherGames], undefined)[0]?.id).toBe(1);
+  });
+
   it('brings the featured game to the front when it is not among them', () => {
     expect(recentGames(twelveGames, 1).map(game => game.id)).toEqual([
       1, 12, 11, 10, 9, 8, 7, 6, 5, 4,

@@ -6,12 +6,20 @@ export function byMostRecentlyAdded(first: GameSummary, second: GameSummary): nu
   return second.addedAt.getTime() - first.addedAt.getTime();
 }
 
-// Until play sessions are recorded, the most recently added games are the recent ones.
+function lastActivity({addedAt, playtime}: GameSummary): number {
+  return Math.max(addedAt.getTime(), playtime.lastPlayedAt?.getTime() ?? 0);
+}
+
+// A game just added counts as recent too, so it does not hide behind games played weeks ago.
+export function byMostRecentActivity(first: GameSummary, second: GameSummary): number {
+  return lastActivity(second) - lastActivity(first);
+}
+
 export function recentGames(
   games: readonly GameSummary[],
   featuredGameId: number | undefined,
 ): GameSummary[] {
-  const recent = games.toSorted(byMostRecentlyAdded).slice(0, recentGameLimit);
+  const recent = games.toSorted(byMostRecentActivity).slice(0, recentGameLimit);
   const featuredGame = games.find(game => game.id === featuredGameId);
   if (featuredGame === undefined || recent.includes(featuredGame)) {
     return recent;

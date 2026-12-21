@@ -700,6 +700,58 @@ describe('Application', () => {
     expect(within(activity).getByText('4')).toBeDefined();
   });
 
+  it('says on Inicio when the game was last played and for how long', async () => {
+    const yesterday = new Date(Date.now() - 24 * 60 * 60_000);
+    games = [
+      {
+        ...celeste,
+        playtime: {
+          totalMilliseconds: (3 * 60 + 20) * 60_000,
+          sessionCount: 4,
+          lastPlayedAt: yesterday,
+          lastSessionMilliseconds: 65 * 60_000,
+        },
+      },
+    ];
+    renderApplication();
+
+    expect(
+      await screen.findByText('Jugaste ayer · sesión de 1 h y 5 min · 3 h y 20 min en total'),
+    ).toBeDefined();
+  });
+
+  it('says on Inicio that the game is being played', async () => {
+    games = [celeste];
+    runningGameIds = [celeste.id];
+    renderApplication();
+
+    expect(await screen.findByText('Jugando ahora')).toBeDefined();
+  });
+
+  it('sorts the library list by time played', async () => {
+    games = [
+      celeste,
+      {
+        ...hollowKnight,
+        playtime: {
+          totalMilliseconds: 90 * 60_000,
+          sessionCount: 2,
+          lastPlayedAt: new Date(),
+          lastSessionMilliseconds: 30 * 60_000,
+        },
+      },
+    ];
+    useLibraryViewStore.setState({viewMode: 'list'});
+    renderApplication('/library');
+    const gameTable = await screen.findByRole('grid', {name: 'Juegos'});
+
+    await userEvent.click(within(gameTable).getByRole('columnheader', {name: 'Tiempo jugado'}));
+
+    expectInOrder(gameTable, 'rowheader', [/^Hollow Knight/, 'Celeste']);
+    expect(within(gameTable).getByRole('gridcell', {name: '1 h y 30 min'})).toBeDefined();
+    expect(within(gameTable).getAllByRole('gridcell', {name: 'Sin jugar'})).toHaveLength(2);
+  });
+
   it('says a game is already open instead of opening it twice', async () => {
     games = [celeste];
     launchGameResult = {ok: false, error: {code: 'alreadyRunning'}};

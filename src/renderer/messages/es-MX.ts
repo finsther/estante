@@ -1,4 +1,4 @@
-import type {GameMetadata, GameStore, MetadataProviderId} from '../../shared/model/game';
+import type {GameMetadata, GameStore, MetadataProviderId, Playtime} from '../../shared/model/game';
 
 const locale = 'es-MX';
 const pluralRules = new Intl.PluralRules(locale);
@@ -52,6 +52,26 @@ function lastPlayedDay(lastPlayedAt: Date, now: Date): string {
   return dayDifference <= daysShownAsRelative
     ? capitalized(relativeDay(lastPlayedAt, now))
     : dateFormat.format(lastPlayedAt);
+}
+
+function lastPlayedPhrase(lastPlayedAt: Date, now: Date): string {
+  const dayDifference = Math.round(
+    (startOfDay(now) - startOfDay(lastPlayedAt)) / millisecondsPerDay,
+  );
+  return dayDifference <= daysShownAsRelative
+    ? relativeDay(lastPlayedAt, now)
+    : `el ${dateFormat.format(lastPlayedAt)}`;
+}
+
+// The total only adds something once there is more than one session.
+function lastPlayedLine(playtime: Playtime, now: Date): string {
+  if (playtime.lastPlayedAt === null || playtime.lastSessionMilliseconds === null) {
+    return '';
+  }
+  const lastSession = `Jugaste ${lastPlayedPhrase(playtime.lastPlayedAt, now)} · sesión de ${playDuration(playtime.lastSessionMilliseconds)}`;
+  return playtime.sessionCount > 1
+    ? `${lastSession} · ${playDuration(playtime.totalMilliseconds)} en total`
+    : lastSession;
 }
 
 function sessionCount(count: number): string {
@@ -249,6 +269,8 @@ export const spanishMexicoMessages = {
     clockTime,
     notPlayedYet: (addedAt: Date, now: Date) =>
       `Aún no lo has jugado · añadido ${relativeDay(addedAt, now)}`,
+    lastPlayed: lastPlayedLine,
+    playingNow: 'Jugando ahora',
     recentGamesHeading: 'Recientes',
     recentGamesLabel: 'Juegos recientes',
     recentGamesHelp: 'Enter o doble clic juega el juego.',
@@ -311,6 +333,8 @@ export const spanishMexicoMessages = {
     sortOrders: {
       name: 'Título (A–Z)',
       nameDescending: 'Título (Z–A)',
+      recentlyPlayed: 'Jugados recientemente',
+      mostPlayed: 'Más tiempo jugado',
       recentlyAdded: 'Añadidos recientemente',
     },
     viewMode: 'Vista',
@@ -320,11 +344,14 @@ export const spanishMexicoMessages = {
       list: 'Lista',
     },
     games: 'Juegos',
+    notPlayed: 'Sin jugar',
     showInHome: (gameName: string) => `${gameName}. Ver en Inicio`,
     columns: {
       cover: 'Carátula',
       name: 'Título',
       store: 'Tienda',
+      playtime: 'Tiempo jugado',
+      lastPlayedAt: 'Última vez',
       addedAt: 'Añadido',
       actions: 'Acciones',
     },

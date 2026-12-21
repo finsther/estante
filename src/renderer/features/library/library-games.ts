@@ -12,9 +12,19 @@ export interface LibraryFilters {
 
 const nameOrder = new Intl.Collator(messages.locale, {numeric: true, sensitivity: 'base'});
 
-const gameOrders: Record<LibrarySortOrder, (first: GameSummary, second: GameSummary) => number> = {
-  name: (first, second) => nameOrder.compare(first.name, second.name),
-  nameDescending: (first, second) => nameOrder.compare(second.name, first.name),
+type GameOrder = (first: GameSummary, second: GameSummary) => number;
+
+const byName: GameOrder = (first, second) => nameOrder.compare(first.name, second.name);
+
+// Games never played keep their own order by name after the ones that were.
+const gameOrders: Record<LibrarySortOrder, GameOrder> = {
+  name: byName,
+  nameDescending: (first, second) => byName(second, first),
+  recentlyPlayed: (first, second) =>
+    (second.playtime.lastPlayedAt?.getTime() ?? 0) -
+      (first.playtime.lastPlayedAt?.getTime() ?? 0) || byName(first, second),
+  mostPlayed: (first, second) =>
+    second.playtime.totalMilliseconds - first.playtime.totalMilliseconds || byName(first, second),
   recentlyAdded: (first, second) => second.addedAt.getTime() - first.addedAt.getTime(),
 };
 

@@ -83,6 +83,15 @@ interface FeaturedGameHeroProperties {
   playButtonReference: RefObject<HTMLButtonElement | null>;
 }
 
+function lastPlayedText(game: GameSummary, isRunning: boolean, now: Date): string {
+  if (isRunning) {
+    return messages.home.playingNow;
+  }
+  return game.playtime.sessionCount === 0
+    ? messages.home.notPlayedYet(game.addedAt, now)
+    : messages.home.lastPlayed(game.playtime, now);
+}
+
 function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGameHeroProperties) {
   const openGameDetails = useGameDetailsStore(state => state.openGameDetails);
   const isRunning = useIsGameRunning(game.id);
@@ -101,8 +110,8 @@ function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGame
         {game.name}
       </h1>
       <p className={styles.lastPlayed}>
-        <Icon name="history" className={styles.lastPlayedIcon} />
-        {messages.home.notPlayedYet(game.addedAt, now)}
+        <Icon name={isRunning ? 'sports_esports' : 'history'} className={styles.lastPlayedIcon} />
+        {lastPlayedText(game, isRunning, now)}
       </p>
       {metadata !== null && metadata.description !== null && (
         <p className={styles.gameDescription}>{metadata.description}</p>
