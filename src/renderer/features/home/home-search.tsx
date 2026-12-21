@@ -8,6 +8,8 @@ import {
 } from 'react-aria-components';
 import type {GameSummary} from '../../../shared/model/game';
 import {Icon} from '../../components/icon';
+import {KeyboardKey} from '../../components/keyboard-key';
+import {useSlashShortcut} from '../../components/use-slash-shortcut';
 import {messages} from '../../messages';
 import {useGameDetailsStore} from '../game-details/game-details-store';
 import {useFeaturedGameStore} from '../games/featured-game-store';
@@ -55,15 +57,6 @@ function panelStyle({left, top, width, maxHeight, barWidth}: PanelPlacement): CS
   } as CSSProperties;
 }
 
-// "/" is typed, not a shortcut, while a field has focus or another layer is open.
-function isTypingOrInAnotherLayer(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      target.closest('input, textarea, select, [role="dialog"], [role="menu"]') !== null)
-  );
-}
-
 interface HomeSearchProperties {
   games: readonly GameSummary[];
   onGameOpened: () => void;
@@ -87,26 +80,7 @@ export function HomeSearch({games, onGameOpened}: HomeSearchProperties) {
     setPlacement(undefined);
   }
 
-  useEffect(() => {
-    function openOnSlash(event: KeyboardEvent) {
-      if (
-        event.key !== '/' ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        isTypingOrInAnotherLayer(event.target) ||
-        barReference.current === null
-      ) {
-        return;
-      }
-      event.preventDefault();
-      setPlacement(placementOver(barReference.current));
-    }
-    window.addEventListener('keydown', openOnSlash);
-    return () => {
-      window.removeEventListener('keydown', openOnSlash);
-    };
-  }, []);
+  useSlashShortcut(open);
 
   useEffect(() => {
     if (!isOpen) {
@@ -137,9 +111,7 @@ export function HomeSearch({games, onGameOpened}: HomeSearchProperties) {
       <AriaButton ref={barReference} className={styles.searchBar}>
         <Icon name="search" />
         <span className={styles.searchBarLabel}>{messages.homeSearch.open}</span>
-        <kbd className={styles.key} aria-hidden="true">
-          /
-        </kbd>
+        <KeyboardKey aria-hidden="true">/</KeyboardKey>
       </AriaButton>
       <ModalOverlay isDismissable className={styles.overlay}>
         <Modal

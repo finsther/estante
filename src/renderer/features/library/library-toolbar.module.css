@@ -69,6 +69,17 @@
   visibility: hidden;
 }
 
+/* The "/" hint takes the clear button's place while the field is empty and waiting. */
+.search-key {
+  margin-right: var(--spacing-3);
+}
+
+.search-field[data-empty]:not(:focus-within) .clear-search,
+.search-field:not([data-empty]) .search-key,
+.search-field:focus-within .search-key {
+  display: none;
+}
+
 .filters {
   display: flex;
   align-items: center;
