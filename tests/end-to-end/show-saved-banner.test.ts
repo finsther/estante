@@ -8,7 +8,11 @@ import {choosePathInNextDialog, createUserDataFolder, launchEstante} from './lau
 const bannerSourceUrl = 'https://media.rawg.io/media/games/1f4/hades.jpg';
 const bannerFileName = 'banner-1-1766318400000.png';
 
-test('shows the saved banner on Inicio and behind Detalles', async () => {
+function primaryColorIn(rootStyle: string | null): string | undefined {
+  return /--md-sys-color-primary: (#[0-9a-f]{6})/.exec(rootStyle ?? '')?.[1];
+}
+
+test('shows the saved banner on Inicio and behind Detalles and wears its colors', async () => {
   const userDataPath = await createUserDataFolder();
   const gameFolderPath = join(await mkdtemp(join(tmpdir(), 'estante-games-')), 'Hades');
   await mkdir(gameFolderPath, {recursive: true});
@@ -20,6 +24,10 @@ test('shows the saved banner on Inicio and behind Detalles', async () => {
   await choosePathInNextDialog(firstRun, executablePath);
   await firstWindow.getByRole('button', {name: 'Añadir un ejecutable'}).click();
   await expect(firstWindow.getByRole('heading', {level: 1, name: 'Hades'})).toBeVisible();
+  const defaultPrimaryColor = primaryColorIn(
+    await firstWindow.locator('html').getAttribute('style'),
+  );
+  expect(defaultPrimaryColor).toBeDefined();
   const bannerInBase64 = await firstRun.evaluate(drawLandscapeImage);
   await firstRun.close();
 
@@ -29,6 +37,9 @@ test('shows the saved banner on Inicio and behind Detalles', async () => {
   const mainWindow = await application.firstWindow();
   const banner = mainWindow.locator(`img[src="estante-image://saved/${bannerFileName}"]`);
   await expect(banner).toHaveJSProperty('naturalWidth', 1920);
+  await expect
+    .poll(async () => primaryColorIn(await mainWindow.locator('html').getAttribute('style')))
+    .not.toBe(defaultPrimaryColor);
   await mainWindow.screenshot({path: 'test-results/home-banner.png', animations: 'disabled'});
 
   await mainWindow.getByRole('button', {name: 'Detalles', exact: true}).click();

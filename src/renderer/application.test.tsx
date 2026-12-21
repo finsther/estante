@@ -12,6 +12,13 @@ import {useGameDetailsStore} from './features/game-details/game-details-store';
 import {useFeaturedGameStore} from './features/games/featured-game-store';
 import {useLibraryViewStore} from './features/library/library-view-store';
 import {createApplicationRouter} from './routing/router';
+import {createColorScheme, defaultColorSource} from './theme/color-scheme';
+
+// jsdom cannot decode images, so the color read from a banner is given here.
+const bannerSeedColor = '#cf4b42';
+vi.mock('./theme/image-seed-color', () => ({
+  seedColorOfImage: () => Promise.resolve(bannerSeedColor),
+}));
 
 const addedAt = new Date('2026-12-15T10:00:00Z');
 
@@ -581,6 +588,25 @@ describe('Application', () => {
     await userEvent.click(screen.getByRole('button', {name: 'Detalles'}));
     await screen.findByRole('dialog');
     expect(document.querySelectorAll(`img[src="${bannerUrl}"]`)).toHaveLength(2);
+  });
+
+  it('wears the colors of the banner of the game on Inicio and of the game open in Detalles', async () => {
+    const primaryColorOf = (seedColor: string) =>
+      createColorScheme({kind: 'gameImage', seedColor}, 'standard')['--md-sys-color-primary'];
+    const shownPrimaryColor = () =>
+      document.documentElement.style.getPropertyValue('--md-sys-color-primary');
+    games = [{...hades, bannerUrl: 'estante-image://saved/banner-9-1766318400000.jpg'}, celeste];
+    renderApplication();
+
+    await screen.findByRole('heading', {level: 1, name: 'Hades'});
+    await waitFor(() => {
+      expect(shownPrimaryColor()).toBe(primaryColorOf(bannerSeedColor));
+    });
+    await userEvent.click(screen.getByRole('link', {name: 'Biblioteca'}));
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles de Celeste'}));
+    await waitFor(() => {
+      expect(shownPrimaryColor()).toBe(primaryColorOf(defaultColorSource.seedColor));
+    });
   });
 
   it('searches RAWG again from Detalles and uses the chosen game', async () => {

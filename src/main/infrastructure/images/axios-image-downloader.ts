@@ -2,10 +2,10 @@ import {AxiosError, type AxiosInstance, isAxiosError} from 'axios';
 import log from 'electron-log/main';
 import type {DownloadedImage, ImageDownloader} from '../../ports/image-downloader';
 
+// Only formats every Chromium canvas decodes, since the window reads the banner's colors from one.
 const FILE_EXTENSIONS_BY_CONTENT_TYPE = new Map([
   ['image/jpeg', 'jpg'],
   ['image/png', 'png'],
-  ['image/webp', 'webp'],
 ]);
 
 // RAWG's documentation allows images of up to 20 MB.

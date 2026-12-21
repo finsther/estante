@@ -13,7 +13,10 @@ export const contrastLevels = {standard: 0, medium: 0.5, high: 1} as const;
 export type ContrastLevel = keyof typeof contrastLevels;
 
 export type ColorSource =
-  {kind: 'cover'; seedColor: string} | {kind: 'chosenColor'; seedColor: string};
+  {kind: 'gameImage'; seedColor: string} | {kind: 'chosenColor'; seedColor: string};
+
+// Estante's own teal, worn until a game image gives the interface its colors.
+export const defaultColorSource: ColorSource = {kind: 'gameImage', seedColor: '#009c9a'};
 
 export type ColorScheme = Readonly<Record<string, string>>;
 
@@ -55,7 +58,7 @@ const colorRoles: Record<string, DynamicColor> = {
 function createDynamicScheme(source: ColorSource, contrastLevel: ContrastLevel): DynamicScheme {
   const sourceColor = Hct.fromInt(argbFromHex(source.seedColor));
   const isDark = true;
-  return source.kind === 'cover'
+  return source.kind === 'gameImage'
     ? new SchemeContent(sourceColor, isDark, contrastLevels[contrastLevel])
     : new SchemeTonalSpot(sourceColor, isDark, contrastLevels[contrastLevel]);
 }
