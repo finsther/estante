@@ -6,6 +6,7 @@ import {SqliteGameMetadataRepository} from '../infrastructure/database/sqlite-ga
 import {SqliteGameRepository} from '../infrastructure/database/sqlite-game-repository';
 import {SqliteLibraryFolderRepository} from '../infrastructure/database/sqlite-library-folder-repository';
 import {SqlitePlaySessionRepository} from '../infrastructure/database/sqlite-play-session-repository';
+import {SqliteSettingRepository} from '../infrastructure/database/sqlite-setting-repository';
 import type {LibraryEvents} from '../ports/library-events';
 
 export async function createInMemoryLibrary() {
@@ -21,6 +22,7 @@ export async function createInMemoryLibrary() {
     images: new SqliteGameImageRepository(database),
     libraryFolders: new SqliteLibraryFolderRepository(database),
     sessions: new SqlitePlaySessionRepository(database),
+    settings: new SqliteSettingRepository(database),
     events: {scanProgressed: vi.fn(), libraryChanged} satisfies LibraryEvents,
     libraryChanged,
   };

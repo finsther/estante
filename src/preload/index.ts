@@ -47,6 +47,9 @@ const estanteApi: EstanteApi = {
   openMetadataProviderApiKeyPage: providerRequest =>
     request(requestChannelNames.openMetadataProviderApiKeyPage, providerRequest),
   listRunningGames: () => request(requestChannelNames.listRunningGames),
+  getSystemSettings: () => request(requestChannelNames.getSystemSettings),
+  changeSystemSettings: settingsChange =>
+    request(requestChannelNames.changeSystemSettings, settingsChange),
   onLibraryChanged: listener =>
     subscribe(eventChannelNames.libraryChanged, () => {
       listener();

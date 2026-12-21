@@ -1,10 +1,11 @@
-import {app, BrowserWindow, dialog} from 'electron';
+import {app, dialog, type BrowserWindow} from 'electron';
 import log from 'electron-log/main';
 import {join} from 'node:path';
 import {createDownloadGameBanners} from './application/download-game-banners';
 import {PlaytimeTracker} from './application/playtime-tracker';
 import {createScanLibraryFolder} from './application/scan-library-folder';
 import {createSyncGameMetadata} from './application/sync-game-metadata';
+import {keepsRunningInTray} from './application/system-settings';
 import {configureLogging} from './infrastructure/configure-logging';
 import {openDatabase, type EstanteDatabase} from './infrastructure/database/open-database';
 import {SqliteGameImageRepository} from './infrastructure/database/sqlite-game-image-repository';
@@ -12,6 +13,7 @@ import {SqliteGameMetadataRepository} from './infrastructure/database/sqlite-gam
 import {SqliteGameRepository} from './infrastructure/database/sqlite-game-repository';
 import {SqliteLibraryFolderRepository} from './infrastructure/database/sqlite-library-folder-repository';
 import {SqlitePlaySessionRepository} from './infrastructure/database/sqlite-play-session-repository';
+import {SqliteSettingRepository} from './infrastructure/database/sqlite-setting-repository';
 import {createImageDownloader} from './infrastructure/images/create-image-downloader';
 import {FileSystemImageFileStore} from './infrastructure/images/file-system-image-file-store';
 import {
@@ -23,12 +25,17 @@ import {SafeStorageApiKeyStore} from './infrastructure/secrets/safe-storage-api-
 import {DetachedProcessGameLauncher} from './infrastructure/process/detached-process-game-launcher';
 import {ShellFileExplorer} from './infrastructure/shell/shell-file-explorer';
 import {ShellWebBrowser} from './infrastructure/shell/shell-web-browser';
+import {
+  ElectronLoginItem,
+  START_IN_TRAY_ARGUMENT,
+} from './infrastructure/system/electron-login-item';
 import {WorkerLibraryFolderScanner} from './infrastructure/worker/worker-library-folder-scanner';
 import {registerRequestHandlers} from './ipc/register-request-handlers';
 import {rendererLibraryEvents, rendererPlaytimeEvents} from './ipc/renderer-library-events';
-import {createMainWindow} from './main-window';
+import {bringToFront, createMainWindow, hideOnClose} from './main-window';
 import {mainProcessMessages} from './messages/es-MX';
 import type {LibraryEvents} from './ports/library-events';
+import {createSystemTray} from './system-tray';
 
 const developmentServerUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
 
@@ -82,6 +89,8 @@ async function start(): Promise<void> {
   const games = new SqliteGameRepository(database);
   const metadata = new SqliteGameMetadataRepository(database);
   const clock = (): Date => new Date();
+  const settings = new SqliteSettingRepository(database);
+  const loginItem = new ElectronLoginItem();
 
   const apiKeys = new SafeStorageApiKeyStore(join(userDataPath, 'keys'));
   const metadataProviders = new RawgMetadataProviderAccess(
@@ -127,9 +136,6 @@ async function start(): Promise<void> {
   };
 
   const playtime = await createPlaytimeTracker(database);
-  app.on('before-quit', () => {
-    playtime?.stop();
-  });
 
   registerRequestHandlers({
     libraryFolders,
@@ -137,6 +143,8 @@ async function start(): Promise<void> {
     metadata,
     metadataProviders,
     apiKeys,
+    settings,
+    loginItem,
     launcher: new DetachedProcessGameLauncher(),
     playtime,
     fileExplorer: new ShellFileExplorer(),
@@ -152,14 +160,36 @@ async function start(): Promise<void> {
       events,
     }),
   });
-  createMainWindow(developmentServerUrl);
-  syncProviderDataInBackground();
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createMainWindow(developmentServerUrl);
+  function openMainWindow(isShownWhenReady: boolean): BrowserWindow {
+    const window = createMainWindow({developmentServerUrl, isShownWhenReady});
+    hideOnClose(window, () => keepsRunningInTray(settings));
+    // Windows does not emit before-quit when it shuts down or signs out, so the sessions are saved here.
+    window.on('session-end', () => {
+      playtime?.stop();
+    });
+    return window;
+  }
+
+  let mainWindow = openMainWindow(!process.argv.includes(START_IN_TRAY_ARGUMENT));
+
+  function showMainWindow(): void {
+    if (mainWindow.isDestroyed()) {
+      mainWindow = openMainWindow(true);
+    } else {
+      bringToFront(mainWindow);
     }
+  }
+
+  // Referenced until quitting: a tray nothing refers to is garbage collected and vanishes.
+  const systemTray = createSystemTray(showMainWindow);
+  app.on('before-quit', () => {
+    playtime?.stop();
+    systemTray.destroy();
   });
+  app.on('second-instance', showMainWindow);
+  app.on('activate', showMainWindow);
+  syncProviderDataInBackground();
 }
 
 function stopWithError(error: unknown): void {
@@ -172,13 +202,6 @@ function stopWithError(error: unknown): void {
 }
 
 if (app.requestSingleInstanceLock()) {
-  app.on('second-instance', () => {
-    const [mainWindow] = BrowserWindow.getAllWindows();
-    if (mainWindow?.isMinimized()) {
-      mainWindow.restore();
-    }
-    mainWindow?.focus();
-  });
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') {
       app.quit();

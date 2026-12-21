@@ -47,6 +47,11 @@
   padding: var(--spacing-2) var(--spacing-6);
 }
 
+.switch-row {
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .row-icon {
   color: var(--md-sys-color-on-surface-variant);
 }
@@ -70,6 +75,11 @@
 .row-supporting-text {
   color: var(--md-sys-color-on-surface-variant);
   font: var(--md-sys-typescale-body-medium);
+}
+
+.switch-row[data-disabled] .row-icon,
+.switch-row[data-disabled] .row-title {
+  opacity: 0.38;
 }
 
 .row[data-missing] .row-icon,

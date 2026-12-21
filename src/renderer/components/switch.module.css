@@ -1,0 +1,108 @@
+.switch {
+  cursor: pointer;
+}
+
+.switch[data-disabled] {
+  cursor: default;
+}
+
+.track {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  box-sizing: border-box;
+  width: 52px;
+  height: 32px;
+  border: 2px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  transition:
+    background-color var(--md-sys-motion-spring-effects-duration)
+      var(--md-sys-motion-spring-effects),
+    border-color var(--md-sys-motion-spring-effects-duration) var(--md-sys-motion-spring-effects);
+}
+
+/* The handle's center sits 16px from either end of the track; the shadow is its 40px state layer. */
+.handle {
+  position: absolute;
+  left: 14px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-outline);
+  box-shadow: 0 0 0 12px transparent;
+  translate: -50% 0;
+  transition:
+    transform var(--md-sys-motion-spring-fast-duration) var(--md-sys-motion-spring-fast),
+    width var(--md-sys-motion-spring-fast-duration) var(--md-sys-motion-spring-fast),
+    height var(--md-sys-motion-spring-fast-duration) var(--md-sys-motion-spring-fast),
+    background-color var(--md-sys-motion-spring-effects-duration)
+      var(--md-sys-motion-spring-effects),
+    box-shadow var(--md-sys-motion-spring-effects-duration) var(--md-sys-motion-spring-effects);
+}
+
+/* Each handle color gets the icon color paired with it; with the 2025 dark scheme on-primary-container barely shows on on-primary. */
+.handle-icon {
+  color: var(--md-sys-color-primary);
+  font-size: 16px;
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-spring-effects-duration)
+    var(--md-sys-motion-spring-effects);
+}
+
+.switch[data-hovered] .handle {
+  background: var(--md-sys-color-on-surface-variant);
+  box-shadow: 0 0 0 12px color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.switch[data-pressed] .handle {
+  width: 28px;
+  height: 28px;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+}
+
+.switch[data-selected] .track {
+  border-color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-primary);
+}
+
+.switch[data-selected] .handle {
+  width: 24px;
+  height: 24px;
+  background: var(--md-sys-color-on-primary);
+  box-shadow: 0 0 0 8px transparent;
+  transform: translateX(20px);
+}
+
+.switch[data-selected] .handle-icon {
+  opacity: 1;
+}
+
+.switch[data-selected][data-hovered] .handle {
+  background: var(--md-sys-color-primary-container);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+}
+
+.switch[data-selected][data-hovered] .handle-icon,
+.switch[data-selected][data-pressed] .handle-icon {
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.switch[data-selected][data-pressed] .handle {
+  width: 28px;
+  height: 28px;
+  background: var(--md-sys-color-primary-container);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+}
+
+.switch[data-focus-visible] .track {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.switch[data-disabled] .track {
+  opacity: 0.38;
+}

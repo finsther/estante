@@ -1,4 +1,4 @@
-import {BrowserWindow} from 'electron';
+import {app, BrowserWindow} from 'electron';
 import {join} from 'node:path';
 
 const DEFAULT_WIDTH = 1440;
@@ -8,7 +8,15 @@ const MINIMUM_HEIGHT = 640;
 // Same value as --md-sys-color-surface, so the window never flashes white before the first paint.
 const SURFACE_COLOR = '#0f1414';
 
-export function createMainWindow(developmentServerUrl: string | undefined): BrowserWindow {
+interface MainWindowOptions {
+  readonly developmentServerUrl: string | undefined;
+  readonly isShownWhenReady: boolean;
+}
+
+export function createMainWindow({
+  developmentServerUrl,
+  isShownWhenReady,
+}: MainWindowOptions): BrowserWindow {
   const mainWindow = new BrowserWindow({
     width: DEFAULT_WIDTH,
     height: DEFAULT_HEIGHT,
@@ -25,7 +33,9 @@ export function createMainWindow(developmentServerUrl: string | undefined): Brow
   });
 
   mainWindow.once('ready-to-show', () => {
-    mainWindow.show();
+    if (isShownWhenReady) {
+      mainWindow.show();
+    }
   });
   mainWindow.webContents.setWindowOpenHandler(() => ({action: 'deny'}));
   mainWindow.webContents.on('will-navigate', event => {
@@ -38,4 +48,26 @@ export function createMainWindow(developmentServerUrl: string | undefined): Brow
     void mainWindow.loadURL(developmentServerUrl);
   }
   return mainWindow;
+}
+
+export function bringToFront(mainWindow: BrowserWindow): void {
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+// Hiding instead of closing keeps Estante running, so games launched from it go on counting their time.
+export function hideOnClose(mainWindow: BrowserWindow, shouldHide: () => boolean): void {
+  let isQuitting = false;
+  app.once('before-quit', () => {
+    isQuitting = true;
+  });
+  mainWindow.on('close', event => {
+    if (!isQuitting && shouldHide()) {
+      event.preventDefault();
+      mainWindow.hide();
+    }
+  });
 }
