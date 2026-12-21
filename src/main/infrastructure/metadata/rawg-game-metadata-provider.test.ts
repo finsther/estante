@@ -17,6 +17,7 @@ const hollowKnight = {
     {id: 51, name: 'Indie'},
   ],
   developers: [{id: 8411, name: 'Team Cherry'}],
+  background_image: 'https://media.rawg.io/media/games/4cf/4cfc6b7f1850590a4634b08bfab308ab.jpg',
 };
 
 type SearchParameters = Record<string, unknown>;
@@ -63,6 +64,7 @@ describe('RawgGameMetadataProvider', () => {
         description: 'Forge your own path in Hollow Knight!',
         rating: 4.41,
       },
+      bannerImageUrl: hollowKnight.background_image,
       rawData: hollowKnight,
     });
     expect(adapter.mock.calls[0]?.[0].params).toMatchObject({
@@ -188,7 +190,21 @@ describe('RawgGameMetadataProvider', () => {
 
     await expect(provider.findGame('Celeste')).resolves.toMatchObject({
       metadata: {genres: [], developers: [], releaseYear: null, description: null, rating: null},
+      bannerImageUrl: null,
     });
+  });
+
+  it('leaves out a banner that is not served over https', async () => {
+    const {provider} = providerAnswering({
+      '/games/2': {
+        id: 2,
+        slug: 'celeste',
+        name: 'Celeste',
+        background_image: 'http://media.rawg.io/media/games/celeste.jpg',
+      },
+    });
+
+    await expect(provider.readGame('2')).resolves.toMatchObject({bannerImageUrl: null});
   });
 
   it('rejects when RAWG cannot be reached', async () => {

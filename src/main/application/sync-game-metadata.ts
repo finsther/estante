@@ -2,6 +2,7 @@ import type {Clock} from '../ports/clock';
 import type {GameMetadataProvider} from '../ports/game-metadata-provider';
 import type {GameMetadataRepository} from '../ports/game-metadata-repository';
 import type {LibraryEvents} from '../ports/library-events';
+import {runOnePassAtATime} from './run-one-pass-at-a-time';
 
 export interface SyncGameMetadataDependencies {
   readonly metadata: GameMetadataRepository;
@@ -15,31 +16,11 @@ export type SyncGameMetadata = () => Promise<void>;
 // The provider keeps adding games, so one it did not have is looked up again after a week.
 const NOT_FOUND_RETRY_INTERVAL_IN_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
 
-// Games added while a sync runs are picked up by one more pass instead of a second sync in parallel.
+// Games added while a sync runs are picked up by one more pass.
 export function createSyncGameMetadata(
   dependencies: SyncGameMetadataDependencies,
 ): SyncGameMetadata {
-  let runningSync: Promise<void> | undefined;
-  let isAnotherPassNeeded = false;
-
-  async function syncUntilNothingIsAwaiting(): Promise<void> {
-    await syncAwaitingGames(dependencies);
-    if (isAnotherPassNeeded) {
-      isAnotherPassNeeded = false;
-      await syncUntilNothingIsAwaiting();
-    }
-  }
-
-  return () => {
-    if (runningSync !== undefined) {
-      isAnotherPassNeeded = true;
-      return runningSync;
-    }
-    runningSync = syncUntilNothingIsAwaiting().finally(() => {
-      runningSync = undefined;
-    });
-    return runningSync;
-  };
+  return runOnePassAtATime(() => syncAwaitingGames(dependencies));
 }
 
 // A rejected lookup stops the pass, so an offline start leaves every game awaiting for the next one.

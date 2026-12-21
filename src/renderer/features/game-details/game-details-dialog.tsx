@@ -52,7 +52,11 @@ function GameDetails({game}: {game: GameSummary}) {
 
   return (
     <>
-      <div className={styles.backdrop} aria-hidden="true" />
+      <div className={styles.backdrop} aria-hidden="true">
+        {game.bannerUrl !== null && (
+          <img className={styles.backdropBanner} src={game.bannerUrl} alt="" draggable={false} />
+        )}
+      </div>
       <header className={styles.topBar}>
         <TooltipTrigger delay={500}>
           <IconButton

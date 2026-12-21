@@ -46,7 +46,23 @@ export const providerData = sqliteTable(
     sourceUrl: text('source_url'),
     metadata: text('metadata', {mode: 'json'}).$type<GameMetadata>(),
     rawData: text('raw_data', {mode: 'json'}).$type<unknown>(),
+    bannerImageUrl: text('banner_image_url'),
     fetchedAt: integer('fetched_at', {mode: 'timestamp_ms'}).notNull(),
   },
   table => [primaryKey({columns: [table.gameId, table.provider]})],
+);
+
+// Images are kept on disk so the library shows them offline; the source address tells when a newer one is due.
+export const gameImages = sqliteTable(
+  'game_images',
+  {
+    gameId: integer('game_id')
+      .notNull()
+      .references(() => games.id, {onDelete: 'cascade'}),
+    kind: text('kind', {enum: ['banner']}).notNull(),
+    sourceUrl: text('source_url').notNull(),
+    fileName: text('file_name').notNull(),
+    savedAt: integer('saved_at', {mode: 'timestamp_ms'}).notNull(),
+  },
+  table => [primaryKey({columns: [table.gameId, table.kind]})],
 );

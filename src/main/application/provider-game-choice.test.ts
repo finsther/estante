@@ -19,6 +19,7 @@ const neverness: ProviderGame = {
     description: null,
     rating: null,
   },
+  bannerImageUrl: 'https://media.rawg.io/media/screenshots/ece/neverness.jpg',
   rawData: {id: 993251},
 };
 

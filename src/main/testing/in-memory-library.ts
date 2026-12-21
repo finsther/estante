@@ -1,6 +1,7 @@
 import {join} from 'node:path';
 import {vi} from 'vitest';
 import {openDatabase} from '../infrastructure/database/open-database';
+import {SqliteGameImageRepository} from '../infrastructure/database/sqlite-game-image-repository';
 import {SqliteGameMetadataRepository} from '../infrastructure/database/sqlite-game-metadata-repository';
 import {SqliteGameRepository} from '../infrastructure/database/sqlite-game-repository';
 import {SqliteLibraryFolderRepository} from '../infrastructure/database/sqlite-library-folder-repository';
@@ -16,6 +17,7 @@ export async function createInMemoryLibrary() {
   return {
     games: new SqliteGameRepository(database),
     metadata: new SqliteGameMetadataRepository(database),
+    images: new SqliteGameImageRepository(database),
     libraryFolders: new SqliteLibraryFolderRepository(database),
     events: {scanProgressed: vi.fn(), libraryChanged} satisfies LibraryEvents,
     libraryChanged,

@@ -8,6 +8,7 @@ export interface ProviderGame {
   readonly providerGameId: string;
   readonly sourceUrl: string;
   readonly metadata: GameMetadata;
+  readonly bannerImageUrl: string | null;
   readonly rawData: unknown;
 }
 

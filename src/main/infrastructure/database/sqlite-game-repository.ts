@@ -5,10 +5,11 @@ import {
   type GameSummary,
   type MetadataProviderId,
 } from '../../../shared/model/game';
+import {savedImageUrl} from '../../../shared/contract/saved-image-url';
 import type {GameLaunchDetails} from '../../ports/game-launcher';
 import type {GameRepository, LocalGameEntry, NewLocalGame} from '../../ports/game-repository';
 import type {EstanteDatabase, EstanteTransaction} from './open-database';
-import {gameLaunch, games, providerData} from './schema';
+import {gameImages, gameLaunch, games, providerData} from './schema';
 
 const LOCAL_STORE = 'local';
 const SHOWN_METADATA_PROVIDER: MetadataProviderId = 'rawg';
@@ -19,34 +20,57 @@ export class SqliteGameRepository implements GameRepository {
   constructor(private readonly database: EstanteDatabase) {}
 
   list(): GameSummary[] {
-    return this.database
-      .select({
-        id: games.id,
-        store: games.store,
-        executablePath: gameLaunch.executablePath,
-        gameFolderPath: gameLaunch.gameFolderPath,
-        addedAt: games.addedAt,
-        storedMetadata: providerData.metadata,
-        providerGameId: providerData.providerGameId,
-      })
-      .from(games)
-      .innerJoin(gameLaunch, eq(gameLaunch.gameId, games.id))
-      .leftJoin(
-        providerData,
-        and(eq(providerData.gameId, games.id), eq(providerData.provider, SHOWN_METADATA_PROVIDER)),
-      )
-      .where(eq(games.isHidden, false))
-      .all()
-      .map(({storedMetadata, providerGameId, ...game}) => {
-        // Metadata saved by an older version may not fit today's shape; the game still shows by its folder name.
-        const storedGameMetadata = gameMetadataSchema.nullable().catch(null).parse(storedMetadata);
-        const metadata =
-          storedGameMetadata === null || providerGameId === null
-            ? null
-            : {...storedGameMetadata, providerGameId};
-        return {...game, metadata, name: metadata?.name ?? basename(game.gameFolderPath)};
-      })
-      .toSorted((first, second) => this.nameOrder.compare(first.name, second.name));
+    return (
+      this.database
+        .select({
+          id: games.id,
+          store: games.store,
+          executablePath: gameLaunch.executablePath,
+          gameFolderPath: gameLaunch.gameFolderPath,
+          addedAt: games.addedAt,
+          storedMetadata: providerData.metadata,
+          providerGameId: providerData.providerGameId,
+          bannerFileName: gameImages.fileName,
+        })
+        .from(games)
+        .innerJoin(gameLaunch, eq(gameLaunch.gameId, games.id))
+        .leftJoin(
+          providerData,
+          and(
+            eq(providerData.gameId, games.id),
+            eq(providerData.provider, SHOWN_METADATA_PROVIDER),
+          ),
+        )
+        // A banner saved for an earlier match stays hidden until the current one is downloaded.
+        .leftJoin(
+          gameImages,
+          and(
+            eq(gameImages.gameId, games.id),
+            eq(gameImages.kind, 'banner'),
+            eq(gameImages.sourceUrl, providerData.bannerImageUrl),
+          ),
+        )
+        .where(eq(games.isHidden, false))
+        .all()
+        .map(({storedMetadata, providerGameId, bannerFileName, ...game}) => {
+          // Metadata saved by an older version may not fit today's shape; the game still shows by its folder name.
+          const storedGameMetadata = gameMetadataSchema
+            .nullable()
+            .catch(null)
+            .parse(storedMetadata);
+          const metadata =
+            storedGameMetadata === null || providerGameId === null
+              ? null
+              : {...storedGameMetadata, providerGameId};
+          return {
+            ...game,
+            metadata,
+            name: metadata?.name ?? basename(game.gameFolderPath),
+            bannerUrl: bannerFileName === null ? null : savedImageUrl(bannerFileName),
+          };
+        })
+        .toSorted((first, second) => this.nameOrder.compare(first.name, second.name))
+    );
   }
 
   findLaunchDetails(gameId: number): GameLaunchDetails | undefined {

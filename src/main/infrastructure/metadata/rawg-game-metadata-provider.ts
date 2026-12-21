@@ -35,6 +35,10 @@ const gameResponseSchema = z.object({
   rating: z.number().nullish(),
   genres: namedEntitiesSchema,
   developers: namedEntitiesSchema,
+  background_image: z
+    .url({protocol: /^https$/})
+    .nullish()
+    .catch(null),
 });
 
 type GameResponse = z.infer<typeof gameResponseSchema>;
@@ -126,6 +130,7 @@ export class RawgGameMetadataProvider implements GameMetadataProvider {
       providerGameId: String(game.id),
       sourceUrl: `${RAWG_GAME_PAGE_URL}${game.slug}`,
       metadata: toMetadata(game),
+      bannerImageUrl: game.background_image ?? null,
       rawData: details.data,
     };
   }

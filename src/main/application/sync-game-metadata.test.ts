@@ -17,6 +17,7 @@ const hollowKnight: ProviderGame = {
     description: 'Forge your own path.',
     rating: 4.41,
   },
+  bannerImageUrl: 'https://media.rawg.io/media/games/4cf/hollow-knight.jpg',
   rawData: {id: 9767},
 };
 
