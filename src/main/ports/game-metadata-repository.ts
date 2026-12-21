@@ -7,7 +7,10 @@ export interface GameAwaitingMetadata {
 }
 
 export interface GameMetadataRepository {
-  listGamesAwaitingMetadata(provider: MetadataProviderId): GameAwaitingMetadata[];
+  listGamesAwaitingMetadata(
+    provider: MetadataProviderId,
+    retryGamesNotFoundBefore: Date,
+  ): GameAwaitingMetadata[];
   saveProviderGame(
     gameId: number,
     provider: MetadataProviderId,

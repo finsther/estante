@@ -15,6 +15,13 @@
       "when": 1797811877959,
       "tag": "0001_add_provider_data",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797814213851,
+      "tag": "0002_retry_games_not_found",
+      "breakpoints": true
     }
   ]
 }

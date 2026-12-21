@@ -1,4 +1,4 @@
-import {and, eq, isNull} from 'drizzle-orm';
+import {and, eq, isNull, lt, or} from 'drizzle-orm';
 import {basename} from 'node:path';
 import type {MetadataProviderId} from '../../../shared/model/game';
 import type {ProviderGame} from '../../ports/game-metadata-provider';
@@ -12,7 +12,10 @@ import {gameLaunch, games, providerData} from './schema';
 export class SqliteGameMetadataRepository implements GameMetadataRepository {
   constructor(private readonly database: EstanteDatabase) {}
 
-  listGamesAwaitingMetadata(provider: MetadataProviderId): GameAwaitingMetadata[] {
+  listGamesAwaitingMetadata(
+    provider: MetadataProviderId,
+    retryGamesNotFoundBefore: Date,
+  ): GameAwaitingMetadata[] {
     return this.database
       .select({gameId: games.id, gameFolderPath: gameLaunch.gameFolderPath})
       .from(games)
@@ -21,7 +24,18 @@ export class SqliteGameMetadataRepository implements GameMetadataRepository {
         providerData,
         and(eq(providerData.gameId, games.id), eq(providerData.provider, provider)),
       )
-      .where(and(eq(games.isHidden, false), isNull(providerData.gameId)))
+      .where(
+        and(
+          eq(games.isHidden, false),
+          or(
+            isNull(providerData.gameId),
+            and(
+              isNull(providerData.providerGameId),
+              lt(providerData.fetchedAt, retryGamesNotFoundBefore),
+            ),
+          ),
+        ),
+      )
       .all()
       .map(({gameId, gameFolderPath}) => ({gameId, folderName: basename(gameFolderPath)}));
   }

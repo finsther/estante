@@ -2,6 +2,9 @@ import axios, {type AxiosAdapter, type InternalAxiosRequestConfig} from 'axios';
 import {describe, expect, it, vi} from 'vitest';
 import {RAWG_API_URL, RawgGameMetadataProvider} from './rawg-game-metadata-provider';
 
+const logInfo = vi.hoisted(() => vi.fn());
+vi.mock('electron-log/main', () => ({default: {info: logInfo}}));
+
 const hollowKnight = {
   id: 9767,
   slug: 'hollow-knight',
@@ -16,9 +19,17 @@ const hollowKnight = {
   developers: [{id: 8411, name: 'Team Cherry'}],
 };
 
-function providerAnswering(responses: Record<string, unknown>) {
+type SearchParameters = Record<string, unknown>;
+
+function providerAnswering(
+  responses: Record<string, unknown>,
+  searchResponse?: (parameters: SearchParameters) => unknown,
+) {
   const adapter = vi.fn<AxiosAdapter>((config: InternalAxiosRequestConfig) => {
-    const data = responses[config.url ?? ''];
+    const data =
+      config.url === '/games' && searchResponse !== undefined
+        ? searchResponse(config.params as SearchParameters)
+        : responses[config.url ?? ''];
     if (data === undefined) {
       return Promise.reject(new Error(`Unexpected request to ${String(config.url)}`));
     }
@@ -61,13 +72,39 @@ describe('RawgGameMetadataProvider', () => {
     });
   });
 
-  it('finds nothing when no result has the same name', async () => {
+  it('finds nothing when no result has the same name and says what RAWG suggested', async () => {
     const {provider, adapter} = providerAnswering({
-      '/games': {results: [{id: 1, name: 'Neverness to Everness'}]},
+      '/games': {results: [{id: 1, name: 'A.V.A Global'}]},
     });
 
-    await expect(provider.findGame('NTEGlobal')).resolves.toBeUndefined();
+    await expect(provider.findGame('NTE Global')).resolves.toBeUndefined();
     expect(adapter).toHaveBeenCalledOnce();
+    expect(logInfo).toHaveBeenCalledWith(
+      'RAWG has no game named "NTE Global". It suggested: A.V.A Global',
+    );
+  });
+
+  it('searches again with the number spelled as a roman numeral', async () => {
+    const {provider} = providerAnswering(
+      {
+        '/games/432': {
+          id: 432,
+          slug: 'gta-iii-definitive',
+          name: 'Grand Theft Auto III – The Definitive Edition',
+        },
+      },
+      ({search}) => ({
+        results:
+          search === 'gta iii definitive edition'
+            ? [{id: 432, name: 'Grand Theft Auto III – The Definitive Edition'}]
+            : [{id: 1, name: 'Mafia III: Definitive Edition'}],
+      }),
+    );
+
+    await expect(provider.findGame('GTA 3 Definitive Edition')).resolves.toMatchObject({
+      providerGameId: '432',
+      metadata: {name: 'Grand Theft Auto III – The Definitive Edition'},
+    });
   });
 
   it('leaves out what RAWG does not know about a game', async () => {

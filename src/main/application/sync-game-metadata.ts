@@ -12,6 +12,9 @@ export interface SyncGameMetadataDependencies {
 
 export type SyncGameMetadata = () => Promise<void>;
 
+// The provider keeps adding games, so one it did not have is looked up again after a week.
+const NOT_FOUND_RETRY_INTERVAL_IN_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
+
 // Games added while a sync runs are picked up by one more pass instead of a second sync in parallel.
 export function createSyncGameMetadata(
   dependencies: SyncGameMetadataDependencies,
@@ -46,7 +49,10 @@ async function syncAwaitingGames({
   events,
   clock,
 }: SyncGameMetadataDependencies): Promise<void> {
-  for (const game of metadata.listGamesAwaitingMetadata(provider.id)) {
+  const retryGamesNotFoundBefore = new Date(
+    clock().getTime() - NOT_FOUND_RETRY_INTERVAL_IN_MILLISECONDS,
+  );
+  for (const game of metadata.listGamesAwaitingMetadata(provider.id, retryGamesNotFoundBefore)) {
     const providerGame = await provider.findGame(game.folderName);
     if (providerGame === undefined) {
       metadata.saveNoProviderGame(game.gameId, provider.id, clock());

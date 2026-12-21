@@ -21,6 +21,7 @@ const hollowKnight: ProviderGame = {
 };
 
 let library: Awaited<ReturnType<typeof createInMemoryLibrary>>;
+let now: Date;
 let findGame: ReturnType<typeof vi.fn<GameMetadataProvider['findGame']>>;
 
 function addGame(folderName: string): number {
@@ -37,13 +38,14 @@ function createSync() {
     metadata: library.metadata,
     provider: {id: 'rawg', findGame},
     events: library.events,
-    clock: () => fetchedAt,
+    clock: () => now,
   });
 }
 
 describe('syncGameMetadata', () => {
   beforeEach(async () => {
     library = await createInMemoryLibrary();
+    now = fetchedAt;
     findGame = vi.fn<GameMetadataProvider['findGame']>(name =>
       Promise.resolve(name === 'hollow knight' ? hollowKnight : undefined),
     );
@@ -71,6 +73,19 @@ describe('syncGameMetadata', () => {
     expect(library.games.list()).toMatchObject([{name: 'NTEGlobal', metadata: null}]);
     expect(findGame).toHaveBeenCalledOnce();
     expect(library.libraryChanged).not.toHaveBeenCalled();
+  });
+
+  it('looks again a week later for a game the provider did not have', async () => {
+    addGame('NTEGlobal');
+    const sync = createSync();
+    await sync();
+
+    now = new Date(fetchedAt.getTime() + 6 * 24 * 60 * 60 * 1000);
+    await sync();
+    now = new Date(fetchedAt.getTime() + 8 * 24 * 60 * 60 * 1000);
+    await sync();
+
+    expect(findGame).toHaveBeenCalledTimes(2);
   });
 
   it('leaves games awaiting when the provider cannot be reached', async () => {
