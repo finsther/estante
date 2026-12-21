@@ -24,6 +24,15 @@ export const gameMetadataSchema = z.object({
 
 export type GameMetadata = z.infer<typeof gameMetadataSchema>;
 
+export const providerGameCandidateSchema = z.object({
+  providerGameId: z.string(),
+  name: z.string(),
+  releaseYear: z.number().int().nullable(),
+  genres: z.array(z.string()),
+});
+
+export type ProviderGameCandidate = z.infer<typeof providerGameCandidateSchema>;
+
 export const gameSummarySchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
@@ -31,7 +40,7 @@ export const gameSummarySchema = z.object({
   executablePath: z.string(),
   gameFolderPath: z.string(),
   addedAt: z.date(),
-  metadata: gameMetadataSchema.nullable(),
+  metadata: gameMetadataSchema.extend({providerGameId: z.string()}).nullable(),
 });
 
 export type GameSummary = z.infer<typeof gameSummarySchema>;

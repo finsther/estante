@@ -1,0 +1,210 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--spacing-6);
+  background: color-mix(in srgb, var(--md-sys-color-scrim) 45%, transparent);
+}
+
+.modal {
+  display: flex;
+  width: min(560px, 100%);
+  max-height: 100%;
+}
+
+.dialog {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  min-width: 0;
+  padding: var(--spacing-6);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  outline: none;
+  background: var(--md-sys-color-surface-container-high);
+  box-shadow: var(--shadow-dialog);
+  animation: dialog-enter var(--md-sys-motion-duration-medium4)
+    var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.title {
+  margin: 0;
+  font: var(--md-sys-typescale-headline-small);
+}
+
+.description {
+  margin: calc(-1 * var(--spacing-2)) 0 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-body-medium);
+}
+
+.search-field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--spacing-2);
+  height: 48px;
+  padding: 0 var(--spacing-1) 0 var(--spacing-4);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.search-field:focus-within {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--md-sys-color-on-surface);
+  font: var(--md-sys-typescale-body-large);
+}
+
+.search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clear-search {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.clear-search[data-hovered] {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.search-field[data-empty] .clear-search {
+  visibility: hidden;
+}
+
+.candidates {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 calc(-1 * var(--spacing-2));
+  overflow: auto;
+}
+
+.candidate {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  outline: none;
+  cursor: pointer;
+}
+
+.candidate[data-hovered] {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.candidate[data-focus-visible] {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: -2px;
+}
+
+.candidate[data-selected] {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.radio-mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--md-sys-color-on-surface-variant);
+  border-radius: 50%;
+}
+
+.candidate[data-selected] .radio-mark {
+  border-color: var(--md-sys-color-primary);
+}
+
+.candidate[data-selected] .radio-mark::after {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary);
+  content: '';
+}
+
+.candidate-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.candidate-name {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-width: 0;
+  font: var(--md-sys-typescale-body-large);
+  font-weight: 600;
+}
+
+.candidate-name-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.current-badge {
+  flex: none;
+  padding: 0 6px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+  font: var(--md-sys-typescale-label-small);
+  line-height: 20px;
+}
+
+.candidate-details {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-body-small);
+}
+
+.candidate[data-selected] .candidate-details {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.search-state {
+  margin: 0;
+  padding: var(--spacing-4) 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-body-medium);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+}
+
+@keyframes dialog-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}

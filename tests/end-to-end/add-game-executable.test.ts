@@ -38,6 +38,21 @@ test('adds a single executable and manages it from Detalles', async () => {
   await expect(details.getByTitle(executablePath)).toBeVisible();
   await mainWindow.screenshot({path: 'test-results/game-details.png', animations: 'disabled'});
 
+  await details.getByRole('button', {name: 'Más acciones'}).click();
+  await mainWindow.getByRole('menuitem', {name: 'Buscar de nuevo en RAWG'}).click();
+  const searchAgain = mainWindow.getByRole('dialog', {name: 'Buscar de nuevo en RAWG'});
+  await expect(searchAgain.getByRole('searchbox', {name: 'Nombre del juego'})).toHaveValue(
+    'Celeste',
+  );
+  await expect(
+    searchAgain.getByText(
+      'Esta versión de Estante no tiene clave de RAWG, así que no puede buscar ahí.',
+    ),
+  ).toBeVisible();
+  await mainWindow.screenshot({path: 'test-results/search-again.png', animations: 'disabled'});
+  await searchAgain.getByRole('button', {name: 'Cancelar'}).click();
+  await expect(searchAgain).toBeHidden();
+
   await details.getByRole('button', {name: 'Abrir ubicación'}).click();
   expect(
     await application.evaluate(() => (globalThis as {shownItems?: string[]}).shownItems),

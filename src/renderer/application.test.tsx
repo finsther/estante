@@ -44,6 +44,7 @@ const hades: GameSummary = {
   addedAt,
   metadata: {
     provider: 'rawg',
+    providerGameId: '274755',
     name: 'Hades',
     genres: ['Action', 'RPG', 'Indie'],
     developers: ['Supergiant Games'],
@@ -81,6 +82,13 @@ const restoreGame = vi.fn<EstanteApi['restoreGame']>(() =>
 const openGameSourcePage = vi.fn<EstanteApi['openGameSourcePage']>(() =>
   Promise.resolve({ok: true, value: undefined}),
 );
+let searchProviderGamesResult: Awaited<ReturnType<EstanteApi['searchProviderGames']>>;
+const searchProviderGames = vi.fn<EstanteApi['searchProviderGames']>(() =>
+  Promise.resolve(searchProviderGamesResult),
+);
+const chooseProviderGame = vi.fn<EstanteApi['chooseProviderGame']>(() =>
+  Promise.resolve({ok: true, value: undefined}),
+);
 
 const estanteApi: EstanteApi = {
   getApplicationInformation: () => Promise.resolve({version: '0.1.0'}),
@@ -96,6 +104,8 @@ const estanteApi: EstanteApi = {
   removeGame,
   restoreGame,
   openGameSourcePage,
+  searchProviderGames,
+  chooseProviderGame,
   onLibraryChanged: () => () => undefined,
   onScanProgressed: listener => {
     scanProgressListeners.push(listener);
@@ -144,6 +154,7 @@ describe('Application', () => {
     addLibraryFolderResult = {ok: false, error: {code: 'selectionCancelled'}};
     scanProgressListeners = [];
     launchGameResult = {ok: true, value: undefined};
+    searchProviderGamesResult = {ok: true, value: []};
     launchGame.mockClear();
     removeLibraryFolder.mockClear();
     addGameExecutableResult = {ok: false, error: {code: 'selectionCancelled'}};
@@ -154,6 +165,8 @@ describe('Application', () => {
       removeGame,
       restoreGame,
       openGameSourcePage,
+      searchProviderGames,
+      chooseProviderGame,
     ]) {
       gameAction.mockClear();
     }
@@ -553,6 +566,62 @@ describe('Application', () => {
     await userEvent.click(showMore);
     expect(showMore.getAttribute('aria-expanded')).toBe('true');
     expect(within(information).getByRole('link', {name: 'Ver Hades en RAWG'})).toBeDefined();
+  });
+
+  it('searches RAWG again from Detalles and uses the chosen game', async () => {
+    games = [hades];
+    searchProviderGamesResult = {
+      ok: true,
+      value: [
+        {providerGameId: '274755', name: 'Hades', releaseYear: 2020, genres: ['Action']},
+        {providerGameId: '980', name: 'Hades II', releaseYear: 2025, genres: ['Action', 'RPG']},
+      ],
+    };
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    await userEvent.click(screen.getByRole('button', {name: 'Más acciones'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: 'Buscar de nuevo en RAWG'}));
+
+    const searchAgain = screen.getByRole('dialog', {name: 'Buscar de nuevo en RAWG'});
+    expect(within(searchAgain).getByRole('searchbox', {name: 'Nombre del juego'})).toHaveProperty(
+      'value',
+      'Hades',
+    );
+    const currentGame = await within(searchAgain).findByRole('radio', {
+      name: 'Hades Actual 2020 · Acción',
+    });
+    expect(currentGame).toHaveProperty('checked', true);
+    expect(searchProviderGames).toHaveBeenCalledWith({provider: 'rawg', query: 'Hades'});
+    const useThisGame = within(searchAgain).getByRole('button', {name: 'Usar estos datos'});
+    expect(useThisGame.hasAttribute('disabled')).toBe(true);
+
+    await userEvent.click(
+      within(searchAgain).getByRole('radio', {name: 'Hades II 2025 · Acción y Rol'}),
+    );
+    await userEvent.click(useThisGame);
+
+    expect(chooseProviderGame).toHaveBeenCalledWith({
+      gameId: hades.id,
+      provider: 'rawg',
+      providerGameId: '980',
+    });
+    expect(await screen.findByText('Datos actualizados desde RAWG.')).toBeDefined();
+    expect(screen.queryByRole('dialog', {name: 'Buscar de nuevo en RAWG'})).toBeNull();
+  });
+
+  it('says so when this build cannot search RAWG', async () => {
+    games = [celeste];
+    searchProviderGamesResult = {ok: false, error: {code: 'providerUnavailable'}};
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    await userEvent.click(screen.getByRole('button', {name: 'Más acciones'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: 'Buscar de nuevo en RAWG'}));
+
+    expect(
+      await screen.findByText(
+        'Esta versión de Estante no tiene clave de RAWG, así que no puede buscar ahí.',
+      ),
+    ).toBeDefined();
   });
 
   it('shows no RAWG information for a game it does not know', async () => {

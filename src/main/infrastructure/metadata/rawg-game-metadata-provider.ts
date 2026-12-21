@@ -1,7 +1,7 @@
 import type {AxiosInstance} from 'axios';
 import log from 'electron-log/main';
 import {z} from 'zod';
-import type {GameMetadata} from '../../../shared/model/game';
+import type {GameMetadata, ProviderGameCandidate} from '../../../shared/model/game';
 import {isSameGameName, searchQueriesFor, splitEdition} from '../../domain/is-same-game-name';
 import type {GameMetadataProvider, ProviderGame} from '../../ports/game-metadata-provider';
 
@@ -12,7 +12,14 @@ const SEARCH_RESULT_COUNT = 10;
 const namedEntitiesSchema = z.array(z.object({name: z.string()})).catch([]);
 
 const searchResponseSchema = z.object({
-  results: z.array(z.object({id: z.number().int(), name: z.string()})),
+  results: z.array(
+    z.object({
+      id: z.number().int(),
+      name: z.string(),
+      released: z.string().nullish(),
+      genres: namedEntitiesSchema,
+    }),
+  ),
 });
 
 type SearchResult = z.infer<typeof searchResponseSchema>['results'][number];
@@ -63,14 +70,14 @@ export class RawgGameMetadataProvider implements GameMetadataProvider {
       const results = await this.search(query);
       const match = results.find(result => isSameGameName(name, result.name));
       if (match !== undefined) {
-        return this.readGame(match.id);
+        return this.readGame(String(match.id));
       }
       searchedResults.push(...results);
     }
 
     const editionMatch = await this.searchEditionOfFoundBaseGame(name, searchedResults);
     if (editionMatch !== undefined) {
-      return this.readGame(editionMatch.id);
+      return this.readGame(String(editionMatch.id));
     }
 
     const suggestions = [...new Set(searchedResults.map(result => result.name))];
@@ -102,15 +109,18 @@ export class RawgGameMetadataProvider implements GameMetadataProvider {
     return results.find(result => isSameGameName(name, result.name));
   }
 
-  private async search(query: string): Promise<SearchResult[]> {
-    const response = await this.client.get('/games', {
-      params: {search: query, search_precise: true, page_size: SEARCH_RESULT_COUNT},
-    });
-    return searchResponseSchema.parse(response.data).results;
+  async searchGames(query: string): Promise<ProviderGameCandidate[]> {
+    const results = await this.search(query);
+    return results.map(result => ({
+      providerGameId: String(result.id),
+      name: result.name,
+      releaseYear: releaseYearOf(result.released),
+      genres: result.genres.map(genre => genre.name),
+    }));
   }
 
-  private async readGame(rawgGameId: number): Promise<ProviderGame> {
-    const details = await this.client.get(`/games/${String(rawgGameId)}`);
+  async readGame(providerGameId: string): Promise<ProviderGame> {
+    const details = await this.client.get(`/games/${encodeURIComponent(providerGameId)}`);
     const game = gameResponseSchema.parse(details.data);
     return {
       providerGameId: String(game.id),
@@ -118,5 +128,12 @@ export class RawgGameMetadataProvider implements GameMetadataProvider {
       metadata: toMetadata(game),
       rawData: details.data,
     };
+  }
+
+  private async search(query: string): Promise<SearchResult[]> {
+    const response = await this.client.get('/games', {
+      params: {search: query, search_precise: true, page_size: SEARCH_RESULT_COUNT},
+    });
+    return searchResponseSchema.parse(response.data).results;
   }
 }
