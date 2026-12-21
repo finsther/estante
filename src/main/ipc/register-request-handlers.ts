@@ -11,6 +11,7 @@ import {addGameExecutable} from '../application/add-game-executable';
 import {changeGameExecutable} from '../application/change-game-executable';
 import {chooseProviderGame} from '../application/choose-provider-game';
 import {launchGame} from '../application/launch-game';
+import type {PlaytimeTracker} from '../application/playtime-tracker';
 import {openGameSourcePage} from '../application/open-game-source-page';
 import {removeLibraryFolder} from '../application/remove-library-folder';
 import {
@@ -36,6 +37,7 @@ import {isTrustedSender} from './is-trusted-sender';
 export interface RequestHandlerDependencies extends AddLibraryFolderDependencies {
   readonly games: GameRepository;
   readonly launcher: GameLauncher;
+  readonly playtime: PlaytimeTracker | undefined;
   readonly fileExplorer: FileExplorer;
   readonly metadata: GameMetadataRepository;
   readonly metadataProviders: MetadataProviderAccess;
@@ -101,6 +103,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     libraryFolders,
     games,
     launcher,
+    playtime,
     fileExplorer,
     metadata,
     metadataProviders,
@@ -157,7 +160,9 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
 
   handle(requestChannels.listGames, () => games.list());
 
-  handle(requestChannels.launchGame, ({gameId}) => launchGame({games, launcher}, gameId));
+  handle(requestChannels.launchGame, ({gameId}) => launchGame({games, launcher, playtime}, gameId));
+
+  handle(requestChannels.listRunningGames, () => playtime?.runningGameIds() ?? []);
 
   handle(requestChannels.addGameExecutable, async (request, event) => {
     const executablePath = await chooseExecutable(event, {

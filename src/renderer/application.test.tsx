@@ -14,6 +14,7 @@ import {useFeaturedGameStore} from './features/games/featured-game-store';
 import {useLibraryViewStore} from './features/library/library-view-store';
 import {createApplicationRouter} from './routing/router';
 import {createColorScheme, defaultColorSource} from './theme/color-scheme';
+import {notPlayedYet} from './testing/not-played-yet';
 
 // jsdom cannot decode images, so the color read from a banner is given here.
 const bannerSeedColor = '#cf4b42';
@@ -31,6 +32,7 @@ const celeste: GameSummary = {
   gameFolderPath: 'D:\\Juegos\\Celeste',
   addedAt,
   bannerUrl: null,
+  playtime: notPlayedYet,
   metadata: null,
 };
 
@@ -42,6 +44,7 @@ const hollowKnight: GameSummary = {
   gameFolderPath: 'D:\\Juegos\\Hollow Knight',
   addedAt: new Date('2026-12-15T11:00:00Z'),
   bannerUrl: null,
+  playtime: notPlayedYet,
   metadata: null,
 };
 
@@ -53,6 +56,7 @@ const hades: GameSummary = {
   gameFolderPath: 'D:\\Juegos\\Hades',
   addedAt,
   bannerUrl: null,
+  playtime: notPlayedYet,
   metadata: {
     provider: 'rawg',
     providerGameId: '274755',
@@ -69,6 +73,8 @@ let games: GameSummary[];
 let libraryFolders: LibraryFolder[];
 let addLibraryFolderResult: Awaited<ReturnType<EstanteApi['addLibraryFolder']>>;
 let scanProgressListeners: ((progress: LibraryScanProgress) => void)[];
+let runningGameIds: number[];
+let runningGamesListeners: ((runningGameIds: number[]) => void)[];
 let launchGameResult: Awaited<ReturnType<EstanteApi['launchGame']>>;
 const launchGame = vi.fn<EstanteApi['launchGame']>(() => Promise.resolve(launchGameResult));
 const removeLibraryFolder = vi.fn<EstanteApi['removeLibraryFolder']>(() =>
@@ -139,6 +145,11 @@ const estanteApi: EstanteApi = {
     scanProgressListeners.push(listener);
     return () => undefined;
   },
+  listRunningGames: () => Promise.resolve(runningGameIds),
+  onRunningGamesChanged: listener => {
+    runningGamesListeners.push(listener);
+    return () => undefined;
+  },
 };
 
 function renderApplication(path = '/'): void {
@@ -181,6 +192,8 @@ describe('Application', () => {
     ];
     addLibraryFolderResult = {ok: false, error: {code: 'selectionCancelled'}};
     scanProgressListeners = [];
+    runningGameIds = [];
+    runningGamesListeners = [];
     launchGameResult = {ok: true, value: undefined};
     searchProviderGamesResult = {ok: true, value: []};
     apiKeySource = 'bundled';
@@ -625,6 +638,76 @@ describe('Application', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(detailsButton);
     });
+  });
+
+  it('shows Jugando while the game runs and its time once it ends', async () => {
+    games = [celeste];
+    runningGameIds = [celeste.id];
+    renderApplication();
+
+    expect(await screen.findByRole('button', {name: 'Jugando'})).toBeDefined();
+    await userEvent.click(screen.getByRole('button', {name: 'Detalles'}));
+    const details = screen.getByRole('dialog', {name: 'Detalles del juego'});
+    expect(within(details).getByRole('button', {name: 'Jugando'})).toBeDefined();
+    expect(within(details).getByText(/Aún no lo has jugado/)).toBeDefined();
+
+    games = [
+      {
+        ...celeste,
+        playtime: {
+          ...notPlayedYet,
+          totalMilliseconds: 45 * 60_000,
+          sessionCount: 1,
+          lastPlayedAt: new Date(),
+          lastSessionMilliseconds: 45 * 60_000,
+        },
+      },
+    ];
+    act(() => {
+      for (const listener of runningGamesListeners) {
+        listener([]);
+      }
+    });
+
+    expect(await within(details).findByRole('button', {name: 'Jugar'})).toBeDefined();
+    const activity = await within(details).findByRole('region', {name: 'Tu actividad'});
+    expect(within(activity).getAllByText('45 min')).toHaveLength(2);
+    expect(within(activity).getByText('Hoy')).toBeDefined();
+  });
+
+  it('adds up the time played in Detalles', async () => {
+    const yesterday = new Date(Date.now() - 24 * 60 * 60_000);
+    games = [
+      {
+        ...celeste,
+        playtime: {
+          totalMilliseconds: (3 * 60 + 20) * 60_000,
+          sessionCount: 4,
+          lastPlayedAt: yesterday,
+          lastSessionMilliseconds: 65 * 60_000,
+        },
+      },
+    ];
+    renderApplication();
+    await screen.findByRole('heading', {level: 1, name: 'Celeste'});
+
+    await userEvent.click(screen.getByRole('button', {name: 'Detalles'}));
+
+    const activity = screen.getByRole('region', {name: 'Tu actividad'});
+    expect(within(activity).getByText('3 h y 20 min')).toBeDefined();
+    expect(within(activity).getByText('Ayer')).toBeDefined();
+    expect(within(activity).getByText('1 h y 5 min')).toBeDefined();
+    expect(within(activity).getByText('4')).toBeDefined();
+  });
+
+  it('says a game is already open instead of opening it twice', async () => {
+    games = [celeste];
+    launchGameResult = {ok: false, error: {code: 'alreadyRunning'}};
+    renderApplication();
+
+    await userEvent.click(await screen.findByRole('button', {name: 'Jugar'}));
+
+    expect(await screen.findByText('Celeste ya está abierto.')).toBeDefined();
   });
 
   it('removes a game from the library in Detalles and brings it back with Deshacer', async () => {

@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import type {GameMetadata, GameSummary} from '../../../shared/model/game';
 import {closestGameName, gameDetailTexts, searchGames} from './game-search';
+import {notPlayedYet} from '../../testing/not-played-yet';
 
 function game(
   id: number,
@@ -15,6 +16,7 @@ function game(
     gameFolderPath: `D:\\Juegos\\${name}`,
     addedAt: new Date(2026, 11, id),
     bannerUrl: null,
+    playtime: notPlayedYet,
     metadata:
       metadata === null
         ? null

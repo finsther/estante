@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import type {GameSummary} from '../../../shared/model/game';
 import {featuredGame, recentGames} from './recent-games';
+import {notPlayedYet} from '../../testing/not-played-yet';
 
 function gameAddedOnDay(day: number): GameSummary {
   return {
@@ -11,6 +12,7 @@ function gameAddedOnDay(day: number): GameSummary {
     gameFolderPath: `D:\\Games\\${String(day)}`,
     addedAt: new Date(2026, 11, day),
     bannerUrl: null,
+    playtime: notPlayedYet,
     metadata: null,
   };
 }

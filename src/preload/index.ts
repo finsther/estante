@@ -46,6 +46,7 @@ const estanteApi: EstanteApi = {
     request(requestChannelNames.removeMetadataProviderApiKey, providerRequest),
   openMetadataProviderApiKeyPage: providerRequest =>
     request(requestChannelNames.openMetadataProviderApiKeyPage, providerRequest),
+  listRunningGames: () => request(requestChannelNames.listRunningGames),
   onLibraryChanged: listener =>
     subscribe(eventChannelNames.libraryChanged, () => {
       listener();
@@ -54,6 +55,10 @@ const estanteApi: EstanteApi = {
   onScanProgressed: listener =>
     subscribe(eventChannelNames.scanProgressed, payload => {
       listener(payload as LibraryScanProgress);
+    }),
+  onRunningGamesChanged: listener =>
+    subscribe(eventChannelNames.runningGamesChanged, payload => {
+      listener(payload as number[]);
     }),
 };
 

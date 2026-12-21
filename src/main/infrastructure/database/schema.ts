@@ -1,4 +1,4 @@
-import {integer, primaryKey, sqliteTable, text, uniqueIndex} from 'drizzle-orm/sqlite-core';
+import {index, integer, primaryKey, sqliteTable, text, uniqueIndex} from 'drizzle-orm/sqlite-core';
 import {gameStores, metadataProviders, type GameMetadata} from '../../../shared/model/game';
 
 export const libraryFolders = sqliteTable('library_folders', {
@@ -65,4 +65,18 @@ export const gameImages = sqliteTable(
     savedAt: integer('saved_at', {mode: 'timestamp_ms'}).notNull(),
   },
   table => [primaryKey({columns: [table.gameId, table.kind]})],
+);
+
+// Playtime is always added up from sessions; a session's end moves forward while the game runs, so a crash loses at most a minute.
+export const playSessions = sqliteTable(
+  'play_sessions',
+  {
+    id: integer('id').primaryKey({autoIncrement: true}),
+    gameId: integer('game_id')
+      .notNull()
+      .references(() => games.id, {onDelete: 'cascade'}),
+    startedAt: integer('started_at', {mode: 'timestamp_ms'}).notNull(),
+    endedAt: integer('ended_at', {mode: 'timestamp_ms'}).notNull(),
+  },
+  table => [index('play_sessions_game_index').on(table.gameId)],
 );

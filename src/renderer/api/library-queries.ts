@@ -6,6 +6,11 @@ export const libraryFoldersQuery = queryOptions({
   queryFn: () => window.estante.listLibraryFolders(),
 });
 
+export const runningGamesQuery = queryOptions({
+  queryKey: queryKeys.runningGames,
+  queryFn: () => window.estante.listRunningGames(),
+});
+
 export const gamesQuery = queryOptions({
   queryKey: queryKeys.games,
   queryFn: () => window.estante.listGames(),

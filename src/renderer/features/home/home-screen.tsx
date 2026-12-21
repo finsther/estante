@@ -12,6 +12,7 @@ import {useFeaturedGameStore} from '../games/featured-game-store';
 import {MetadataSourceLink} from '../games/metadata-source-link';
 import {featuredGame, recentGames} from '../games/recent-games';
 import {useAddGameExecutable} from '../games/use-add-game-executable';
+import {useIsGameRunning} from '../games/use-is-game-running';
 import {useLaunchGame} from '../games/use-launch-game';
 import {useAddLibraryFolder} from '../library-folders/use-add-library-folder';
 import {GreetingClock} from './greeting-clock';
@@ -19,7 +20,7 @@ import {HeroActionButton} from './hero-action-button';
 import {HomeSearch} from './home-search';
 import styles from './home-screen.module.css';
 import {RecentGamesShelf} from './recent-games-shelf';
-import {useCurrentTime} from './use-current-time';
+import {useCurrentTime} from '../../components/use-current-time';
 
 function Welcome() {
   const addFolder = useAddLibraryFolder();
@@ -84,6 +85,7 @@ interface FeaturedGameHeroProperties {
 
 function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGameHeroProperties) {
   const openGameDetails = useGameDetailsStore(state => state.openGameDetails);
+  const isRunning = useIsGameRunning(game.id);
   const {metadata} = game;
   const kicker = metadata === null ? '' : messages.gameMetadata.kicker(metadata);
 
@@ -108,12 +110,12 @@ function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGame
       <div className={styles.actions}>
         <HeroActionButton
           ref={playButtonReference}
-          iconName="play_arrow"
+          iconName={isRunning ? 'sports_esports' : 'play_arrow'}
           onPress={() => {
             onPlay(game);
           }}
         >
-          {messages.games.play}
+          {isRunning ? messages.games.playing : messages.games.play}
         </HeroActionButton>
         <Button
           variant="glassy"

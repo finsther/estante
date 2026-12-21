@@ -6,6 +6,7 @@ import {
   hasActiveFilters,
   releaseYearsInLibrary,
 } from './library-games';
+import {notPlayedYet} from '../../testing/not-played-yet';
 
 function game(
   id: number,
@@ -22,6 +23,7 @@ function game(
     gameFolderPath: `D:\\Juegos\\${name}`,
     addedAt: new Date(2026, 11, addedOnDay),
     bannerUrl: null,
+    playtime: notPlayedYet,
     metadata:
       genres === undefined
         ? null

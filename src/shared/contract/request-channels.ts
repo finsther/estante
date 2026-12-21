@@ -3,6 +3,7 @@ import {
   gameSummarySchema,
   metadataProviderIdSchema,
   providerGameCandidateSchema,
+  runningGameIdsSchema,
 } from '../model/game';
 import {libraryFolderSchema} from '../model/library-folder';
 import {apiKeySourceSchema} from '../model/metadata-provider-settings';
@@ -59,7 +60,7 @@ export const requestChannels = {
   launchGame: {
     name: requestChannelNames.launchGame,
     request: gameRequestSchema,
-    response: resultSchema(z.undefined(), ['unknownGame', 'launchFailed']),
+    response: resultSchema(z.undefined(), ['unknownGame', 'alreadyRunning', 'launchFailed']),
   },
   addGameExecutable: {
     name: requestChannelNames.addGameExecutable,
@@ -140,5 +141,10 @@ export const requestChannels = {
     name: requestChannelNames.openMetadataProviderApiKeyPage,
     request: providerRequestSchema,
     response: z.undefined(),
+  },
+  listRunningGames: {
+    name: requestChannelNames.listRunningGames,
+    request: z.undefined(),
+    response: runningGameIdsSchema,
   },
 } satisfies Record<keyof typeof requestChannelNames, RequestChannel>;

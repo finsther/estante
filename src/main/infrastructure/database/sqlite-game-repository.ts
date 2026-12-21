@@ -1,18 +1,25 @@
-import {and, eq} from 'drizzle-orm';
+import {and, count, eq, max, sql} from 'drizzle-orm';
 import {basename} from 'node:path';
 import {
   gameMetadataSchema,
   type GameSummary,
   type MetadataProviderId,
+  type Playtime,
 } from '../../../shared/model/game';
 import {savedImageUrl} from '../../../shared/contract/saved-image-url';
 import type {GameLaunchDetails} from '../../ports/game-launcher';
 import type {GameRepository, LocalGameEntry, NewLocalGame} from '../../ports/game-repository';
 import type {EstanteDatabase, EstanteTransaction} from './open-database';
-import {gameImages, gameLaunch, games, providerData} from './schema';
+import {gameImages, gameLaunch, games, playSessions, providerData} from './schema';
 
 const LOCAL_STORE = 'local';
 const SHOWN_METADATA_PROVIDER: MetadataProviderId = 'rawg';
+const NOT_PLAYED_YET: Playtime = {
+  totalMilliseconds: 0,
+  sessionCount: 0,
+  lastPlayedAt: null,
+  lastSessionMilliseconds: null,
+};
 
 export class SqliteGameRepository implements GameRepository {
   private readonly nameOrder = new Intl.Collator(undefined, {numeric: true, sensitivity: 'base'});
@@ -20,6 +27,7 @@ export class SqliteGameRepository implements GameRepository {
   constructor(private readonly database: EstanteDatabase) {}
 
   list(): GameSummary[] {
+    const playtimeByGame = this.playtimeByGame();
     return (
       this.database
         .select({
@@ -67,10 +75,28 @@ export class SqliteGameRepository implements GameRepository {
             metadata,
             name: metadata?.name ?? basename(game.gameFolderPath),
             bannerUrl: bannerFileName === null ? null : savedImageUrl(bannerFileName),
+            playtime: playtimeByGame.get(game.id) ?? NOT_PLAYED_YET,
           };
         })
         .toSorted((first, second) => this.nameOrder.compare(first.name, second.name))
     );
+  }
+
+  private playtimeByGame(): Map<number, Playtime> {
+    const sessionLength = sql<number>`${playSessions.endedAt} - ${playSessions.startedAt}`;
+    const rows = this.database
+      .select({
+        gameId: playSessions.gameId,
+        totalMilliseconds: sql<number>`sum(${sessionLength})`,
+        sessionCount: count(),
+        lastPlayedAt: max(playSessions.endedAt),
+        // SQLite takes bare columns from the row that max() picked, so this is the length of the last session.
+        lastSessionMilliseconds: sessionLength,
+      })
+      .from(playSessions)
+      .groupBy(playSessions.gameId)
+      .all();
+    return new Map(rows.map(({gameId, ...playtime}) => [gameId, playtime]));
   }
 
   findLaunchDetails(gameId: number): GameLaunchDetails | undefined {

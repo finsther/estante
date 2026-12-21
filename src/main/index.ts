@@ -2,14 +2,16 @@ import {app, BrowserWindow, dialog} from 'electron';
 import log from 'electron-log/main';
 import {join} from 'node:path';
 import {createDownloadGameBanners} from './application/download-game-banners';
+import {PlaytimeTracker} from './application/playtime-tracker';
 import {createScanLibraryFolder} from './application/scan-library-folder';
 import {createSyncGameMetadata} from './application/sync-game-metadata';
 import {configureLogging} from './infrastructure/configure-logging';
-import {openDatabase} from './infrastructure/database/open-database';
+import {openDatabase, type EstanteDatabase} from './infrastructure/database/open-database';
 import {SqliteGameImageRepository} from './infrastructure/database/sqlite-game-image-repository';
 import {SqliteGameMetadataRepository} from './infrastructure/database/sqlite-game-metadata-repository';
 import {SqliteGameRepository} from './infrastructure/database/sqlite-game-repository';
 import {SqliteLibraryFolderRepository} from './infrastructure/database/sqlite-library-folder-repository';
+import {SqlitePlaySessionRepository} from './infrastructure/database/sqlite-play-session-repository';
 import {createImageDownloader} from './infrastructure/images/create-image-downloader';
 import {FileSystemImageFileStore} from './infrastructure/images/file-system-image-file-store';
 import {
@@ -23,7 +25,7 @@ import {ShellFileExplorer} from './infrastructure/shell/shell-file-explorer';
 import {ShellWebBrowser} from './infrastructure/shell/shell-web-browser';
 import {WorkerLibraryFolderScanner} from './infrastructure/worker/worker-library-folder-scanner';
 import {registerRequestHandlers} from './ipc/register-request-handlers';
-import {rendererLibraryEvents} from './ipc/renderer-library-events';
+import {rendererLibraryEvents, rendererPlaytimeEvents} from './ipc/renderer-library-events';
 import {createMainWindow} from './main-window';
 import {mainProcessMessages} from './messages/es-MX';
 import type {LibraryEvents} from './ports/library-events';
@@ -37,6 +39,30 @@ const migrationsFolder = app.isPackaged
 
 function messageOf(error: unknown): unknown {
   return error instanceof Error ? error.message : error;
+}
+
+// Reading processes needs Windows and koffi's native module; without either, Estante still runs, only without playtime.
+async function createPlaytimeTracker(
+  database: EstanteDatabase,
+): Promise<PlaytimeTracker | undefined> {
+  if (process.platform !== 'win32') {
+    return undefined;
+  }
+  try {
+    const windowsProcesses = await import('./infrastructure/process/windows-process-snapshot');
+    return new PlaytimeTracker({
+      processes: new windowsProcesses.WindowsProcessSnapshot(),
+      sessions: new SqlitePlaySessionRepository(database),
+      events: rendererPlaytimeEvents,
+      clock: () => new Date(),
+      checkFailed: error => {
+        log.warn('Running games could not be checked', messageOf(error));
+      },
+    });
+  } catch (error) {
+    log.error('Playtime cannot be followed', error);
+    return undefined;
+  }
 }
 
 async function start(): Promise<void> {
@@ -100,6 +126,11 @@ async function start(): Promise<void> {
     },
   };
 
+  const playtime = await createPlaytimeTracker(database);
+  app.on('before-quit', () => {
+    playtime?.stop();
+  });
+
   registerRequestHandlers({
     libraryFolders,
     games,
@@ -107,6 +138,7 @@ async function start(): Promise<void> {
     metadataProviders,
     apiKeys,
     launcher: new DetachedProcessGameLauncher(),
+    playtime,
     fileExplorer: new ShellFileExplorer(),
     webBrowser: new ShellWebBrowser(),
     events,

@@ -18,9 +18,11 @@ export const requestChannelNames = {
   saveMetadataProviderApiKey: 'settings.saveMetadataProviderKey',
   removeMetadataProviderApiKey: 'settings.removeMetadataProviderKey',
   openMetadataProviderApiKeyPage: 'settings.openMetadataProviderKeyPage',
+  listRunningGames: 'games.listRunning',
 } as const;
 
 export const eventChannelNames = {
   libraryChanged: 'library.changed',
   scanProgressed: 'scan.progress',
+  runningGamesChanged: 'games.runningChanged',
 } as const;
