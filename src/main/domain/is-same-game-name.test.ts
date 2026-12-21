@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {alternativeNumberSpelling, isSameGameName} from './is-same-game-name';
+import {isSameGameName, searchQueriesFor} from './is-same-game-name';
 
 describe('isSameGameName', () => {
   it.each([
@@ -16,6 +16,7 @@ describe('isSameGameName', () => {
     ['GTA 3 Definitive Edition', 'Grand Theft Auto III – The Definitive Edition'],
     ['Final Fantasy VII', 'Final Fantasy 7'],
     ['Witcher 3', 'The Witcher 3'],
+    ['GTA 3 Definitive Edition', 'Grand Theft Auto III: The Definitive Edition'],
   ])('matches the folder "%s" with "%s"', (folderName, providerName) => {
     expect(isSameGameName(folderName, providerName)).toBe(true);
   });
@@ -33,15 +34,21 @@ describe('isSameGameName', () => {
   });
 });
 
-describe('alternativeNumberSpelling', () => {
-  it('spells numbers as roman numerals and roman numerals as numbers', () => {
-    expect(alternativeNumberSpelling('GTA 3 Definitive Edition')).toBe(
+describe('searchQueriesFor', () => {
+  it('searches with roman numerals and without the edition after the folder name', () => {
+    expect(searchQueriesFor('GTA 3 Definitive Edition')).toEqual([
+      'GTA 3 Definitive Edition',
       'gta iii definitive edition',
-    );
-    expect(alternativeNumberSpelling('Final Fantasy VII')).toBe('final fantasy 7');
+      'gta 3',
+      'gta iii',
+    ]);
   });
 
-  it('has no other spelling for a name without numbers', () => {
-    expect(alternativeNumberSpelling('Hollow Knight')).toBeUndefined();
+  it('turns roman numerals into numbers', () => {
+    expect(searchQueriesFor('Final Fantasy VII')).toEqual(['Final Fantasy VII', 'final fantasy 7']);
+  });
+
+  it('searches only the folder name when it has no number nor edition', () => {
+    expect(searchQueriesFor('Hollow Knight')).toEqual(['Hollow Knight']);
   });
 });

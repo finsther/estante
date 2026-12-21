@@ -6,6 +6,21 @@ const LETTERS = /^\p{Letter}+$/u;
 const NUMBER_TOKENS = /(?<=^|\s)(\d+|[ivx]+)(?=\s|$)/gu;
 const MINIMUM_ACRONYM_LENGTH = 2;
 const IGNORED_WORDS = new Set(['the']);
+const EDITION_SUFFIXES = [
+  'game of the year edition',
+  'definitive edition',
+  'anniversary edition',
+  'complete edition',
+  'enhanced edition',
+  'ultimate edition',
+  'special edition',
+  'deluxe edition',
+  'gold edition',
+  'goty edition',
+  'directors cut',
+  'remastered',
+  'goty',
+];
 const ROMAN_NUMERALS = [
   'i',
   'ii',
@@ -111,8 +126,7 @@ export function isSameGameName(folderName: string, providerName: string): boolea
   );
 }
 
-// Store search engines do not treat "3" and "III" as the same, so the other spelling gets its own search.
-export function alternativeNumberSpelling(name: string): string | undefined {
+function alternativeNumberSpelling(name: string): string | undefined {
   const normalizedName = normalizeGameName(name);
   const respelledName = normalizedName.replaceAll(NUMBER_TOKENS, word => {
     const value = numberValue(word);
@@ -122,4 +136,25 @@ export function alternativeNumberSpelling(name: string): string | undefined {
     return DIGITS.test(word) ? (ROMAN_NUMERALS[value - 1] ?? word) : String(value);
   });
   return respelledName === normalizedName ? undefined : respelledName;
+}
+
+function withoutEdition(name: string): string | undefined {
+  const normalizedName = normalizeGameName(name);
+  const suffix = EDITION_SUFFIXES.find(edition => normalizedName.endsWith(` ${edition}`));
+  return suffix === undefined
+    ? undefined
+    : normalizedName.slice(0, -suffix.length).trim().replace(/ the$/u, '');
+}
+
+// Store search engines treat "3" and "III" as different words and rank an edition name ("Definitive
+// Edition") above the game's own, so a folder name is searched for in these spellings, in order.
+export function searchQueriesFor(name: string): string[] {
+  const baseName = withoutEdition(name);
+  const queries = [
+    name,
+    alternativeNumberSpelling(name),
+    baseName,
+    baseName === undefined ? undefined : alternativeNumberSpelling(baseName),
+  ].filter((query): query is string => query !== undefined && query !== '');
+  return [...new Set(queries)];
 }

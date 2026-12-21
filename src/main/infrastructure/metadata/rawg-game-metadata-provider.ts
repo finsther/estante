@@ -2,7 +2,7 @@ import type {AxiosInstance} from 'axios';
 import log from 'electron-log/main';
 import {z} from 'zod';
 import type {GameMetadata} from '../../../shared/model/game';
-import {alternativeNumberSpelling, isSameGameName} from '../../domain/is-same-game-name';
+import {isSameGameName, searchQueriesFor} from '../../domain/is-same-game-name';
 import type {GameMetadataProvider, ProviderGame} from '../../ports/game-metadata-provider';
 
 export const RAWG_API_URL = 'https://api.rawg.io/api';
@@ -58,11 +58,8 @@ export class RawgGameMetadataProvider implements GameMetadataProvider {
   constructor(private readonly client: AxiosInstance) {}
 
   async findGame(name: string): Promise<ProviderGame | undefined> {
-    const searchQueries = [name, alternativeNumberSpelling(name)].filter(
-      query => query !== undefined,
-    );
     const suggestions: string[] = [];
-    for (const query of searchQueries) {
+    for (const query of searchQueriesFor(name)) {
       const results = await this.search(query);
       const match = results.find(result => isSameGameName(name, result.name));
       if (match !== undefined) {
@@ -70,7 +67,11 @@ export class RawgGameMetadataProvider implements GameMetadataProvider {
       }
       suggestions.push(...results.map(result => result.name));
     }
-    log.info(`RAWG has no game named "${name}". It suggested: ${suggestions.join(' | ')}`);
+    log.info(
+      suggestions.length === 0
+        ? `RAWG returned no results for "${name}".`
+        : `RAWG has no game named "${name}". It suggested: ${[...new Set(suggestions)].join(' | ')}`,
+    );
     return undefined;
   }
 

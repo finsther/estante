@@ -84,6 +84,43 @@ describe('RawgGameMetadataProvider', () => {
     );
   });
 
+  it('says so when RAWG returns no results at all', async () => {
+    const {provider} = providerAnswering({'/games': {results: []}});
+
+    await expect(provider.findGame('NTEGlobal')).resolves.toBeUndefined();
+    expect(logInfo).toHaveBeenCalledWith('RAWG returned no results for "NTEGlobal".');
+  });
+
+  it('searches without the edition when the full name only finds other games', async () => {
+    const definitiveEdition = {
+      id: 432,
+      slug: 'grand-theft-auto-iii-the-definitive-edition',
+      name: 'Grand Theft Auto III: The Definitive Edition',
+    };
+    const {provider, adapter} = providerAnswering(
+      {'/games/432': definitiveEdition},
+      ({search}) => ({
+        results:
+          search === 'gta iii'
+            ? [{id: 1, name: 'Grand Theft Auto III'}, definitiveEdition]
+            : [{id: 2, name: 'Mafia III: Definitive Edition'}],
+      }),
+    );
+
+    await expect(provider.findGame('GTA 3 Definitive Edition')).resolves.toMatchObject({
+      providerGameId: '432',
+    });
+    expect(
+      adapter.mock.calls.map(([config]) => (config.params as SearchParameters).search),
+    ).toEqual([
+      'GTA 3 Definitive Edition',
+      'gta iii definitive edition',
+      'gta 3',
+      'gta iii',
+      undefined,
+    ]);
+  });
+
   it('searches again with the number spelled as a roman numeral', async () => {
     const {provider} = providerAnswering(
       {
