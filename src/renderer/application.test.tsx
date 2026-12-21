@@ -21,6 +21,7 @@ const celeste: GameSummary = {
   executablePath: 'D:\\Juegos\\Celeste\\Celeste.exe',
   gameFolderPath: 'D:\\Juegos\\Celeste',
   addedAt,
+  metadata: null,
 };
 
 const hollowKnight: GameSummary = {
@@ -30,6 +31,25 @@ const hollowKnight: GameSummary = {
   executablePath: 'D:\\Juegos\\Hollow Knight\\hollow_knight.exe',
   gameFolderPath: 'D:\\Juegos\\Hollow Knight',
   addedAt: new Date('2026-12-15T11:00:00Z'),
+  metadata: null,
+};
+
+const hades: GameSummary = {
+  id: 9,
+  name: 'Hades',
+  store: 'local',
+  executablePath: 'D:\\Juegos\\Hades\\Hades.exe',
+  gameFolderPath: 'D:\\Juegos\\Hades',
+  addedAt,
+  metadata: {
+    provider: 'rawg',
+    name: 'Hades',
+    genres: ['Action', 'RPG', 'Indie'],
+    developers: ['Supergiant Games'],
+    releaseYear: 2020,
+    description: 'Defy the god of the dead as you hack and slash out of the Underworld.',
+    rating: 4.42,
+  },
 };
 
 let games: GameSummary[];
@@ -57,6 +77,9 @@ const removeGame = vi.fn<EstanteApi['removeGame']>(() =>
 const restoreGame = vi.fn<EstanteApi['restoreGame']>(() =>
   Promise.resolve({ok: true, value: undefined}),
 );
+const openGameSourcePage = vi.fn<EstanteApi['openGameSourcePage']>(() =>
+  Promise.resolve({ok: true, value: undefined}),
+);
 
 const estanteApi: EstanteApi = {
   getApplicationInformation: () => Promise.resolve({version: '0.1.0'}),
@@ -71,6 +94,7 @@ const estanteApi: EstanteApi = {
   showGameInFolder,
   removeGame,
   restoreGame,
+  openGameSourcePage,
   onLibraryChanged: () => () => undefined,
   onScanProgressed: listener => {
     scanProgressListeners.push(listener);
@@ -119,6 +143,7 @@ describe('Application', () => {
       showGameInFolder,
       removeGame,
       restoreGame,
+      openGameSourcePage,
     ]) {
       gameAction.mockClear();
     }
@@ -420,5 +445,43 @@ describe('Application', () => {
     ).toBeDefined();
     await userEvent.click(screen.getByRole('button', {name: 'Deshacer'}));
     expect(restoreGame).toHaveBeenCalledWith({gameId: celeste.id});
+  });
+
+  it('shows the genres, year and description from RAWG on Inicio and links to RAWG', async () => {
+    games = [hades];
+    renderApplication();
+
+    await screen.findByRole('heading', {level: 1, name: 'Hades'});
+    expect(screen.getByText('Acción · Rol · 2020')).toBeDefined();
+    expect(screen.getByText(hades.metadata?.description ?? '')).toBeDefined();
+    await userEvent.click(screen.getByRole('link', {name: 'Ver Hades en RAWG'}));
+    expect(openGameSourcePage).toHaveBeenCalledWith({gameId: hades.id, provider: 'rawg'});
+  });
+
+  it('shows what RAWG knows about a game in Detalles', async () => {
+    games = [hades];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+
+    const information = within(screen.getByRole('dialog')).getByRole('region', {
+      name: 'Información',
+    });
+    expect(within(information).getByText('Acción, Rol e Indie')).toBeDefined();
+    expect(within(information).getByText('Supergiant Games')).toBeDefined();
+    expect(within(information).getByText('2020')).toBeDefined();
+    expect(within(information).getByText('4.4 de 5')).toBeDefined();
+    const showMore = within(information).getByRole('button', {name: 'Mostrar más'});
+    await userEvent.click(showMore);
+    expect(showMore.getAttribute('aria-expanded')).toBe('true');
+    expect(within(information).getByRole('link', {name: 'Ver Hades en RAWG'})).toBeDefined();
+  });
+
+  it('shows no RAWG information for a game it does not know', async () => {
+    games = [celeste];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+
+    expect(screen.queryByRole('region', {name: 'Información'})).toBeNull();
+    expect(screen.queryByRole('link', {name: /RAWG/})).toBeNull();
   });
 });

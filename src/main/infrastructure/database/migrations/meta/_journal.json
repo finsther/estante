@@ -8,6 +8,34 @@
       "when": 1797352838225,
       "tag": "0000_create_library",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797811877959,
+      "tag": "0001_add_provider_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797814213851,
+      "tag": "0002_retry_games_not_found",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797815260188,
+      "tag": "0003_retry_games_not_found_without_edition",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797815591167,
+      "tag": "0004_retry_games_not_found_with_base_game",
+      "breakpoints": true
     }
   ]
 }

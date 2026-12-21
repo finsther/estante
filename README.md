@@ -14,6 +14,14 @@ pnpm install
 pnpm dev
 ```
 
+## Game metadata
+
+Genres, developers, release year, description and rating come from [RAWG](https://rawg.io). Estante looks up every game it does not know yet when it starts and whenever games are added, and saves what it finds, so the library keeps working offline.
+
+The RAWG key is read at build time and is never committed. Get one at [rawg.io/apidocs](https://rawg.io/apidocs), copy `.env.example` to `.env` and set `MAIN_VITE_RAWG_API_KEY`. Without a key, games keep their folder names.
+
+RAWG's terms ask for a link to RAWG wherever its data is shown; Inicio and Detalles show "Datos de RAWG" next to it.
+
 ## Scripts
 
 | Script                   | What it does                                                                    |

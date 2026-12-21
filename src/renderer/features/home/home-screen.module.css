@@ -51,6 +51,13 @@
   animation: hero-enter 560ms var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
+.kicker-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-2) var(--spacing-4);
+}
+
 .kicker {
   margin: 0;
   color: var(--md-sys-color-primary);
@@ -93,6 +100,17 @@
   margin: 0 0 var(--spacing-8);
   color: var(--md-sys-color-on-surface-variant);
   font: var(--md-sys-typescale-body-large);
+}
+
+.game-description {
+  display: -webkit-box;
+  max-width: 64ch;
+  margin: 0 0 var(--spacing-6);
+  overflow: hidden;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-body-large);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .actions {
@@ -185,6 +203,18 @@
 
   .last-played {
     margin-bottom: var(--spacing-6);
+  }
+
+  .game-description {
+    margin-bottom: var(--spacing-4);
+    font: var(--md-sys-typescale-body-medium);
+  }
+}
+
+/* Inicio never scrolls, so the description gives way first on short windows. */
+@media (height <= 680px) {
+  .game-description {
+    display: none;
   }
 }
 

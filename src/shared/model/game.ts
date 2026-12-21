@@ -6,6 +6,24 @@ export const gameStoreSchema = z.enum(gameStores);
 
 export type GameStore = z.infer<typeof gameStoreSchema>;
 
+export const metadataProviders = ['rawg'] as const;
+
+export const metadataProviderIdSchema = z.enum(metadataProviders);
+
+export type MetadataProviderId = z.infer<typeof metadataProviderIdSchema>;
+
+export const gameMetadataSchema = z.object({
+  provider: metadataProviderIdSchema,
+  name: z.string(),
+  genres: z.array(z.string()),
+  developers: z.array(z.string()),
+  releaseYear: z.number().int().nullable(),
+  description: z.string().nullable(),
+  rating: z.number().nonnegative().nullable(),
+});
+
+export type GameMetadata = z.infer<typeof gameMetadataSchema>;
+
 export const gameSummarySchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
@@ -13,6 +31,7 @@ export const gameSummarySchema = z.object({
   executablePath: z.string(),
   gameFolderPath: z.string(),
   addedAt: z.date(),
+  metadata: gameMetadataSchema.nullable(),
 });
 
 export type GameSummary = z.infer<typeof gameSummarySchema>;

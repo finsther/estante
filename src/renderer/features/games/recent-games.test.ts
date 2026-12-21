@@ -10,6 +10,7 @@ function gameAddedOnDay(day: number): GameSummary {
     executablePath: `D:\\Games\\${String(day)}\\game.exe`,
     gameFolderPath: `D:\\Games\\${String(day)}`,
     addedAt: new Date(2026, 11, day),
+    metadata: null,
   };
 }
 
