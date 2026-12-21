@@ -1,10 +1,8 @@
 import {useEffect} from 'react';
-import {applyColorScheme, createColorScheme} from './color-scheme';
-import {useColorSourceStore} from './color-source-store';
+import {applyColorScheme, type ColorSource, createColorScheme} from './color-scheme';
 
-export function useDynamicColorScheme(): void {
-  const colorSource = useColorSourceStore(state => state.colorSource);
+export function useDynamicColorScheme({kind, seedColor}: ColorSource): void {
   useEffect(() => {
-    applyColorScheme(createColorScheme(colorSource, 'standard'), document.documentElement);
-  }, [colorSource]);
+    applyColorScheme(createColorScheme({kind, seedColor}, 'standard'), document.documentElement);
+  }, [kind, seedColor]);
 }

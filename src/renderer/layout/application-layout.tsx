@@ -4,6 +4,7 @@ import {RouterProvider} from 'react-aria-components';
 import {useLibraryChanges} from '../api/use-library-events';
 import {Snackbar} from '../components/snackbar';
 import {GameDetailsDialog} from '../features/game-details/game-details-dialog';
+import {useGameColorSource} from '../features/games/use-game-color-source';
 import {useDynamicColorScheme} from '../theme/use-dynamic-color-scheme';
 import styles from './application-layout.module.css';
 import {NavigationRail} from './navigation-rail';
@@ -12,7 +13,7 @@ import {nextInSectionTabOrder} from './section-tab-order';
 export function ApplicationLayout() {
   const router = useRouter();
   useLibraryChanges();
-  useDynamicColorScheme();
+  useDynamicColorScheme(useGameColorSource());
   const applicationReference = useRef<HTMLDivElement>(null);
   const navigationRailReference = useRef<HTMLElement>(null);
 

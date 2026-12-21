@@ -27,7 +27,7 @@ describe('createColorScheme', () => {
     'matches the design tokens for the reference cover color at %s contrast',
     contrastLevel => {
       const colorScheme = createColorScheme(
-        {kind: 'cover', seedColor: REFERENCE_SEED_COLOR},
+        {kind: 'gameImage', seedColor: REFERENCE_SEED_COLOR},
         contrastLevel,
       );
 
@@ -36,7 +36,7 @@ describe('createColorScheme', () => {
   );
 
   it('keeps the error colors when the source color changes', () => {
-    const fromCover = createColorScheme({kind: 'cover', seedColor: '#cf4b42'}, 'standard');
+    const fromCover = createColorScheme({kind: 'gameImage', seedColor: '#cf4b42'}, 'standard');
     const fromChosenColor = createColorScheme(
       {kind: 'chosenColor', seedColor: '#4a78d0'},
       'standard',
