@@ -38,6 +38,14 @@ const estanteApi: EstanteApi = {
     request(requestChannelNames.searchProviderGames, searchRequest),
   chooseProviderGame: choiceRequest =>
     request(requestChannelNames.chooseProviderGame, choiceRequest),
+  getMetadataProviderSettings: providerRequest =>
+    request(requestChannelNames.getMetadataProviderSettings, providerRequest),
+  saveMetadataProviderApiKey: apiKeyRequest =>
+    request(requestChannelNames.saveMetadataProviderApiKey, apiKeyRequest),
+  removeMetadataProviderApiKey: providerRequest =>
+    request(requestChannelNames.removeMetadataProviderApiKey, providerRequest),
+  openMetadataProviderApiKeyPage: providerRequest =>
+    request(requestChannelNames.openMetadataProviderApiKeyPage, providerRequest),
   onLibraryChanged: listener =>
     subscribe(eventChannelNames.libraryChanged, () => {
       listener();

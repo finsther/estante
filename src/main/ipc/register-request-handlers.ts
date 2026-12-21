@@ -13,17 +13,22 @@ import {chooseProviderGame} from '../application/choose-provider-game';
 import {launchGame} from '../application/launch-game';
 import {openGameSourcePage} from '../application/open-game-source-page';
 import {removeLibraryFolder} from '../application/remove-library-folder';
+import {
+  removeMetadataProviderApiKey,
+  saveMetadataProviderApiKey,
+} from '../application/save-metadata-provider-api-key';
 import type {ScanLibraryFolder} from '../application/scan-library-folder';
 import {searchProviderGames} from '../application/search-provider-games';
 import {setGameInLibrary} from '../application/set-game-in-library';
 import {showGameInFolder} from '../application/show-game-in-folder';
 import {mainProcessMessages} from '../messages/es-MX';
+import type {ApiKeyStore} from '../ports/api-key-store';
 import type {FileExplorer} from '../ports/file-explorer';
-import type {GameMetadataProvider} from '../ports/game-metadata-provider';
 import type {GameMetadataRepository} from '../ports/game-metadata-repository';
 import type {GameLauncher} from '../ports/game-launcher';
 import type {GameRepository} from '../ports/game-repository';
 import type {LibraryEvents} from '../ports/library-events';
+import type {MetadataProviderAccess} from '../ports/metadata-provider-access';
 import type {WebBrowser} from '../ports/web-browser';
 import {createRequestHandler, type RequestImplementation} from './create-request-handler';
 import {isTrustedSender} from './is-trusted-sender';
@@ -33,7 +38,8 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly launcher: GameLauncher;
   readonly fileExplorer: FileExplorer;
   readonly metadata: GameMetadataRepository;
-  readonly metadataProvider: GameMetadataProvider | undefined;
+  readonly metadataProviders: MetadataProviderAccess;
+  readonly apiKeys: ApiKeyStore;
   readonly webBrowser: WebBrowser;
   readonly events: LibraryEvents;
   readonly scanLibraryFolder: ScanLibraryFolder;
@@ -73,6 +79,8 @@ function chooseExecutable(
   });
 }
 
+const API_KEY_PAGES = {rawg: 'https://rawg.io/apidocs'} as const;
+
 async function reachingProvider<Value, ErrorCode extends string>(
   request: () => Promise<Result<Value, ErrorCode>>,
 ): Promise<Result<Value, ErrorCode | 'providerUnreachable'>> {
@@ -95,7 +103,8 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     launcher,
     fileExplorer,
     metadata,
-    metadataProvider,
+    metadataProviders,
+    apiKeys,
     webBrowser,
     events,
     clock,
@@ -194,17 +203,37 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
   );
 
   handle(requestChannels.searchProviderGames, ({provider, query}) =>
-    reachingProvider(() => searchProviderGames({metadataProvider}, provider, query)),
+    reachingProvider(() => searchProviderGames({metadataProviders}, provider, query)),
   );
 
   handle(requestChannels.chooseProviderGame, ({gameId, provider, providerGameId}) =>
     reachingProvider(() =>
       chooseProviderGame(
-        {games, metadata, metadataProvider, events, clock},
+        {games, metadata, metadataProviders, events, clock},
         gameId,
         provider,
         providerGameId,
       ),
     ),
   );
+
+  handle(requestChannels.getMetadataProviderSettings, () => ({
+    apiKeySource: metadataProviders.apiKeySource(),
+  }));
+
+  handle(requestChannels.saveMetadataProviderApiKey, ({provider, apiKey}) =>
+    reachingProvider(() =>
+      saveMetadataProviderApiKey({metadataProviders, apiKeys, events}, provider, apiKey),
+    ),
+  );
+
+  handle(requestChannels.removeMetadataProviderApiKey, async ({provider}) => {
+    await removeMetadataProviderApiKey({metadataProviders, apiKeys, events}, provider);
+    return undefined;
+  });
+
+  handle(requestChannels.openMetadataProviderApiKeyPage, async ({provider}) => {
+    await webBrowser.open(API_KEY_PAGES[provider]);
+    return undefined;
+  });
 }

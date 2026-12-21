@@ -5,6 +5,7 @@ import {
   providerGameCandidateSchema,
 } from '../model/game';
 import {libraryFolderSchema} from '../model/library-folder';
+import {apiKeySourceSchema} from '../model/metadata-provider-settings';
 import {requestChannelNames} from './channel-names';
 import type {RequestChannel} from './request-channel';
 
@@ -19,6 +20,8 @@ function resultSchema<
 }
 
 const gameRequestSchema = z.object({gameId: z.number().int().positive()});
+
+const providerRequestSchema = z.object({provider: metadataProviderIdSchema});
 
 export const requestChannels = {
   getApplicationInformation: {
@@ -113,5 +116,29 @@ export const requestChannels = {
       'providerUnavailable',
       'providerUnreachable',
     ]),
+  },
+  getMetadataProviderSettings: {
+    name: requestChannelNames.getMetadataProviderSettings,
+    request: providerRequestSchema,
+    response: z.object({apiKeySource: apiKeySourceSchema}),
+  },
+  saveMetadataProviderApiKey: {
+    name: requestChannelNames.saveMetadataProviderApiKey,
+    request: providerRequestSchema.extend({apiKey: z.string().trim().min(1).max(200)}),
+    response: resultSchema(z.undefined(), [
+      'secureStorageUnavailable',
+      'invalidApiKey',
+      'providerUnreachable',
+    ]),
+  },
+  removeMetadataProviderApiKey: {
+    name: requestChannelNames.removeMetadataProviderApiKey,
+    request: providerRequestSchema,
+    response: z.undefined(),
+  },
+  openMetadataProviderApiKeyPage: {
+    name: requestChannelNames.openMetadataProviderApiKeyPage,
+    request: providerRequestSchema,
+    response: z.undefined(),
   },
 } satisfies Record<keyof typeof requestChannelNames, RequestChannel>;

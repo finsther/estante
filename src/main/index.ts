@@ -16,7 +16,8 @@ import {
   registerSavedImageScheme,
   serveSavedImages,
 } from './infrastructure/images/saved-image-protocol';
-import {createGameMetadataProvider} from './infrastructure/metadata/create-game-metadata-provider';
+import {RawgMetadataProviderAccess} from './infrastructure/metadata/rawg-metadata-provider-access';
+import {SafeStorageApiKeyStore} from './infrastructure/secrets/safe-storage-api-key-store';
 import {DetachedProcessGameLauncher} from './infrastructure/process/detached-process-game-launcher';
 import {ShellFileExplorer} from './infrastructure/shell/shell-file-explorer';
 import {ShellWebBrowser} from './infrastructure/shell/shell-web-browser';
@@ -56,16 +57,17 @@ async function start(): Promise<void> {
   const metadata = new SqliteGameMetadataRepository(database);
   const clock = (): Date => new Date();
 
-  const metadataProvider = createGameMetadataProvider(import.meta.env.MAIN_VITE_RAWG_API_KEY);
-  const syncGameMetadata =
-    metadataProvider === undefined
-      ? undefined
-      : createSyncGameMetadata({
-          metadata,
-          provider: metadataProvider,
-          events: rendererLibraryEvents,
-          clock,
-        });
+  const apiKeys = new SafeStorageApiKeyStore(join(userDataPath, 'keys'));
+  const metadataProviders = new RawgMetadataProviderAccess(
+    import.meta.env.MAIN_VITE_RAWG_API_KEY,
+    await apiKeys.read('rawg'),
+  );
+  const syncGameMetadata = createSyncGameMetadata({
+    metadata,
+    metadataProviders,
+    events: rendererLibraryEvents,
+    clock,
+  });
   const downloadGameBanners = createDownloadGameBanners({
     provider: 'rawg',
     images: new SqliteGameImageRepository(database),
@@ -76,7 +78,7 @@ async function start(): Promise<void> {
   });
   // Banners wait for the metadata, which tells where each one is.
   function syncProviderDataInBackground(): void {
-    void (syncGameMetadata?.() ?? Promise.resolve())
+    void syncGameMetadata()
       .catch((error: unknown) => {
         // Only the message: the failed request carries the RAWG key in its query.
         log.warn('Game metadata could not be synced', messageOf(error));
@@ -102,7 +104,8 @@ async function start(): Promise<void> {
     libraryFolders,
     games,
     metadata,
-    metadataProvider,
+    metadataProviders,
+    apiKeys,
     launcher: new DetachedProcessGameLauncher(),
     fileExplorer: new ShellFileExplorer(),
     webBrowser: new ShellWebBrowser(),

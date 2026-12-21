@@ -37,7 +37,7 @@ function addGame(folderName: string): number {
 function createSync() {
   return createSyncGameMetadata({
     metadata: library.metadata,
-    provider: {id: 'rawg', findGame},
+    metadataProviders: {current: () => ({id: 'rawg', findGame})},
     events: library.events,
     clock: () => now,
   });
@@ -111,6 +111,19 @@ describe('syncGameMetadata', () => {
 
     expect(secondSync).toBe(firstSync);
     expect(findGame.mock.calls.map(([name]) => name)).toEqual(['NTEGlobal', 'hollow knight']);
+  });
+
+  it('leaves every game awaiting while there is no key for the provider', async () => {
+    addGame('hollow knight');
+
+    await createSyncGameMetadata({
+      metadata: library.metadata,
+      metadataProviders: {current: () => undefined},
+      events: library.events,
+      clock: () => now,
+    })();
+
+    expect(library.metadata.listGamesAwaitingMetadata('rawg', now)).toHaveLength(1);
   });
 
   it('skips games removed from the library', async () => {

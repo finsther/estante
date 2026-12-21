@@ -14,6 +14,10 @@ export const requestChannelNames = {
   openGameSourcePage: 'games.openSourcePage',
   searchProviderGames: 'metadata.searchGames',
   chooseProviderGame: 'games.chooseProviderGame',
+  getMetadataProviderSettings: 'settings.getMetadataProvider',
+  saveMetadataProviderApiKey: 'settings.saveMetadataProviderKey',
+  removeMetadataProviderApiKey: 'settings.removeMetadataProviderKey',
+  openMetadataProviderApiKeyPage: 'settings.openMetadataProviderKeyPage',
 } as const;
 
 export const eventChannelNames = {

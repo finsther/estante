@@ -15,7 +15,7 @@ export interface ChooseProviderGameDependencies extends SearchProviderGamesDepen
 
 // The chosen game replaces whatever the provider matched by name, and the sync never revisits it.
 export async function chooseProviderGame(
-  {games, metadata, metadataProvider, events, clock}: ChooseProviderGameDependencies,
+  {games, metadata, metadataProviders, events, clock}: ChooseProviderGameDependencies,
   gameId: number,
   provider: MetadataProviderId,
   providerGameId: string,
@@ -23,6 +23,7 @@ export async function chooseProviderGame(
   if (games.findLaunchDetails(gameId) === undefined) {
     return failure('unknownGame');
   }
+  const metadataProvider = metadataProviders.current();
   if (metadataProvider?.id !== provider) {
     return failure('providerUnavailable');
   }

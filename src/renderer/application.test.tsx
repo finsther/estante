@@ -4,6 +4,7 @@ import {act, render, screen, waitFor, within} from '@testing-library/react';
 import {userEvent} from '@testing-library/user-event';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import type {EstanteApi} from '../shared/contract/estante-api';
+import type {ApiKeySource} from '../shared/model/metadata-provider-settings';
 import type {GameSummary} from '../shared/model/game';
 import type {LibraryFolder, LibraryScanProgress} from '../shared/model/library-folder';
 import {Application} from './application';
@@ -99,6 +100,19 @@ const searchProviderGames = vi.fn<EstanteApi['searchProviderGames']>(() =>
 const chooseProviderGame = vi.fn<EstanteApi['chooseProviderGame']>(() =>
   Promise.resolve({ok: true, value: undefined}),
 );
+let apiKeySource: ApiKeySource;
+const acceptedApiKey = 'accepted-key';
+const saveMetadataProviderApiKey = vi.fn<EstanteApi['saveMetadataProviderApiKey']>(({apiKey}) => {
+  if (apiKey !== acceptedApiKey) {
+    return Promise.resolve({ok: false, error: {code: 'invalidApiKey'}});
+  }
+  apiKeySource = 'user';
+  return Promise.resolve({ok: true, value: undefined});
+});
+const removeMetadataProviderApiKey = vi.fn<EstanteApi['removeMetadataProviderApiKey']>(() => {
+  apiKeySource = 'bundled';
+  return Promise.resolve(undefined);
+});
 
 const estanteApi: EstanteApi = {
   getApplicationInformation: () => Promise.resolve({version: '0.1.0'}),
@@ -116,6 +130,10 @@ const estanteApi: EstanteApi = {
   openGameSourcePage,
   searchProviderGames,
   chooseProviderGame,
+  getMetadataProviderSettings: () => Promise.resolve({apiKeySource}),
+  saveMetadataProviderApiKey,
+  removeMetadataProviderApiKey,
+  openMetadataProviderApiKeyPage: () => Promise.resolve(undefined),
   onLibraryChanged: () => () => undefined,
   onScanProgressed: listener => {
     scanProgressListeners.push(listener);
@@ -165,6 +183,7 @@ describe('Application', () => {
     scanProgressListeners = [];
     launchGameResult = {ok: true, value: undefined};
     searchProviderGamesResult = {ok: true, value: []};
+    apiKeySource = 'bundled';
     launchGame.mockClear();
     removeLibraryFolder.mockClear();
     addGameExecutableResult = {ok: false, error: {code: 'selectionCancelled'}};
@@ -177,6 +196,8 @@ describe('Application', () => {
       openGameSourcePage,
       searchProviderGames,
       chooseProviderGame,
+      saveMetadataProviderApiKey,
+      removeMetadataProviderApiKey,
     ]) {
       gameAction.mockClear();
     }
@@ -188,6 +209,7 @@ describe('Application', () => {
       sortOrder: 'name',
       storeFilter: undefined,
       genreFilter: undefined,
+      releaseYearFilter: undefined,
     });
     Object.defineProperty(window, 'estante', {value: estanteApi, configurable: true});
   });
@@ -397,6 +419,18 @@ describe('Application', () => {
     expect(screen.getByRole('button', {name: 'Género: sin filtro'})).toBeDefined();
   });
 
+  it('filters the library by release year', async () => {
+    games = [celeste, hollowKnight, hades];
+    renderApplication('/library');
+    const gameGrid = await screen.findByRole('grid', {name: 'Juegos'});
+
+    await userEvent.click(screen.getByRole('button', {name: 'Año: sin filtro'}));
+    await userEvent.click(await screen.findByRole('menuitemradio', {name: '2020'}));
+
+    expectInOrder(gameGrid, 'row', ['Hades. Ver en Inicio']);
+    expect(screen.getByRole('button', {name: 'Año: 2020'})).toBeDefined();
+  });
+
   it('moves to the library search with / and selects what was searched', async () => {
     games = [celeste, hollowKnight];
     renderApplication('/library');
@@ -507,6 +541,29 @@ describe('Application', () => {
       useSnackbarStore.getState().dismiss();
     });
     expect(removeLibraryFolder).toHaveBeenCalledWith({libraryFolderId: 1});
+  });
+
+  it('keeps the RAWG key only once RAWG accepts it, and can forget it', async () => {
+    renderApplication('/settings');
+    const apiKeyField = await screen.findByLabelText('Tu clave de RAWG');
+    expect(await screen.findByText('Usando la clave incluida en Estante.')).toBeDefined();
+
+    await userEvent.type(apiKeyField, 'mistyped-key{Enter}');
+    expect(
+      await screen.findByText('RAWG no reconoce esa clave. Revísala e inténtalo de nuevo.'),
+    ).toBeDefined();
+    expect(screen.getByText('Usando la clave incluida en Estante.')).toBeDefined();
+
+    await userEvent.clear(apiKeyField);
+    await userEvent.type(apiKeyField, acceptedApiKey);
+    await userEvent.click(screen.getByRole('button', {name: 'Guardar clave'}));
+    expect(await screen.findByText('Usando tu clave.')).toBeDefined();
+    expect(screen.getByText('Estante ya usa tu clave de RAWG.')).toBeDefined();
+    expect(apiKeyField).toHaveProperty('value', '');
+
+    await userEvent.click(screen.getByRole('button', {name: 'Quitar mi clave'}));
+    expect(await screen.findByText('Usando la clave incluida en Estante.')).toBeDefined();
+    expect(removeMetadataProviderApiKey).toHaveBeenCalledWith({provider: 'rawg'});
   });
 
   it('takes a folder that is already in the library to Ajustes and says so', async () => {

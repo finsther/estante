@@ -36,7 +36,7 @@ const metadataProvider: GameMetadataProvider = {
 
 function choose(providerGameId: string, chosenGameId = gameId) {
   return chooseProviderGame(
-    {...library, metadataProvider, clock: () => chosenAt},
+    {...library, metadataProviders: {current: () => metadataProvider}, clock: () => chosenAt},
     chosenGameId,
     'rawg',
     providerGameId,
@@ -62,7 +62,13 @@ describe('choosing the provider game', () => {
     ];
     searchGames.mockResolvedValue(candidates);
 
-    await expect(searchProviderGames({metadataProvider}, 'rawg', 'neverness')).resolves.toEqual({
+    await expect(
+      searchProviderGames(
+        {metadataProviders: {current: () => metadataProvider}},
+        'rawg',
+        'neverness',
+      ),
+    ).resolves.toEqual({
       ok: true,
       value: candidates,
     });
@@ -105,11 +111,11 @@ describe('choosing the provider game', () => {
     const unavailable = {ok: false, error: {code: 'providerUnavailable'}};
 
     await expect(
-      searchProviderGames({metadataProvider: undefined}, 'rawg', 'nte'),
+      searchProviderGames({metadataProviders: {current: () => undefined}}, 'rawg', 'nte'),
     ).resolves.toEqual(unavailable);
     await expect(
       chooseProviderGame(
-        {...library, metadataProvider: undefined, clock: () => chosenAt},
+        {...library, metadataProviders: {current: () => undefined}, clock: () => chosenAt},
         gameId,
         'rawg',
         '1',

@@ -20,6 +20,7 @@ import {
   filterAndSortGames,
   genresInLibrary,
   hasActiveFilters,
+  releaseYearsInLibrary,
   storesInLibrary,
 } from './library-games';
 import styles from './library-screen.module.css';
@@ -80,16 +81,31 @@ function Library({games}: {games: readonly GameSummary[]}) {
   const openGameDetails = useGameDetailsStore(state => state.openGameDetails);
   const {featuredGameId: chosenGameId, featureGame} = useFeaturedGameStore();
   const featuredGameId = featuredGame(recentGames(games, chosenGameId), chosenGameId)?.id;
-  const {viewMode, sortOrder, storeFilter, genreFilter, sortBy, filterByStore, filterByGenre} =
-    useLibraryViewStore();
+  const {
+    viewMode,
+    sortOrder,
+    storeFilter,
+    genreFilter,
+    releaseYearFilter,
+    sortBy,
+    filterByStore,
+    filterByGenre,
+    filterByReleaseYear,
+  } = useLibraryViewStore();
   const [searchText, setSearchText] = useState('');
-  const filters = {searchText, store: storeFilter, genre: genreFilter};
+  const filters = {
+    searchText,
+    store: storeFilter,
+    genre: genreFilter,
+    releaseYear: releaseYearFilter,
+  };
   const shownGames = filterAndSortGames(games, filters, sortOrder);
 
   function clearFilters(): void {
     setSearchText('');
     filterByStore(undefined);
     filterByGenre(undefined);
+    filterByReleaseYear(undefined);
   }
 
   function showInHome(game: GameSummary): void {
@@ -119,6 +135,7 @@ function Library({games}: {games: readonly GameSummary[]}) {
           onSearchTextChange={setSearchText}
           storesInLibrary={storesInLibrary(games)}
           genresInLibrary={genresInLibrary(games)}
+          releaseYearsInLibrary={releaseYearsInLibrary(games)}
           hasActiveFilters={hasActiveFilters(filters)}
           onClearFilters={clearFilters}
         />
