@@ -1,5 +1,5 @@
-import {integer, sqliteTable, text, uniqueIndex} from 'drizzle-orm/sqlite-core';
-import {gameStores} from '../../../shared/model/game';
+import {integer, primaryKey, sqliteTable, text, uniqueIndex} from 'drizzle-orm/sqlite-core';
+import {gameStores, metadataProviders, type GameMetadata} from '../../../shared/model/game';
 
 export const libraryFolders = sqliteTable('library_folders', {
   id: integer('id').primaryKey({autoIncrement: true}),
@@ -33,3 +33,20 @@ export const gameLaunch = sqliteTable('game_launch', {
   launchArguments: text('launch_arguments').notNull().default(''),
   watchedExecutablePath: text('watched_executable_path'),
 });
+
+// A row with no provider game id records a search that found nothing, so it is not repeated on every start.
+export const providerData = sqliteTable(
+  'provider_data',
+  {
+    gameId: integer('game_id')
+      .notNull()
+      .references(() => games.id, {onDelete: 'cascade'}),
+    provider: text('provider', {enum: metadataProviders}).notNull(),
+    providerGameId: text('provider_game_id'),
+    sourceUrl: text('source_url'),
+    metadata: text('metadata', {mode: 'json'}).$type<GameMetadata>(),
+    rawData: text('raw_data', {mode: 'json'}).$type<unknown>(),
+    fetchedAt: integer('fetched_at', {mode: 'timestamp_ms'}).notNull(),
+  },
+  table => [primaryKey({columns: [table.gameId, table.provider]})],
+);

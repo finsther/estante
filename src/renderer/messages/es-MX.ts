@@ -1,8 +1,13 @@
-import type {GameStore} from '../../shared/model/game';
+import type {GameMetadata, GameStore, MetadataProviderId} from '../../shared/model/game';
 
 const locale = 'es-MX';
 const pluralRules = new Intl.PluralRules(locale);
 const numberFormat = new Intl.NumberFormat(locale);
+const ratingFormat = new Intl.NumberFormat(locale, {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+const listFormat = new Intl.ListFormat(locale, {style: 'long', type: 'conjunction'});
 const dateTimeFormat = new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeStyle: 'short'});
 const dateFormat = new Intl.DateTimeFormat(locale, {dateStyle: 'medium'});
 const timeFormat = new Intl.DateTimeFormat(locale, {hour: 'numeric', minute: '2-digit'});
@@ -46,6 +51,45 @@ function clockTime(now: Date): {time: string; dayPeriod: string | undefined} {
 
 const stores: Record<GameStore, string> = {local: 'Local'};
 
+const metadataProviders: Record<MetadataProviderId, string> = {rawg: 'RAWG'};
+
+// RAWG names its genres in English and only has these; an unknown one is shown as it comes.
+const genreNames: Partial<Record<string, string>> = {
+  Action: 'Acción',
+  Adventure: 'Aventura',
+  Arcade: 'Arcade',
+  'Board Games': 'Juegos de mesa',
+  Card: 'Cartas',
+  Casual: 'Casual',
+  Educational: 'Educativo',
+  Family: 'Familiar',
+  Fighting: 'Lucha',
+  Indie: 'Indie',
+  'Massively Multiplayer': 'Multijugador masivo',
+  Platformer: 'Plataformas',
+  Puzzle: 'Puzles',
+  RPG: 'Rol',
+  Racing: 'Carreras',
+  Shooter: 'Disparos',
+  Simulation: 'Simulación',
+  Sports: 'Deportes',
+  Strategy: 'Estrategia',
+};
+
+function genreName(genre: string): string {
+  return genreNames[genre] ?? genre;
+}
+
+const KICKER_GENRE_COUNT = 2;
+
+function gameKicker({genres, releaseYear}: GameMetadata): string {
+  const parts = genres.slice(0, KICKER_GENRE_COUNT).map(genreName);
+  if (releaseYear !== null) {
+    parts.push(String(releaseYear));
+  }
+  return parts.join(' · ');
+}
+
 export const spanishMexicoMessages = {
   locale,
   stores,
@@ -64,6 +108,23 @@ export const spanishMexicoMessages = {
     addGame: 'Añadir juego',
     details: 'Detalles',
     detailsOf: (gameName: string) => `Detalles de ${gameName}`,
+  },
+  gameMetadata: {
+    kicker: gameKicker,
+    source: (provider: MetadataProviderId) => `Datos de ${metadataProviders[provider]}`,
+    openSource: (provider: MetadataProviderId, gameName: string) =>
+      `Ver ${gameName} en ${metadataProviders[provider]}`,
+    sourceUnavailable: 'No se pudo abrir la página del juego.',
+    informationHeading: 'Información',
+    genres: 'Género',
+    developers: 'Desarrollo',
+    releaseYear: 'Lanzamiento',
+    rating: 'Valoración',
+    genreList: (genres: readonly string[]) => listFormat.format(genres.map(genreName)),
+    developerList: (developers: readonly string[]) => listFormat.format(developers),
+    ratingValue: (rating: number) => `${ratingFormat.format(rating)} de 5`,
+    showMore: 'Mostrar más',
+    showLess: 'Mostrar menos',
   },
   gameDetails: {
     title: 'Detalles del juego',

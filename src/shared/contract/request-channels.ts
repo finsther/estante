@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {gameSummarySchema} from '../model/game';
+import {gameSummarySchema, metadataProviderIdSchema} from '../model/game';
 import {libraryFolderSchema} from '../model/library-folder';
 import {requestChannelNames} from './channel-names';
 import type {RequestChannel} from './request-channel';
@@ -81,5 +81,10 @@ export const requestChannels = {
     name: requestChannelNames.restoreGame,
     request: gameRequestSchema,
     response: resultSchema(z.undefined(), ['unknownGame']),
+  },
+  openGameSourcePage: {
+    name: requestChannelNames.openGameSourcePage,
+    request: gameRequestSchema.extend({provider: metadataProviderIdSchema}),
+    response: resultSchema(z.undefined(), ['unknownSourcePage']),
   },
 } satisfies Record<keyof typeof requestChannelNames, RequestChannel>;

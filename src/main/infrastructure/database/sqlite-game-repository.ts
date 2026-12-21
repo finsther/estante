@@ -1,12 +1,17 @@
 import {and, eq} from 'drizzle-orm';
 import {basename} from 'node:path';
-import type {GameSummary} from '../../../shared/model/game';
+import {
+  gameMetadataSchema,
+  type GameSummary,
+  type MetadataProviderId,
+} from '../../../shared/model/game';
 import type {GameLaunchDetails} from '../../ports/game-launcher';
 import type {GameRepository, LocalGameEntry, NewLocalGame} from '../../ports/game-repository';
 import type {EstanteDatabase, EstanteTransaction} from './open-database';
-import {gameLaunch, games} from './schema';
+import {gameLaunch, games, providerData} from './schema';
 
 const LOCAL_STORE = 'local';
+const SHOWN_METADATA_PROVIDER: MetadataProviderId = 'rawg';
 
 export class SqliteGameRepository implements GameRepository {
   private readonly nameOrder = new Intl.Collator(undefined, {numeric: true, sensitivity: 'base'});
@@ -21,12 +26,21 @@ export class SqliteGameRepository implements GameRepository {
         executablePath: gameLaunch.executablePath,
         gameFolderPath: gameLaunch.gameFolderPath,
         addedAt: games.addedAt,
+        storedMetadata: providerData.metadata,
       })
       .from(games)
       .innerJoin(gameLaunch, eq(gameLaunch.gameId, games.id))
+      .leftJoin(
+        providerData,
+        and(eq(providerData.gameId, games.id), eq(providerData.provider, SHOWN_METADATA_PROVIDER)),
+      )
       .where(eq(games.isHidden, false))
       .all()
-      .map(game => ({...game, name: basename(game.gameFolderPath)}))
+      .map(({storedMetadata, ...game}) => {
+        // Metadata saved by an older version may not fit today's shape; the game still shows by its folder name.
+        const metadata = gameMetadataSchema.nullable().catch(null).parse(storedMetadata);
+        return {...game, metadata, name: metadata?.name ?? basename(game.gameFolderPath)};
+      })
       .toSorted((first, second) => this.nameOrder.compare(first.name, second.name));
   }
 

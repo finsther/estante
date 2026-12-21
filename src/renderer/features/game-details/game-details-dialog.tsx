@@ -19,6 +19,7 @@ import {GameCover, GameThumbnail} from '../games/game-cover';
 import {useLaunchGame} from '../games/use-launch-game';
 import {ExecutablePath} from './executable-path';
 import styles from './game-details-dialog.module.css';
+import {GameInformation} from './game-information';
 import {useGameDetailsStore} from './game-details-store';
 import {useChangeGameExecutable} from './use-change-game-executable';
 import {useRemoveGame} from './use-remove-game';
@@ -97,6 +98,7 @@ function GameDetails({game}: {game: GameSummary}) {
               </p>
             </div>
           </div>
+          <GameInformation game={game} />
           <section className={styles.section} aria-labelledby="game-files-heading">
             <h4 id="game-files-heading" className={styles.sectionHeading}>
               {messages.gameDetails.filesHeading}

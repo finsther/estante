@@ -8,6 +8,13 @@
       "when": 1797352838225,
       "tag": "0000_create_library",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797811877959,
+      "tag": "0001_add_provider_data",
+      "breakpoints": true
     }
   ]
 }

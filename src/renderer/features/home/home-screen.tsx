@@ -9,6 +9,7 @@ import {Icon} from '../../components/icon';
 import {messages} from '../../messages';
 import {useGameDetailsStore} from '../game-details/game-details-store';
 import {useFeaturedGameStore} from '../games/featured-game-store';
+import {MetadataSourceLink} from '../games/metadata-source-link';
 import {featuredGame, recentGames} from '../games/recent-games';
 import {useAddGameExecutable} from '../games/use-add-game-executable';
 import {useLaunchGame} from '../games/use-launch-game';
@@ -82,9 +83,17 @@ interface FeaturedGameHeroProperties {
 
 function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGameHeroProperties) {
   const openGameDetails = useGameDetailsStore(state => state.openGameDetails);
+  const {metadata} = game;
+  const kicker = metadata === null ? '' : messages.gameMetadata.kicker(metadata);
 
   return (
     <section key={game.id} className={styles.hero} aria-labelledby="featured-game-title">
+      {metadata !== null && (
+        <div className={styles.kickerRow}>
+          {kicker !== '' && <p className={styles.kicker}>{kicker}</p>}
+          <MetadataSourceLink game={game} />
+        </div>
+      )}
       <h1 id="featured-game-title" className={styles.title} title={game.name}>
         {game.name}
       </h1>
@@ -92,6 +101,9 @@ function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGame
         <Icon name="history" className={styles.lastPlayedIcon} />
         {messages.home.notPlayedYet(game.addedAt, now)}
       </p>
+      {metadata !== null && metadata.description !== null && (
+        <p className={styles.gameDescription}>{metadata.description}</p>
+      )}
       <div className={styles.actions}>
         <HeroActionButton
           ref={playButtonReference}

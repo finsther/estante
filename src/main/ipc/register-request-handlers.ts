@@ -10,15 +10,18 @@ import {
 import {addGameExecutable} from '../application/add-game-executable';
 import {changeGameExecutable} from '../application/change-game-executable';
 import {launchGame} from '../application/launch-game';
+import {openGameSourcePage} from '../application/open-game-source-page';
 import {removeLibraryFolder} from '../application/remove-library-folder';
 import type {ScanLibraryFolder} from '../application/scan-library-folder';
 import {setGameInLibrary} from '../application/set-game-in-library';
 import {showGameInFolder} from '../application/show-game-in-folder';
 import {mainProcessMessages} from '../messages/es-MX';
 import type {FileExplorer} from '../ports/file-explorer';
+import type {GameMetadataRepository} from '../ports/game-metadata-repository';
 import type {GameLauncher} from '../ports/game-launcher';
 import type {GameRepository} from '../ports/game-repository';
 import type {LibraryEvents} from '../ports/library-events';
+import type {WebBrowser} from '../ports/web-browser';
 import {createRequestHandler, type RequestImplementation} from './create-request-handler';
 import {isTrustedSender} from './is-trusted-sender';
 
@@ -26,6 +29,8 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly games: GameRepository;
   readonly launcher: GameLauncher;
   readonly fileExplorer: FileExplorer;
+  readonly metadata: GameMetadataRepository;
+  readonly webBrowser: WebBrowser;
   readonly events: LibraryEvents;
   readonly scanLibraryFolder: ScanLibraryFolder;
   readonly developmentServerUrl: string | undefined;
@@ -70,6 +75,8 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     games,
     launcher,
     fileExplorer,
+    metadata,
+    webBrowser,
     events,
     scanLibraryFolder,
     developmentServerUrl,
@@ -159,5 +166,9 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
 
   handle(requestChannels.restoreGame, ({gameId}) =>
     setGameInLibrary({games, events}, gameId, true),
+  );
+
+  handle(requestChannels.openGameSourcePage, ({gameId, provider}) =>
+    openGameSourcePage({metadata, webBrowser}, gameId, provider),
   );
 }

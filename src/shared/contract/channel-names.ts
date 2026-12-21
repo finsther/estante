@@ -11,6 +11,7 @@ export const requestChannelNames = {
   showGameInFolder: 'games.showInFolder',
   removeGame: 'games.remove',
   restoreGame: 'games.restore',
+  openGameSourcePage: 'games.openSourcePage',
 } as const;
 
 export const eventChannelNames = {

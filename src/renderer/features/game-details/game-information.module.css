@@ -1,0 +1,66 @@
+.section {
+  margin-top: var(--spacing-8);
+}
+
+.heading {
+  margin: 0 0 var(--spacing-3);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-title-small);
+}
+
+.description {
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+  font: var(--md-sys-typescale-body-large);
+  white-space: pre-line;
+}
+
+/* Collapsed, paragraphs run together so the ellipsis never lands alone on a blank line. */
+.clamped-description {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--md-sys-color-on-surface);
+  font: var(--md-sys-typescale-body-large);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.toggle {
+  margin: var(--spacing-1) 0 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: none;
+  color: var(--md-sys-color-primary);
+  font: var(--md-sys-typescale-label-large);
+  cursor: pointer;
+  outline: none;
+}
+
+.toggle[data-focus-visible] {
+  outline: 3px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-4);
+  margin: var(--spacing-6) 0 var(--spacing-4);
+}
+
+.fact {
+  min-width: 0;
+}
+
+.fact-label {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-body-small);
+}
+
+.fact-value {
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+  font: var(--md-sys-typescale-body-large);
+}
