@@ -397,6 +397,24 @@ describe('Application', () => {
     expect(screen.getByRole('button', {name: 'Género: sin filtro'})).toBeDefined();
   });
 
+  it('moves to the library search with / and selects what was searched', async () => {
+    games = [celeste, hollowKnight];
+    renderApplication('/library');
+    const gameGrid = await screen.findByRole('grid', {name: 'Juegos'});
+    const search = screen.getByRole('searchbox', {name: 'Buscar en la biblioteca'});
+
+    await userEvent.keyboard('/');
+    expect(document.activeElement).toBe(search);
+    await userEvent.keyboard('holl');
+    expectInOrder(gameGrid, 'row', ['Hollow Knight. Ver en Inicio']);
+
+    await userEvent.tab();
+    await userEvent.keyboard('/');
+    expect(document.activeElement).toBe(search);
+    await userEvent.keyboard('cel');
+    expect(search).toHaveProperty('value', 'cel');
+  });
+
   it('sorts the library by the most recently added', async () => {
     games = [celeste, hollowKnight];
     renderApplication('/library');

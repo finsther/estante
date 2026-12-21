@@ -1,3 +1,4 @@
+import {useRef} from 'react';
 import {
   Button as AriaButton,
   Input,
@@ -9,7 +10,9 @@ import {
 import type {GameStore} from '../../../shared/model/game';
 import {Button} from '../../components/button';
 import {Icon} from '../../components/icon';
+import {KeyboardKey} from '../../components/keyboard-key';
 import {SelectionMenu} from '../../components/selection-menu';
+import {useSlashShortcut} from '../../components/use-slash-shortcut';
 import {messages} from '../../messages';
 import {FilterChipMenu} from './filter-chip-menu';
 import styles from './library-toolbar.module.css';
@@ -58,6 +61,12 @@ export function LibraryToolbar({
     filterByStore,
     filterByGenre,
   } = useLibraryViewStore();
+  const searchInputReference = useRef<HTMLInputElement>(null);
+  // Selecting the previous search lets the next keys replace it.
+  useSlashShortcut(() => {
+    searchInputReference.current?.focus();
+    searchInputReference.current?.select();
+  });
 
   return (
     <div className={styles.toolbar}>
@@ -68,7 +77,14 @@ export function LibraryToolbar({
         onChange={onSearchTextChange}
       >
         <Icon name="search" />
-        <Input className={styles.searchInput} placeholder={messages.library.search} />
+        <Input
+          ref={searchInputReference}
+          className={styles.searchInput}
+          placeholder={messages.library.search}
+        />
+        <KeyboardKey className={styles.searchKey} aria-hidden="true">
+          /
+        </KeyboardKey>
         <AriaButton className={styles.clearSearch} aria-label={messages.library.clearSearch}>
           <Icon name="close" />
         </AriaButton>

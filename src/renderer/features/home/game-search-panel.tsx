@@ -8,6 +8,7 @@ import {PlainTooltip} from '../../components/plain-tooltip';
 import {messages} from '../../messages';
 import {GameThumbnail} from '../games/game-cover';
 import {findMatch, searchableText} from '../games/searchable-text';
+import {KeyboardKey} from '../../components/keyboard-key';
 import styles from './game-search-panel.module.css';
 import {closestGameName, gameDetailTexts, searchGames} from './game-search';
 
@@ -42,7 +43,7 @@ function HighlightedText({text, searchedText}: {text: string; searchedText: stri
 function KeyHint({keyName, action}: {keyName: string; action: string}) {
   return (
     <span className={styles.keyHint}>
-      <kbd className={styles.key}>{keyName}</kbd>
+      <KeyboardKey>{keyName}</KeyboardKey>
       {action}
     </span>
   );
