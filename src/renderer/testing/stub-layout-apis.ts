@@ -1,5 +1,6 @@
 // jsdom does not lay pages out, so it has neither scrolling nor resize observation.
 window.scrollTo = () => undefined;
+Element.prototype.scrollIntoView = () => undefined;
 
 window.ResizeObserver = class {
   observe(): void {

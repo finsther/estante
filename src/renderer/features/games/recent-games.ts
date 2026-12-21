@@ -2,7 +2,7 @@ import type {GameSummary} from '../../../shared/model/game';
 
 const recentGameLimit = 10;
 
-function byMostRecentlyAdded(first: GameSummary, second: GameSummary): number {
+export function byMostRecentlyAdded(first: GameSummary, second: GameSummary): number {
   return second.addedAt.getTime() - first.addedAt.getTime();
 }
 
