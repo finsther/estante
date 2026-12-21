@@ -29,6 +29,13 @@
       "when": 1797815260188,
       "tag": "0003_retry_games_not_found_without_edition",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797815591167,
+      "tag": "0004_retry_games_not_found_with_base_game",
+      "breakpoints": true
     }
   ]
 }

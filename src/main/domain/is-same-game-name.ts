@@ -138,18 +138,25 @@ function alternativeNumberSpelling(name: string): string | undefined {
   return respelledName === normalizedName ? undefined : respelledName;
 }
 
-function withoutEdition(name: string): string | undefined {
+export interface EditionName {
+  readonly baseName: string;
+  readonly edition: string;
+}
+
+export function splitEdition(name: string): EditionName | undefined {
   const normalizedName = normalizeGameName(name);
-  const suffix = EDITION_SUFFIXES.find(edition => normalizedName.endsWith(` ${edition}`));
-  return suffix === undefined
-    ? undefined
-    : normalizedName.slice(0, -suffix.length).trim().replace(/ the$/u, '');
+  const edition = EDITION_SUFFIXES.find(suffix => normalizedName.endsWith(` ${suffix}`));
+  if (edition === undefined) {
+    return undefined;
+  }
+  const baseName = normalizedName.slice(0, -edition.length).trim().replace(/ the$/u, '');
+  return baseName === '' ? undefined : {baseName, edition};
 }
 
 // Store search engines treat "3" and "III" as different words and rank an edition name ("Definitive
 // Edition") above the game's own, so a folder name is searched for in these spellings, in order.
 export function searchQueriesFor(name: string): string[] {
-  const baseName = withoutEdition(name);
+  const baseName = splitEdition(name)?.baseName;
   const queries = [
     name,
     alternativeNumberSpelling(name),

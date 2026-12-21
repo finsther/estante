@@ -2,12 +2,12 @@ import type {AxiosInstance} from 'axios';
 import log from 'electron-log/main';
 import {z} from 'zod';
 import type {GameMetadata} from '../../../shared/model/game';
-import {isSameGameName, searchQueriesFor} from '../../domain/is-same-game-name';
+import {isSameGameName, searchQueriesFor, splitEdition} from '../../domain/is-same-game-name';
 import type {GameMetadataProvider, ProviderGame} from '../../ports/game-metadata-provider';
 
 export const RAWG_API_URL = 'https://api.rawg.io/api';
 const RAWG_GAME_PAGE_URL = 'https://rawg.io/games/';
-const SEARCH_RESULT_COUNT = 5;
+const SEARCH_RESULT_COUNT = 10;
 
 const namedEntitiesSchema = z.array(z.object({name: z.string()})).catch([]);
 
@@ -58,21 +58,48 @@ export class RawgGameMetadataProvider implements GameMetadataProvider {
   constructor(private readonly client: AxiosInstance) {}
 
   async findGame(name: string): Promise<ProviderGame | undefined> {
-    const suggestions: string[] = [];
+    const searchedResults: SearchResult[] = [];
     for (const query of searchQueriesFor(name)) {
       const results = await this.search(query);
       const match = results.find(result => isSameGameName(name, result.name));
       if (match !== undefined) {
         return this.readGame(match.id);
       }
-      suggestions.push(...results.map(result => result.name));
+      searchedResults.push(...results);
     }
+
+    const editionMatch = await this.searchEditionOfFoundBaseGame(name, searchedResults);
+    if (editionMatch !== undefined) {
+      return this.readGame(editionMatch.id);
+    }
+
+    const suggestions = [...new Set(searchedResults.map(result => result.name))];
     log.info(
       suggestions.length === 0
         ? `RAWG returned no results for "${name}".`
-        : `RAWG has no game named "${name}". It suggested: ${[...new Set(suggestions)].join(' | ')}`,
+        : `RAWG has no game named "${name}". It suggested: ${suggestions.join(' | ')}`,
     );
     return undefined;
+  }
+
+  // RAWG finds "GTA 3" as "Grand Theft Auto III" but not its Definitive Edition, which only shows up
+  // when the base game is searched for by its full name.
+  private async searchEditionOfFoundBaseGame(
+    name: string,
+    searchedResults: readonly SearchResult[],
+  ): Promise<SearchResult | undefined> {
+    const editionName = splitEdition(name);
+    if (editionName === undefined) {
+      return undefined;
+    }
+    const baseGame = searchedResults.find(result =>
+      isSameGameName(editionName.baseName, result.name),
+    );
+    if (baseGame === undefined) {
+      return undefined;
+    }
+    const results = await this.search(baseGame.name);
+    return results.find(result => isSameGameName(name, result.name));
   }
 
   private async search(query: string): Promise<SearchResult[]> {
