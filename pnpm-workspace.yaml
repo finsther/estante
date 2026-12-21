@@ -2,6 +2,8 @@ allowBuilds:
   electron: true
   electron-winstaller: false
   esbuild: true
+  # Koffi's install step only checks its prebuilt binaries, which come as platform packages.
+  koffi: false
 minimumReleaseAgeExclude:
   - '@types/react@19.3.4'
   - '@typescript-eslint/eslint-plugin@8.76.0'
@@ -16,3 +18,7 @@ minimumReleaseAgeExclude:
   - '@typescript-eslint/visitor-keys@8.76.0'
   - eslint-plugin-import-x@4.20.2
   - typescript-eslint@8.76.0
+# The Windows installer can be built on any machine, so the Windows x64 build of native packages is always installed.
+supportedArchitectures:
+  os: [current, win32]
+  cpu: [current, x64]

@@ -33,6 +33,15 @@ export const providerGameCandidateSchema = z.object({
 
 export type ProviderGameCandidate = z.infer<typeof providerGameCandidateSchema>;
 
+export const playtimeSchema = z.object({
+  totalMilliseconds: z.number().int().nonnegative(),
+  sessionCount: z.number().int().nonnegative(),
+  lastPlayedAt: z.date().nullable(),
+  lastSessionMilliseconds: z.number().int().nonnegative().nullable(),
+});
+
+export type Playtime = z.infer<typeof playtimeSchema>;
+
 export const gameSummarySchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
@@ -42,6 +51,9 @@ export const gameSummarySchema = z.object({
   addedAt: z.date(),
   metadata: gameMetadataSchema.extend({providerGameId: z.string()}).nullable(),
   bannerUrl: z.string().nullable(),
+  playtime: playtimeSchema,
 });
 
 export type GameSummary = z.infer<typeof gameSummarySchema>;
+
+export const runningGameIdsSchema = z.array(z.number().int().positive());

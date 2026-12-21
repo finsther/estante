@@ -17,10 +17,11 @@ import {IconButton} from '../../components/icon-button';
 import {PlainTooltip} from '../../components/plain-tooltip';
 import {messages} from '../../messages';
 import {GameCover, GameThumbnail} from '../games/game-cover';
+import {useIsGameRunning} from '../games/use-is-game-running';
 import {useLaunchGame} from '../games/use-launch-game';
 import {ExecutablePath} from './executable-path';
 import styles from './game-details-dialog.module.css';
-import {GameInformation} from './game-information';
+import {GameActivity, GameInformation} from './game-information';
 import {useGameDetailsStore} from './game-details-store';
 import {useChangeGameExecutable} from './use-change-game-executable';
 import {SearchAgainDialog} from './search-again-dialog';
@@ -45,6 +46,7 @@ const moreActions = [
 function GameDetails({game}: {game: GameSummary}) {
   const closeGameDetails = useGameDetailsStore(state => state.closeGameDetails);
   const launchGame = useLaunchGame();
+  const isRunning = useIsGameRunning(game.id);
   const changeExecutable = useChangeGameExecutable();
   const removeGame = useRemoveGame();
   const [isSearchAgainOpen, setIsSearchAgainOpen] = useState(false);
@@ -95,12 +97,12 @@ function GameDetails({game}: {game: GameSummary}) {
         </MenuTrigger>
         <Button
           variant="filled"
-          iconName="play_arrow"
+          iconName={isRunning ? 'sports_esports' : 'play_arrow'}
           onPress={() => {
             launchGame.mutate(game);
           }}
         >
-          {messages.games.play}
+          {isRunning ? messages.games.playing : messages.games.play}
         </Button>
       </header>
       <div className={styles.body}>
@@ -118,6 +120,7 @@ function GameDetails({game}: {game: GameSummary}) {
             </div>
           </div>
           <GameInformation game={game} />
+          <GameActivity playtime={game.playtime} />
           <section className={styles.section} aria-labelledby="game-files-heading">
             <h4 id="game-files-heading" className={styles.sectionHeading}>
               {messages.gameDetails.filesHeading}

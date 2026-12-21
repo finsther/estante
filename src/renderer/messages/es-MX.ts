@@ -1,4 +1,4 @@
-import type {GameMetadata, GameStore, MetadataProviderId} from '../../shared/model/game';
+import type {GameMetadata, GameStore, MetadataProviderId, Playtime} from '../../shared/model/game';
 
 const locale = 'es-MX';
 const pluralRules = new Intl.PluralRules(locale);
@@ -12,7 +12,10 @@ const dateTimeFormat = new Intl.DateTimeFormat(locale, {dateStyle: 'medium', tim
 const dateFormat = new Intl.DateTimeFormat(locale, {dateStyle: 'medium'});
 const timeFormat = new Intl.DateTimeFormat(locale, {hour: 'numeric', minute: '2-digit'});
 const relativeTimeFormat = new Intl.RelativeTimeFormat(locale, {numeric: 'auto'});
+const durationFormat = new Intl.DurationFormat(locale, {style: 'short'});
+const millisecondsPerMinute = 60 * 1000;
 const millisecondsPerDay = 24 * 60 * 60 * 1000;
+const daysShownAsRelative = 6;
 
 function gameCount(count: number): string {
   return pluralRules.select(count) === 'one'
@@ -27,6 +30,52 @@ function startOfDay(date: Date): number {
 function relativeDay(date: Date, now: Date): string {
   const dayDifference = Math.round((startOfDay(date) - startOfDay(now)) / millisecondsPerDay);
   return relativeTimeFormat.format(dayDifference, 'day');
+}
+
+function capitalized(text: string): string {
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+}
+
+function playDuration(milliseconds: number): string {
+  const minutes = Math.floor(milliseconds / millisecondsPerMinute);
+  if (minutes === 0) {
+    return 'Menos de 1 min';
+  }
+  return durationFormat.format({hours: Math.floor(minutes / 60), minutes: minutes % 60});
+}
+
+// Past a week, a date reads better than “hace 23 días”.
+function lastPlayedDay(lastPlayedAt: Date, now: Date): string {
+  const dayDifference = Math.round(
+    (startOfDay(now) - startOfDay(lastPlayedAt)) / millisecondsPerDay,
+  );
+  return dayDifference <= daysShownAsRelative
+    ? capitalized(relativeDay(lastPlayedAt, now))
+    : dateFormat.format(lastPlayedAt);
+}
+
+function lastPlayedPhrase(lastPlayedAt: Date, now: Date): string {
+  const dayDifference = Math.round(
+    (startOfDay(now) - startOfDay(lastPlayedAt)) / millisecondsPerDay,
+  );
+  return dayDifference <= daysShownAsRelative
+    ? relativeDay(lastPlayedAt, now)
+    : `el ${dateFormat.format(lastPlayedAt)}`;
+}
+
+// The total only adds something once there is more than one session.
+function lastPlayedLine(playtime: Playtime, now: Date): string {
+  if (playtime.lastPlayedAt === null || playtime.lastSessionMilliseconds === null) {
+    return '';
+  }
+  const lastSession = `Jugaste ${lastPlayedPhrase(playtime.lastPlayedAt, now)} · sesión de ${playDuration(playtime.lastSessionMilliseconds)}`;
+  return playtime.sessionCount > 1
+    ? `${lastSession} · ${playDuration(playtime.totalMilliseconds)} en total`
+    : lastSession;
+}
+
+function sessionCount(count: number): string {
+  return numberFormat.format(count);
 }
 
 function greeting(now: Date): string {
@@ -95,12 +144,14 @@ export const spanishMexicoMessages = {
   stores,
   games: {
     play: 'Jugar',
+    playing: 'Jugando',
     playGame: (gameName: string) => `Jugar ${gameName}`,
     launching: (gameName: string) => `Abriendo ${gameName}.`,
     launchErrors: {
       launchFailed: (gameName: string) =>
         `No se pudo abrir ${gameName}. Revisa que el ejecutable siga en su carpeta.`,
       unknownGame: (gameName: string) => `${gameName} ya no está en tu biblioteca.`,
+      alreadyRunning: (gameName: string) => `${gameName} ya está abierto.`,
     },
     featuredInHome: 'En Inicio',
     addExecutable: 'Añadir un ejecutable',
@@ -126,6 +177,17 @@ export const spanishMexicoMessages = {
     ratingValue: (rating: number) => `${ratingFormat.format(rating)} de 5`,
     showMore: 'Mostrar más',
     showLess: 'Mostrar menos',
+  },
+  gameActivity: {
+    heading: 'Tu actividad',
+    playtime: 'Tiempo jugado',
+    lastPlayed: 'Última vez',
+    lastSession: 'Última sesión',
+    sessions: 'Sesiones',
+    notPlayedYet: 'Aún no lo has jugado. Ábrelo con Jugar y Estante contará tu tiempo.',
+    playDuration,
+    lastPlayedDay,
+    sessionCount,
   },
   gameDetails: {
     title: 'Detalles del juego',
@@ -207,6 +269,8 @@ export const spanishMexicoMessages = {
     clockTime,
     notPlayedYet: (addedAt: Date, now: Date) =>
       `Aún no lo has jugado · añadido ${relativeDay(addedAt, now)}`,
+    lastPlayed: lastPlayedLine,
+    playingNow: 'Jugando ahora',
     recentGamesHeading: 'Recientes',
     recentGamesLabel: 'Juegos recientes',
     recentGamesHelp: 'Enter o doble clic juega el juego.',
@@ -269,6 +333,8 @@ export const spanishMexicoMessages = {
     sortOrders: {
       name: 'Título (A–Z)',
       nameDescending: 'Título (Z–A)',
+      recentlyPlayed: 'Jugados recientemente',
+      mostPlayed: 'Más tiempo jugado',
       recentlyAdded: 'Añadidos recientemente',
     },
     viewMode: 'Vista',
@@ -278,11 +344,14 @@ export const spanishMexicoMessages = {
       list: 'Lista',
     },
     games: 'Juegos',
+    notPlayed: 'Sin jugar',
     showInHome: (gameName: string) => `${gameName}. Ver en Inicio`,
     columns: {
       cover: 'Carátula',
       name: 'Título',
       store: 'Tienda',
+      playtime: 'Tiempo jugado',
+      lastPlayedAt: 'Última vez',
       addedAt: 'Añadido',
       actions: 'Acciones',
     },

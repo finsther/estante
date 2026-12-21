@@ -43,6 +43,13 @@
       "when": 1797872885996,
       "tag": "0005_add_game_banners",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797890743488,
+      "tag": "0006_add_play_sessions",
+      "breakpoints": true
     }
   ]
 }

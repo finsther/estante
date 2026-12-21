@@ -6,6 +6,7 @@ import {
   hasActiveFilters,
   releaseYearsInLibrary,
 } from './library-games';
+import {notPlayedYet} from '../../testing/not-played-yet';
 
 function game(
   id: number,
@@ -22,6 +23,7 @@ function game(
     gameFolderPath: `D:\\Juegos\\${name}`,
     addedAt: new Date(2026, 11, addedOnDay),
     bannerUrl: null,
+    playtime: notPlayedYet,
     metadata:
       genres === undefined
         ? null
@@ -73,6 +75,41 @@ describe('filterAndSortGames', () => {
       'Ámbar y Sal',
       'Trinchera 9',
       'Trinchera 10',
+    ]);
+  });
+
+  it('sorts the most recently played and the most played first, then the rest by name', () => {
+    const hour = 3_600_000;
+    function played(playedGame: GameSummary, lastPlayedOnDay: number, hours: number): GameSummary {
+      return {
+        ...playedGame,
+        playtime: {
+          totalMilliseconds: hours * hour,
+          sessionCount: 1,
+          lastPlayedAt: new Date(2026, 11, lastPlayedOnDay),
+          lastSessionMilliseconds: hours * hour,
+        },
+      };
+    }
+    const [amber, trenchTen, trenchNine, celeste] = games as [
+      GameSummary,
+      GameSummary,
+      GameSummary,
+      GameSummary,
+    ];
+    const playedGames = [amber, played(trenchTen, 20, 2), played(trenchNine, 18, 30), celeste];
+
+    expect(names(filterAndSortGames(playedGames, noFilters, 'recentlyPlayed'))).toEqual([
+      'Trinchera 10',
+      'Trinchera 9',
+      'Ámbar y Sal',
+      'celeste',
+    ]);
+    expect(names(filterAndSortGames(playedGames, noFilters, 'mostPlayed'))).toEqual([
+      'Trinchera 9',
+      'Trinchera 10',
+      'Ámbar y Sal',
+      'celeste',
     ]);
   });
 

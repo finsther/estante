@@ -15,6 +15,19 @@ export function useLibraryChanges(): void {
   );
 }
 
+// A game that stops running has a new session to show.
+export function useRunningGamesChanges(): void {
+  const queryClient = useQueryClient();
+  useEffect(
+    () =>
+      window.estante.onRunningGamesChanged(runningGameIds => {
+        queryClient.setQueryData(queryKeys.runningGames, runningGameIds);
+        void queryClient.invalidateQueries({queryKey: queryKeys.games});
+      }),
+    [queryClient],
+  );
+}
+
 export function useScanProgress(): ReadonlyMap<number, LibraryScanProgress> {
   const [progressByFolder, setProgressByFolder] = useState<
     ReadonlyMap<number, LibraryScanProgress>

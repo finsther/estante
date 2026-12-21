@@ -5,7 +5,13 @@ export const libraryViewModes = ['largeGrid', 'smallGrid', 'list'] as const;
 
 export type LibraryViewMode = (typeof libraryViewModes)[number];
 
-export const librarySortOrders = ['name', 'nameDescending', 'recentlyAdded'] as const;
+export const librarySortOrders = [
+  'name',
+  'nameDescending',
+  'recentlyPlayed',
+  'mostPlayed',
+  'recentlyAdded',
+] as const;
 
 export type LibrarySortOrder = (typeof librarySortOrders)[number];
 

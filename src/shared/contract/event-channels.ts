@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {runningGameIdsSchema} from '../model/game';
 import {libraryScanProgressSchema} from '../model/library-folder';
 import {eventChannelNames} from './channel-names';
 
@@ -12,4 +13,8 @@ export type PayloadOf<Channel extends EventChannel> = z.output<Channel['payload'
 export const eventChannels = {
   libraryChanged: {name: eventChannelNames.libraryChanged, payload: z.undefined()},
   scanProgressed: {name: eventChannelNames.scanProgressed, payload: libraryScanProgressSchema},
+  runningGamesChanged: {
+    name: eventChannelNames.runningGamesChanged,
+    payload: runningGameIdsSchema,
+  },
 } satisfies Record<keyof typeof eventChannelNames, EventChannel>;

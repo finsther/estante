@@ -4,6 +4,7 @@ import {
   type EventChannel,
   type PayloadOf,
 } from '../../shared/contract/event-channels';
+import type {PlaytimeEvents} from '../application/playtime-tracker';
 import type {LibraryEvents} from '../ports/library-events';
 
 function broadcast<Channel extends EventChannel>(
@@ -22,5 +23,11 @@ export const rendererLibraryEvents: LibraryEvents = {
   },
   libraryChanged: () => {
     broadcast(eventChannels.libraryChanged, undefined);
+  },
+};
+
+export const rendererPlaytimeEvents: PlaytimeEvents = {
+  runningGamesChanged: runningGameIds => {
+    broadcast(eventChannels.runningGamesChanged, runningGameIds);
   },
 };

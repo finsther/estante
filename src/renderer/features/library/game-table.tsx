@@ -5,12 +5,14 @@ import {
   Table,
   TableBody,
   TableHeader,
+  type Key,
   type SortDescriptor,
   type SortDirection,
 } from 'react-aria-components';
 import type {GameStore, GameSummary} from '../../../shared/model/game';
 import {Icon} from '../../components/icon';
 import {IconButton} from '../../components/icon-button';
+import {useCurrentTime} from '../../components/use-current-time';
 import {messages} from '../../messages';
 import {GameThumbnail} from '../games/game-cover';
 import styles from './game-table.module.css';
@@ -20,10 +22,26 @@ const columnMessages = messages.library.columns;
 
 const storeIconNames: Record<GameStore, string> = {local: 'folder'};
 
+// Every column but the name only sorts one way: what was most recent or longest first.
+const sortOrderOfColumn: Partial<Record<Key, LibrarySortOrder>> = {
+  playtime: 'mostPlayed',
+  lastPlayedAt: 'recentlyPlayed',
+  addedAt: 'recentlyAdded',
+};
+
 function sortDescriptorFor(sortOrder: LibrarySortOrder): SortDescriptor {
-  return sortOrder === 'recentlyAdded'
-    ? {column: 'addedAt', direction: 'descending'}
-    : {column: 'name', direction: sortOrder === 'name' ? 'ascending' : 'descending'};
+  switch (sortOrder) {
+    case 'name':
+      return {column: 'name', direction: 'ascending'};
+    case 'nameDescending':
+      return {column: 'name', direction: 'descending'};
+    case 'mostPlayed':
+      return {column: 'playtime', direction: 'descending'};
+    case 'recentlyPlayed':
+      return {column: 'lastPlayedAt', direction: 'descending'};
+    case 'recentlyAdded':
+      return {column: 'addedAt', direction: 'descending'};
+  }
 }
 
 interface SortableColumnLabelProperties {
@@ -65,17 +83,17 @@ export function GameTable({
   onPlay,
   onShowDetails,
 }: GameTableProperties) {
+  const now = useCurrentTime();
+
   return (
     <Table
       className={styles.table}
       aria-label={messages.library.games}
       sortDescriptor={sortDescriptorFor(sortOrder)}
       onSortChange={({column}) => {
-        if (column === 'addedAt') {
-          onSortOrderChange('recentlyAdded');
-        } else {
-          onSortOrderChange(sortOrder === 'name' ? 'nameDescending' : 'name');
-        }
+        onSortOrderChange(
+          sortOrderOfColumn[column] ?? (sortOrder === 'name' ? 'nameDescending' : 'name'),
+        );
       }}
       onRowAction={gameId => {
         const chosenGame = games.find(game => game.id === gameId);
@@ -93,6 +111,19 @@ export function GameTable({
         </Column>
         <Column id="store" className={styles.column}>
           {columnMessages.store}
+        </Column>
+        <Column id="playtime" allowsSorting className={styles.column}>
+          {({sortDirection}) => (
+            <SortableColumnLabel label={columnMessages.playtime} sortDirection={sortDirection} />
+          )}
+        </Column>
+        <Column id="lastPlayedAt" allowsSorting className={styles.column}>
+          {({sortDirection}) => (
+            <SortableColumnLabel
+              label={columnMessages.lastPlayedAt}
+              sortDirection={sortDirection}
+            />
+          )}
         </Column>
         <Column id="addedAt" allowsSorting className={styles.column}>
           {({sortDirection}) => (
@@ -126,6 +157,20 @@ export function GameTable({
               <span className={styles.secondaryText}>
                 <Icon name={storeIconNames[game.store]} className={styles.storeIcon} />
                 {messages.stores[game.store]}
+              </span>
+            </Cell>
+            <Cell className={styles.cell}>
+              <span className={styles.secondaryText}>
+                {game.playtime.sessionCount === 0
+                  ? messages.library.notPlayed
+                  : messages.gameActivity.playDuration(game.playtime.totalMilliseconds)}
+              </span>
+            </Cell>
+            <Cell className={styles.cell}>
+              <span className={styles.secondaryText}>
+                {game.playtime.lastPlayedAt === null
+                  ? messages.library.notPlayed
+                  : messages.gameActivity.lastPlayedDay(game.playtime.lastPlayedAt, now)}
               </span>
             </Cell>
             <Cell className={styles.cell}>
