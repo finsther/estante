@@ -7,6 +7,7 @@ export interface LibraryFilters {
   readonly searchText: string;
   readonly store: GameStore | undefined;
   readonly genre: string | undefined;
+  readonly releaseYear: number | undefined;
 }
 
 const nameOrder = new Intl.Collator(messages.locale, {numeric: true, sensitivity: 'base'});
@@ -19,7 +20,10 @@ const gameOrders: Record<LibrarySortOrder, (first: GameSummary, second: GameSumm
 
 export function hasActiveFilters(filters: LibraryFilters): boolean {
   return (
-    filters.searchText.trim() !== '' || filters.store !== undefined || filters.genre !== undefined
+    filters.searchText.trim() !== '' ||
+    filters.store !== undefined ||
+    filters.genre !== undefined ||
+    filters.releaseYear !== undefined
   );
 }
 
@@ -38,6 +42,17 @@ export function genresInLibrary(games: readonly GameSummary[]): string[] {
   );
 }
 
+export function releaseYearsInLibrary(games: readonly GameSummary[]): number[] {
+  const releaseYears = new Set(
+    games.flatMap(game =>
+      game.metadata?.releaseYear === undefined || game.metadata.releaseYear === null
+        ? []
+        : [game.metadata.releaseYear],
+    ),
+  );
+  return [...releaseYears].toSorted((first, second) => second - first);
+}
+
 export function filterAndSortGames(
   games: readonly GameSummary[],
   filters: LibraryFilters,
@@ -50,6 +65,7 @@ export function filterAndSortGames(
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Only the local store exists today; Steam, Epic and GOG join it later.
         (filters.store === undefined || game.store === filters.store) &&
         (filters.genre === undefined || game.metadata?.genres.includes(filters.genre) === true) &&
+        (filters.releaseYear === undefined || game.metadata?.releaseYear === filters.releaseYear) &&
         searchableText(game.name).includes(searchText),
     )
     .toSorted(gameOrders[sortOrder]);

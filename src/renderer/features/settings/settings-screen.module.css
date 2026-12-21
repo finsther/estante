@@ -76,3 +76,51 @@
 .row[data-missing] .row-supporting-text {
   color: var(--md-sys-color-error);
 }
+
+.api-key-form {
+  display: grid;
+}
+
+/* M3 outlined text field: the label sits above, so a password never hides what the field is for. */
+.text-field {
+  display: grid;
+  gap: var(--spacing-1);
+  padding: var(--spacing-2) var(--spacing-6) 0;
+}
+
+.text-field-label {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-body-small);
+}
+
+.text-field-input {
+  height: 56px;
+  padding: 0 var(--spacing-4);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: none;
+  color: var(--md-sys-color-on-surface);
+  font: var(--md-sys-typescale-body-large);
+  font-family: var(--md-ref-typeface-mono);
+  outline: none;
+}
+
+.text-field-input[data-focused] {
+  border-color: var(--md-sys-color-primary);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-primary);
+}
+
+.text-field-input[data-invalid] {
+  border-color: var(--md-sys-color-error);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-error);
+}
+
+.text-field-supporting-text {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-body-small);
+}
+
+.text-field-error {
+  color: var(--md-sys-color-error);
+  font: var(--md-sys-typescale-body-small);
+}

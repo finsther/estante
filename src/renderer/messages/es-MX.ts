@@ -258,6 +258,8 @@ export const spanishMexicoMessages = {
     allStores: 'Todas',
     genreFilter: 'Género',
     allGenres: 'Todos',
+    releaseYearFilter: 'Año',
+    allReleaseYears: 'Todos',
     filterChipLabel: (filterName: string, selection: string | undefined) =>
       `${filterName}: ${selection ?? 'sin filtro'}`,
     clearFilters: 'Limpiar filtros',
@@ -305,6 +307,30 @@ export const spanishMexicoMessages = {
       removeFolder: (folderPath: string) => `Quitar ${folderPath}`,
       folderRemoved: 'Se quitó la carpeta y sus juegos de tu biblioteca.',
       undo: 'Deshacer',
+    },
+    metadataProvider: {
+      heading: 'Datos de juegos',
+      apiKeyTitle: 'Clave de RAWG',
+      apiKeySources: {
+        user: 'Usando tu clave.',
+        bundled: 'Usando la clave incluida en Estante.',
+        none: 'Sin clave: los juegos se muestran con el nombre de su carpeta.',
+      },
+      apiKeyLabel: 'Tu clave de RAWG',
+      apiKeyDescription:
+        'Se guarda cifrada en este equipo y se usa en lugar de la clave incluida en Estante.',
+      saveApiKey: 'Guardar clave',
+      getApiKey: 'Conseguir una clave',
+      removeApiKey: 'Quitar mi clave',
+      apiKeySaved: 'Estante ya usa tu clave de RAWG.',
+      apiKeyRemoved: 'Se quitó tu clave de RAWG.',
+      errors: {
+        invalidApiKey: 'RAWG no reconoce esa clave. Revísala e inténtalo de nuevo.',
+        secureStorageUnavailable:
+          'Este equipo no puede guardar la clave de forma segura, así que no se guardó.',
+        providerUnreachable:
+          'No se pudo conectar con RAWG. Revisa tu conexión e inténtalo de nuevo.',
+      },
     },
     about: {
       heading: 'Acerca de',

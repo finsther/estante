@@ -6,7 +6,10 @@ import {runOnePassAtATime} from './run-one-pass-at-a-time';
 
 export interface SyncGameMetadataDependencies {
   readonly metadata: GameMetadataRepository;
-  readonly provider: Pick<GameMetadataProvider, 'id' | 'findGame'>;
+  // Read on every pass, so a key saved in Ajustes is used from the next one.
+  readonly metadataProviders: {
+    current(): Pick<GameMetadataProvider, 'id' | 'findGame'> | undefined;
+  };
   readonly events: Pick<LibraryEvents, 'libraryChanged'>;
   readonly clock: Clock;
 }
@@ -26,10 +29,14 @@ export function createSyncGameMetadata(
 // A rejected lookup stops the pass, so an offline start leaves every game awaiting for the next one.
 async function syncAwaitingGames({
   metadata,
-  provider,
+  metadataProviders,
   events,
   clock,
 }: SyncGameMetadataDependencies): Promise<void> {
+  const provider = metadataProviders.current();
+  if (provider === undefined) {
+    return;
+  }
   const retryGamesNotFoundBefore = new Date(
     clock().getTime() - NOT_FOUND_RETRY_INTERVAL_IN_MILLISECONDS,
   );

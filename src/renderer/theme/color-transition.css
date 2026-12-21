@@ -1,0 +1,198 @@
+/* Registered as colors so a change of game blends the old scheme into the new one instead of jumping. */
+@property --md-sys-color-primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-on-primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-primary-container {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-on-primary-container {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-secondary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-on-secondary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-secondary-container {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-on-secondary-container {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-tertiary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-on-tertiary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-tertiary-container {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-on-tertiary-container {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-surface {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-surface-container-lowest {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-surface-container-low {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-surface-container {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-surface-container-high {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-surface-container-highest {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-on-surface {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-on-surface-variant {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-outline {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-outline-variant {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-inverse-surface {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-inverse-on-surface {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-inverse-primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-error {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-on-error {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-error-container {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-on-error-container {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --md-sys-color-scrim {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+:root {
+  transition-duration: var(--md-sys-motion-duration-extra-long1);
+  transition-property:
+    --md-sys-color-primary, --md-sys-color-on-primary, --md-sys-color-primary-container,
+    --md-sys-color-on-primary-container, --md-sys-color-secondary, --md-sys-color-on-secondary,
+    --md-sys-color-secondary-container, --md-sys-color-on-secondary-container,
+    --md-sys-color-tertiary, --md-sys-color-on-tertiary, --md-sys-color-tertiary-container,
+    --md-sys-color-on-tertiary-container, --md-sys-color-surface,
+    --md-sys-color-surface-container-lowest, --md-sys-color-surface-container-low,
+    --md-sys-color-surface-container, --md-sys-color-surface-container-high,
+    --md-sys-color-surface-container-highest, --md-sys-color-on-surface,
+    --md-sys-color-on-surface-variant, --md-sys-color-outline, --md-sys-color-outline-variant,
+    --md-sys-color-inverse-surface, --md-sys-color-inverse-on-surface,
+    --md-sys-color-inverse-primary, --md-sys-color-error, --md-sys-color-on-error,
+    --md-sys-color-error-container, --md-sys-color-on-error-container, --md-sys-color-scrim;
+  transition-timing-function: var(--md-sys-motion-easing-emphasized);
+}

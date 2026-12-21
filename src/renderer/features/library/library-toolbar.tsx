@@ -39,6 +39,7 @@ interface LibraryToolbarProperties {
   onSearchTextChange: (searchText: string) => void;
   storesInLibrary: readonly GameStore[];
   genresInLibrary: readonly string[];
+  releaseYearsInLibrary: readonly number[];
   hasActiveFilters: boolean;
   onClearFilters: () => void;
 }
@@ -48,6 +49,7 @@ export function LibraryToolbar({
   onSearchTextChange,
   storesInLibrary,
   genresInLibrary,
+  releaseYearsInLibrary,
   hasActiveFilters,
   onClearFilters,
 }: LibraryToolbarProperties) {
@@ -56,10 +58,12 @@ export function LibraryToolbar({
     sortOrder,
     storeFilter,
     genreFilter,
+    releaseYearFilter,
     showAs,
     sortBy,
     filterByStore,
     filterByGenre,
+    filterByReleaseYear,
   } = useLibraryViewStore();
   const searchInputReference = useRef<HTMLInputElement>(null);
   // Selecting the previous search lets the next keys replace it.
@@ -107,6 +111,20 @@ export function LibraryToolbar({
             }))}
             selectedKey={genreFilter}
             onSelectionChange={filterByGenre}
+          />
+        )}
+        {releaseYearsInLibrary.length > 0 && (
+          <FilterChipMenu
+            filterName={messages.library.releaseYearFilter}
+            noFilterLabel={messages.library.allReleaseYears}
+            options={releaseYearsInLibrary.map(releaseYear => ({
+              key: String(releaseYear),
+              label: String(releaseYear),
+            }))}
+            selectedKey={releaseYearFilter === undefined ? undefined : String(releaseYearFilter)}
+            onSelectionChange={releaseYear => {
+              filterByReleaseYear(releaseYear === undefined ? undefined : Number(releaseYear));
+            }}
           />
         )}
         {hasActiveFilters && (

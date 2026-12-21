@@ -14,10 +14,12 @@ interface LibraryViewState {
   sortOrder: LibrarySortOrder;
   storeFilter: GameStore | undefined;
   genreFilter: string | undefined;
+  releaseYearFilter: number | undefined;
   showAs: (viewMode: LibraryViewMode) => void;
   sortBy: (sortOrder: LibrarySortOrder) => void;
   filterByStore: (store: GameStore | undefined) => void;
   filterByGenre: (genre: string | undefined) => void;
+  filterByReleaseYear: (releaseYear: number | undefined) => void;
 }
 
 export const useLibraryViewStore = create<LibraryViewState>()(set => ({
@@ -25,6 +27,7 @@ export const useLibraryViewStore = create<LibraryViewState>()(set => ({
   sortOrder: 'name',
   storeFilter: undefined,
   genreFilter: undefined,
+  releaseYearFilter: undefined,
   showAs: viewMode => {
     set({viewMode});
   },
@@ -36,5 +39,8 @@ export const useLibraryViewStore = create<LibraryViewState>()(set => ({
   },
   filterByGenre: genreFilter => {
     set({genreFilter});
+  },
+  filterByReleaseYear: releaseYearFilter => {
+    set({releaseYearFilter});
   },
 }));

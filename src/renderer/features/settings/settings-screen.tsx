@@ -4,6 +4,7 @@ import {Icon} from '../../components/icon';
 import {Page} from '../../components/page';
 import {messages} from '../../messages';
 import {LibraryFoldersCard} from './library-folders-card';
+import {MetadataProviderCard} from './metadata-provider-card';
 import styles from './settings-screen.module.css';
 
 function AboutCard() {
@@ -37,6 +38,7 @@ export function SettingsScreen() {
     <Page title={messages.settings.title}>
       <div className={styles.settings}>
         <LibraryFoldersCard />
+        <MetadataProviderCard />
         <AboutCard />
       </div>
     </Page>

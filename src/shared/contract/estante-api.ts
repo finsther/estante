@@ -42,6 +42,18 @@ export interface EstanteApi {
   chooseProviderGame(
     request: RequestOf<RequestChannels['chooseProviderGame']>,
   ): Promise<ResponseOf<RequestChannels['chooseProviderGame']>>;
+  getMetadataProviderSettings(
+    request: RequestOf<RequestChannels['getMetadataProviderSettings']>,
+  ): Promise<ResponseOf<RequestChannels['getMetadataProviderSettings']>>;
+  saveMetadataProviderApiKey(
+    request: RequestOf<RequestChannels['saveMetadataProviderApiKey']>,
+  ): Promise<ResponseOf<RequestChannels['saveMetadataProviderApiKey']>>;
+  removeMetadataProviderApiKey(
+    request: RequestOf<RequestChannels['removeMetadataProviderApiKey']>,
+  ): Promise<ResponseOf<RequestChannels['removeMetadataProviderApiKey']>>;
+  openMetadataProviderApiKeyPage(
+    request: RequestOf<RequestChannels['openMetadataProviderApiKeyPage']>,
+  ): Promise<ResponseOf<RequestChannels['openMetadataProviderApiKeyPage']>>;
   onLibraryChanged(listener: () => void): Unsubscribe;
   onScanProgressed(
     listener: (progress: PayloadOf<typeof eventChannels.scanProgressed>) => void,

@@ -1,17 +1,17 @@
 import type {MetadataProviderId, ProviderGameCandidate} from '../../shared/model/game';
 import {failure, success, type Result} from '../../shared/result';
-import type {GameMetadataProvider} from '../ports/game-metadata-provider';
+import type {MetadataProviderAccess} from '../ports/metadata-provider-access';
 
 export interface SearchProviderGamesDependencies {
-  // Undefined when Estante was built without a key for the provider.
-  readonly metadataProvider: GameMetadataProvider | undefined;
+  readonly metadataProviders: Pick<MetadataProviderAccess, 'current'>;
 }
 
 export async function searchProviderGames(
-  {metadataProvider}: SearchProviderGamesDependencies,
+  {metadataProviders}: SearchProviderGamesDependencies,
   provider: MetadataProviderId,
   query: string,
 ): Promise<Result<ProviderGameCandidate[], 'providerUnavailable'>> {
+  const metadataProvider = metadataProviders.current();
   if (metadataProvider?.id !== provider) {
     return failure('providerUnavailable');
   }

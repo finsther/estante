@@ -1,8 +1,19 @@
 import {describe, expect, it} from 'vitest';
 import type {GameSummary} from '../../../shared/model/game';
-import {filterAndSortGames, genresInLibrary, hasActiveFilters} from './library-games';
+import {
+  filterAndSortGames,
+  genresInLibrary,
+  hasActiveFilters,
+  releaseYearsInLibrary,
+} from './library-games';
 
-function game(id: number, name: string, addedOnDay: number, genres?: string[]): GameSummary {
+function game(
+  id: number,
+  name: string,
+  addedOnDay: number,
+  genres?: string[],
+  releaseYear: number | null = null,
+): GameSummary {
   return {
     id,
     name,
@@ -20,7 +31,7 @@ function game(id: number, name: string, addedOnDay: number, genres?: string[]): 
             name,
             genres,
             developers: [],
-            releaseYear: null,
+            releaseYear,
             description: null,
             rating: null,
           },
@@ -28,13 +39,13 @@ function game(id: number, name: string, addedOnDay: number, genres?: string[]): 
 }
 
 const games = [
-  game(1, 'Ámbar y Sal', 3, ['Adventure', 'Indie']),
-  game(2, 'Trinchera 10', 1, ['Shooter', 'Action']),
-  game(3, 'Trinchera 9', 2, ['Shooter']),
+  game(1, 'Ámbar y Sal', 3, ['Adventure', 'Indie'], 2021),
+  game(2, 'Trinchera 10', 1, ['Shooter', 'Action'], 2024),
+  game(3, 'Trinchera 9', 2, ['Shooter'], 2021),
   game(4, 'celeste', 4),
 ];
 
-const noFilters = {searchText: '', store: undefined, genre: undefined};
+const noFilters = {searchText: '', store: undefined, genre: undefined, releaseYear: undefined};
 
 function names(filteredGames: GameSummary[]): string[] {
   return filteredGames.map(filteredGame => filteredGame.name);
@@ -70,7 +81,7 @@ describe('filterAndSortGames', () => {
       names(
         filterAndSortGames(
           games,
-          {searchText: '  AMBAR ', store: undefined, genre: undefined},
+          {searchText: '  AMBAR ', store: undefined, genre: undefined, releaseYear: undefined},
           'name',
         ),
       ),
@@ -80,29 +91,76 @@ describe('filterAndSortGames', () => {
   it('keeps only the games of the chosen genre', () => {
     expect(
       names(
-        filterAndSortGames(games, {searchText: '', store: undefined, genre: 'Shooter'}, 'name'),
+        filterAndSortGames(
+          games,
+          {searchText: '', store: undefined, genre: 'Shooter', releaseYear: undefined},
+          'name',
+        ),
       ),
     ).toEqual(['Trinchera 9', 'Trinchera 10']);
   });
 
+  it('keeps only the games released in the chosen year', () => {
+    expect(
+      names(
+        filterAndSortGames(
+          games,
+          {searchText: '', store: undefined, genre: undefined, releaseYear: 2021},
+          'name',
+        ),
+      ),
+    ).toEqual(['Ámbar y Sal', 'Trinchera 9']);
+  });
+
   it('keeps only the games of the chosen store', () => {
     expect(
-      filterAndSortGames(games, {searchText: '', store: 'local', genre: undefined}, 'name'),
+      filterAndSortGames(
+        games,
+        {searchText: '', store: 'local', genre: undefined, releaseYear: undefined},
+        'name',
+      ),
     ).toHaveLength(4);
   });
 });
 
 describe('hasActiveFilters', () => {
   it('ignores a search made only of spaces', () => {
-    expect(hasActiveFilters({searchText: '   ', store: undefined, genre: undefined})).toBe(false);
-    expect(hasActiveFilters({searchText: 'cel', store: undefined, genre: undefined})).toBe(true);
-    expect(hasActiveFilters({searchText: '', store: 'local', genre: undefined})).toBe(true);
-    expect(hasActiveFilters({searchText: '', store: undefined, genre: 'RPG'})).toBe(true);
+    expect(
+      hasActiveFilters({
+        searchText: '   ',
+        store: undefined,
+        genre: undefined,
+        releaseYear: undefined,
+      }),
+    ).toBe(false);
+    expect(
+      hasActiveFilters({
+        searchText: 'cel',
+        store: undefined,
+        genre: undefined,
+        releaseYear: undefined,
+      }),
+    ).toBe(true);
+    expect(
+      hasActiveFilters({searchText: '', store: 'local', genre: undefined, releaseYear: undefined}),
+    ).toBe(true);
+    expect(
+      hasActiveFilters({searchText: '', store: undefined, genre: 'RPG', releaseYear: undefined}),
+    ).toBe(true);
+    expect(
+      hasActiveFilters({searchText: '', store: undefined, genre: undefined, releaseYear: 2020}),
+    ).toBe(true);
   });
 });
 
 describe('genresInLibrary', () => {
   it('lists each genre once, in the order of its Spanish name', () => {
     expect(genresInLibrary(games)).toEqual(['Action', 'Adventure', 'Shooter', 'Indie']);
+  });
+});
+
+describe('releaseYearsInLibrary', () => {
+  it('lists each release year once, the newest first', () => {
+    expect(releaseYearsInLibrary(games)).toEqual([2024, 2021]);
   });
 });
