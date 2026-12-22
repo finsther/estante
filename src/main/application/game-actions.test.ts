@@ -27,6 +27,7 @@ describe('game actions', () => {
       value: undefined,
     });
     expect(library.games.findLaunchDetails(gameId)).toEqual({
+      store: 'local',
       executablePath: '/games/Celeste/bin/Celeste.exe',
       gameFolderPath: '/games/Celeste',
     });
@@ -36,7 +37,9 @@ describe('game actions', () => {
   it('removes a game from the library and restores it', () => {
     setGameInLibrary(library, gameId, false);
     expect(library.games.list()).toEqual([]);
-    expect(library.games.listLocalGameFolderPaths()).toEqual(new Set(['/games/Celeste']));
+    expect(library.games.listLocalGames()).toMatchObject([
+      {gameFolderPath: '/games/Celeste', isHidden: true},
+    ]);
 
     setGameInLibrary(library, gameId, true);
     expect(library.games.list().map(game => game.name)).toEqual(['Celeste']);

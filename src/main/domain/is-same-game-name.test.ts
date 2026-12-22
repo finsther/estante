@@ -34,6 +34,20 @@ describe('isSameGameName', () => {
   });
 });
 
+describe('trademark signs in the names of a store', () => {
+  it('ignores them when comparing', () => {
+    expect(isSameGameName("Tom Clancy's Rainbow Six® Siege", 'Tom Clancys Rainbow Six Siege')).toBe(
+      true,
+    );
+    expect(isSameGameName('NieR:Automata™', 'NieR: Automata')).toBe(true);
+  });
+
+  it('searches without them', () => {
+    expect(searchQueriesFor('DARK SOULS™ : REMASTERED')[0]).toBe('DARK SOULS : REMASTERED');
+    expect(searchQueriesFor('NieR:Automata™')).toEqual(['NieR:Automata']);
+  });
+});
+
 describe('searchQueriesFor', () => {
   it('searches with roman numerals and without the edition after the folder name', () => {
     expect(searchQueriesFor('GTA 3 Definitive Edition')).toEqual([

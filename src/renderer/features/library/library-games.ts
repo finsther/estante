@@ -1,4 +1,4 @@
-import type {GameStore, GameSummary} from '../../../shared/model/game';
+import {gameStores, type GameStore, type GameSummary} from '../../../shared/model/game';
 import {messages} from '../../messages';
 import {searchableText} from '../games/searchable-text';
 import type {LibrarySortOrder} from './library-view-store';
@@ -38,7 +38,7 @@ export function hasActiveFilters(filters: LibraryFilters): boolean {
 }
 
 export function storesInLibrary(games: readonly GameSummary[]): GameStore[] {
-  return [...new Set(games.map(game => game.store))];
+  return gameStores.filter(store => games.some(game => game.store === store));
 }
 
 // Sorted by the name shown, which is the Spanish one, not RAWG's English one.
@@ -72,7 +72,6 @@ export function filterAndSortGames(
   return games
     .filter(
       game =>
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Only the local store exists today; Steam, Epic and GOG join it later.
         (filters.store === undefined || game.store === filters.store) &&
         (filters.genre === undefined || game.metadata?.genres.includes(filters.genre) === true) &&
         (filters.releaseYear === undefined || game.metadata?.releaseYear === filters.releaseYear) &&

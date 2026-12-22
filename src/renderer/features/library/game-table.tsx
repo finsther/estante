@@ -9,18 +9,17 @@ import {
   type SortDescriptor,
   type SortDirection,
 } from 'react-aria-components';
-import type {GameStore, GameSummary} from '../../../shared/model/game';
+import type {GameSummary} from '../../../shared/model/game';
 import {Icon} from '../../components/icon';
 import {IconButton} from '../../components/icon-button';
 import {useCurrentTime} from '../../components/use-current-time';
 import {messages} from '../../messages';
 import {GameThumbnail} from '../games/game-cover';
+import {storeIconNames} from '../games/store-icon-names';
 import styles from './game-table.module.css';
 import type {LibrarySortOrder} from './library-view-store';
 
 const columnMessages = messages.library.columns;
-
-const storeIconNames: Record<GameStore, string> = {local: 'folder'};
 
 // Every column but the name only sorts one way: what was most recent or longest first.
 const sortOrderOfColumn: Partial<Record<Key, LibrarySortOrder>> = {

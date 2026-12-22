@@ -4,15 +4,18 @@ import {failure, success} from '../../shared/result';
 import {openDatabase} from '../infrastructure/database/open-database';
 import {SqliteGameRepository} from '../infrastructure/database/sqlite-game-repository';
 import {SqliteLibraryFolderRepository} from '../infrastructure/database/sqlite-library-folder-repository';
-import type {GameLauncher} from '../ports/game-launcher';
+import type {GameLaunchers} from '../ports/game-launcher';
 import {launchGame} from './launch-game';
 import type {PlaytimeTracker} from './playtime-tracker';
 
 const addedAt = new Date('2026-12-15T10:00:00Z');
 
 let games: SqliteGameRepository;
-let launch: GameLauncher['launch'];
-let launcher: GameLauncher;
+let launch: GameLaunchers['local']['launch'];
+let launchers: GameLaunchers;
+const launchInSteam = vi.fn<GameLaunchers['steam']['launch']>(() =>
+  Promise.resolve(success(undefined)),
+);
 const watch = vi.fn<PlaytimeTracker['watch']>();
 let runningGameIds: number[];
 const playtime = {watch, runningGameIds: () => runningGameIds};
@@ -35,7 +38,8 @@ describe('launchGame', () => {
       },
     ]);
     launch = vi.fn(() => Promise.resolve(success(undefined)));
-    launcher = {launch};
+    launchers = {local: {launch}, steam: {launch: launchInSteam}};
+    launchInSteam.mockClear();
     watch.mockClear();
     runningGameIds = [];
   });
@@ -43,26 +47,49 @@ describe('launchGame', () => {
   it('launches the executable of the game from its folder', async () => {
     const [celeste] = games.list();
 
-    await expect(launchGame({games, launcher, playtime}, celeste?.id ?? 0)).resolves.toEqual({
+    await expect(launchGame({games, launchers, playtime}, celeste?.id ?? 0)).resolves.toEqual({
       ok: true,
       value: undefined,
     });
     expect(launch).toHaveBeenCalledWith({
+      store: 'local',
       executablePath: '/games/Celeste/Celeste.exe',
       gameFolderPath: '/games/Celeste',
     });
     expect(watch).toHaveBeenCalledWith(celeste?.id, {
+      store: 'local',
       executablePath: '/games/Celeste/Celeste.exe',
       gameFolderPath: '/games/Celeste',
     });
   });
 
+  it('opens a Steam game through Steam and follows its playtime', async () => {
+    const hades = {
+      appId: '1145360',
+      name: 'Hades',
+      gameFolderPath: 'D:\\SteamLibrary\\steamapps\\common\\Hades',
+    };
+    games.saveSteamGames({newGames: [hades], updatedGames: [], uninstalledGameIds: [], addedAt});
+    const gameId = games.list().find(game => game.store === 'steam')?.id ?? 0;
+    const launchDetails = {
+      store: 'steam',
+      appId: '1145360',
+      gameFolderPath: hades.gameFolderPath,
+    };
+
+    await launchGame({games, launchers, playtime}, gameId);
+
+    expect(launchInSteam).toHaveBeenCalledWith(launchDetails);
+    expect(watch).toHaveBeenCalledWith(gameId, launchDetails);
+    expect(launch).not.toHaveBeenCalled();
+  });
+
   it('follows no playtime when the game could not be opened', async () => {
     const [celeste] = games.list();
     launch = vi.fn(() => Promise.resolve(failure('launchFailed')));
-    launcher = {launch};
+    launchers = {local: {launch}, steam: {launch: launchInSteam}};
 
-    await launchGame({games, launcher, playtime}, celeste?.id ?? 0);
+    await launchGame({games, launchers, playtime}, celeste?.id ?? 0);
 
     expect(watch).not.toHaveBeenCalled();
   });
@@ -71,7 +98,7 @@ describe('launchGame', () => {
     const [celeste] = games.list();
     runningGameIds = [celeste?.id ?? 0];
 
-    await expect(launchGame({games, launcher, playtime}, celeste?.id ?? 0)).resolves.toEqual({
+    await expect(launchGame({games, launchers, playtime}, celeste?.id ?? 0)).resolves.toEqual({
       ok: false,
       error: {code: 'alreadyRunning'},
     });
@@ -79,7 +106,7 @@ describe('launchGame', () => {
   });
 
   it('rejects a game that is not in the library', async () => {
-    await expect(launchGame({games, launcher, playtime}, 404)).resolves.toEqual({
+    await expect(launchGame({games, launchers, playtime}, 404)).resolves.toEqual({
       ok: false,
       error: {code: 'unknownGame'},
     });

@@ -4,10 +4,13 @@ import {join} from 'node:path';
 import {createDownloadGameBanners} from './application/download-game-banners';
 import {PlaytimeTracker} from './application/playtime-tracker';
 import {createScanLibraryFolder} from './application/scan-library-folder';
+import {createSyncAchievements} from './application/sync-achievements';
 import {createSyncGameMetadata} from './application/sync-game-metadata';
+import {createSyncSteamLibrary} from './application/sync-steam-library';
 import {keepsRunningInTray} from './application/system-settings';
 import {configureLogging} from './infrastructure/configure-logging';
 import {openDatabase, type EstanteDatabase} from './infrastructure/database/open-database';
+import {SqliteAchievementRepository} from './infrastructure/database/sqlite-achievement-repository';
 import {SqliteGameImageRepository} from './infrastructure/database/sqlite-game-image-repository';
 import {SqliteGameMetadataRepository} from './infrastructure/database/sqlite-game-metadata-repository';
 import {SqliteGameRepository} from './infrastructure/database/sqlite-game-repository';
@@ -26,6 +29,11 @@ import {SafeStorageApiKeyStore} from './infrastructure/secrets/safe-storage-api-
 import {DetachedProcessGameLauncher} from './infrastructure/process/detached-process-game-launcher';
 import {ShellFileExplorer} from './infrastructure/shell/shell-file-explorer';
 import {ShellWebBrowser} from './infrastructure/shell/shell-web-browser';
+import {FileSystemSteamAchievementFiles} from './infrastructure/steam/file-system-steam-achievement-files';
+import {FileSystemSteamLibrary} from './infrastructure/steam/file-system-steam-library';
+import {findSteamFolder} from './infrastructure/steam/find-steam-folder';
+import {SteamProtocolGameLauncher} from './infrastructure/steam/steam-protocol-game-launcher';
+import {createSteamWebAchievementCatalog} from './infrastructure/steam/steam-web-achievement-catalog';
 import {
   ElectronLoginItem,
   START_IN_TRAY_ARGUMENT,
@@ -39,6 +47,9 @@ import type {LibraryEvents} from './ports/library-events';
 import {createSystemTray} from './system-tray';
 
 const developmentServerUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
+
+// The end-to-end tests point this at a Steam folder of their own, or at none.
+const developmentSteamFolder = app.isPackaged ? undefined : process.env.ESTANTE_STEAM_FOLDER;
 
 // electron-builder copies the migrations next to the app as an extra resource; src/ is not shipped.
 const migrationsFolder = app.isPackaged
@@ -114,7 +125,21 @@ async function start(): Promise<void> {
     events: rendererLibraryEvents,
     clock,
   });
-  // Banners wait for the metadata, which tells where each one is.
+  const findCurrentSteamFolder = (): Promise<string | undefined> =>
+    developmentSteamFolder === undefined
+      ? findSteamFolder()
+      : Promise.resolve(developmentSteamFolder);
+  const achievements = new SqliteAchievementRepository(database);
+  const steamAchievementFiles = new FileSystemSteamAchievementFiles(findCurrentSteamFolder);
+  const syncAchievements = createSyncAchievements({
+    achievements,
+    steamAchievementFiles,
+    catalog: createSteamWebAchievementCatalog(),
+    games,
+    events: rendererLibraryEvents,
+    clock,
+  });
+  // Banners and achievements wait for the metadata, which tells where each banner is and the full name of each game.
   function syncProviderDataInBackground(): void {
     void syncGameMetadata()
       .catch((error: unknown) => {
@@ -124,6 +149,10 @@ async function start(): Promise<void> {
       .then(downloadGameBanners)
       .catch((error: unknown) => {
         log.warn('Game banners could not be downloaded', messageOf(error));
+      })
+      .then(syncAchievements)
+      .catch((error: unknown) => {
+        log.warn('Achievements could not be synced', messageOf(error));
       });
   }
 
@@ -140,6 +169,13 @@ async function start(): Promise<void> {
 
   const playtime = await createPlaytimeTracker(database);
 
+  const syncSteamLibrary = createSyncSteamLibrary({
+    steamLibrary: new FileSystemSteamLibrary(findCurrentSteamFolder),
+    games,
+    events,
+    clock,
+  });
+
   registerRequestHandlers({
     libraryFolders,
     games,
@@ -148,8 +184,13 @@ async function start(): Promise<void> {
     apiKeys,
     settings,
     loginItem,
-    launcher: new DetachedProcessGameLauncher(),
+    launchers: {
+      local: new DetachedProcessGameLauncher(),
+      steam: new SteamProtocolGameLauncher(),
+    },
     playtime,
+    achievements,
+    steamAchievementFiles,
     fileExplorer: new ShellFileExplorer(),
     images,
     imageFiles,
@@ -158,6 +199,7 @@ async function start(): Promise<void> {
     events,
     clock,
     developmentServerUrl,
+    syncSteamLibrary,
     scanLibraryFolder: createScanLibraryFolder({
       libraryFolders,
       games,
@@ -195,6 +237,9 @@ async function start(): Promise<void> {
   });
   app.on('second-instance', showMainWindow);
   app.on('activate', showMainWindow);
+  syncSteamLibrary().catch((error: unknown) => {
+    log.warn('The Steam library could not be synced', messageOf(error));
+  });
   syncProviderDataInBackground();
 }
 

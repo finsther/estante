@@ -3,7 +3,7 @@ import log from 'electron-log/main';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {failure, success, type Result} from '../../../shared/result';
-import type {GameLaunchDetails, GameLauncher} from '../../ports/game-launcher';
+import type {GameLauncher, LocalGameLaunchDetails} from '../../ports/game-launcher';
 
 // Windows answers EACCES when the executable asks for administrator rights.
 const ADMINISTRATOR_RIGHTS_REQUIRED = 'EACCES';
@@ -14,10 +14,10 @@ function hasErrorCode(error: unknown, code: string): boolean {
   return error instanceof Error && 'code' in error && error.code === code;
 }
 
-export class DetachedProcessGameLauncher implements GameLauncher {
+export class DetachedProcessGameLauncher implements GameLauncher<LocalGameLaunchDetails> {
   constructor(private readonly platform: NodeJS.Platform = process.platform) {}
 
-  async launch({executablePath, gameFolderPath}: GameLaunchDetails): Promise<LaunchResult> {
+  async launch({executablePath, gameFolderPath}: LocalGameLaunchDetails): Promise<LaunchResult> {
     // Many games load their files relative to the working folder, so they start from their own.
     const gameProcess = spawn(executablePath, [], {
       cwd: gameFolderPath,

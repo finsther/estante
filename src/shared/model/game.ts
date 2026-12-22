@@ -1,6 +1,7 @@
 import {z} from 'zod';
+import {achievementProgressSchema} from './achievement';
 
-export const gameStores = ['local'] as const;
+export const gameStores = ['local', 'steam'] as const;
 
 export const gameStoreSchema = z.enum(gameStores);
 
@@ -46,7 +47,8 @@ export const gameSummarySchema = z.object({
   id: z.number().int().positive(),
   name: z.string(),
   store: gameStoreSchema,
-  executablePath: z.string(),
+  // Null when the store opens the game, not Estante.
+  executablePath: z.string().nullable(),
   gameFolderPath: z.string(),
   addedAt: z.date(),
   metadata: gameMetadataSchema.extend({providerGameId: z.string()}).nullable(),
@@ -55,6 +57,8 @@ export const gameSummarySchema = z.object({
   isBannerChosen: z.boolean(),
   hasProviderBanner: z.boolean(),
   playtime: playtimeSchema,
+  // Null when nothing is known about the game's achievements or it has none.
+  achievementProgress: achievementProgressSchema.nullable(),
 });
 
 export type GameSummary = z.infer<typeof gameSummarySchema>;

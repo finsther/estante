@@ -41,7 +41,7 @@ async function syncAwaitingGames({
     clock().getTime() - NOT_FOUND_RETRY_INTERVAL_IN_MILLISECONDS,
   );
   for (const game of metadata.listGamesAwaitingMetadata(provider.id, retryGamesNotFoundBefore)) {
-    const providerGame = await provider.findGame(game.folderName);
+    const providerGame = await provider.findGame(game.gameName);
     if (providerGame === undefined) {
       metadata.saveNoProviderGame(game.gameId, provider.id, clock());
     } else {

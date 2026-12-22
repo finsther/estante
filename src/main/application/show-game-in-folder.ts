@@ -15,6 +15,8 @@ export function showGameInFolder(
   if (launchDetails === undefined) {
     return failure('unknownGame');
   }
-  fileExplorer.showItem(launchDetails.executablePath);
+  fileExplorer.showItem(
+    launchDetails.store === 'local' ? launchDetails.executablePath : launchDetails.gameFolderPath,
+  );
   return success(undefined);
 }

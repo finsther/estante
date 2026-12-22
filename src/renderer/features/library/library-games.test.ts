@@ -5,6 +5,7 @@ import {
   genresInLibrary,
   hasActiveFilters,
   releaseYearsInLibrary,
+  storesInLibrary,
 } from './library-games';
 import {notPlayedYet} from '../../testing/not-played-yet';
 
@@ -27,6 +28,7 @@ function game(
     isBannerChosen: false,
     hasProviderBanner: false,
     playtime: notPlayedYet,
+    achievementProgress: null,
     metadata:
       genres === undefined
         ? null
@@ -49,6 +51,12 @@ const games = [
   game(3, 'Trinchera 9', 2, ['Shooter'], 2021),
   game(4, 'celeste', 4),
 ];
+
+const mixedGames = games.map((mixedGame): GameSummary =>
+  mixedGame.name.startsWith('Trinchera')
+    ? {...mixedGame, store: 'steam', executablePath: null}
+    : mixedGame,
+);
 
 const noFilters = {searchText: '', store: undefined, genre: undefined, releaseYear: undefined};
 
@@ -153,13 +161,27 @@ describe('filterAndSortGames', () => {
   });
 
   it('keeps only the games of the chosen store', () => {
+    expect(names(filterAndSortGames(mixedGames, {...noFilters, store: 'steam'}, 'name'))).toEqual([
+      'Trinchera 9',
+      'Trinchera 10',
+    ]);
+    expect(names(filterAndSortGames(mixedGames, {...noFilters, store: 'local'}, 'name'))).toEqual([
+      'Ámbar y Sal',
+      'celeste',
+    ]);
+  });
+
+  it('combines the store with the genre, the search and the order', () => {
+    const steamShooters = {...noFilters, store: 'steam', genre: 'Shooter'} as const;
+
+    expect(names(filterAndSortGames(mixedGames, steamShooters, 'nameDescending'))).toEqual([
+      'Trinchera 10',
+      'Trinchera 9',
+    ]);
     expect(
-      filterAndSortGames(
-        games,
-        {searchText: '', store: 'local', genre: undefined, releaseYear: undefined},
-        'name',
-      ),
-    ).toHaveLength(4);
+      names(filterAndSortGames(mixedGames, {...steamShooters, searchText: '10'}, 'name')),
+    ).toEqual(['Trinchera 10']);
+    expect(filterAndSortGames(mixedGames, {...steamShooters, store: 'local'}, 'name')).toEqual([]);
   });
 });
 
@@ -196,6 +218,13 @@ describe('hasActiveFilters', () => {
 describe('genresInLibrary', () => {
   it('lists each genre once, in the order of its Spanish name', () => {
     expect(genresInLibrary(games)).toEqual(['Action', 'Adventure', 'Shooter', 'Indie']);
+  });
+});
+
+describe('storesInLibrary', () => {
+  it('lists only the stores with games, always in the same order', () => {
+    expect(storesInLibrary(games)).toEqual(['local']);
+    expect(storesInLibrary(mixedGames.toReversed())).toEqual(['local', 'steam']);
   });
 });
 

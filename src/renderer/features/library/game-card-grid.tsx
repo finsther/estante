@@ -1,9 +1,11 @@
 import {GridList, GridListItem} from 'react-aria-components';
 import type {GameSummary} from '../../../shared/model/game';
+import {classNames} from '../../components/class-names';
 import {Icon} from '../../components/icon';
 import {IconButton} from '../../components/icon-button';
 import {messages} from '../../messages';
 import {GameCover} from '../games/game-cover';
+import {storeIconNames} from '../games/store-icon-names';
 import styles from './game-card-grid.module.css';
 
 interface GameCardGridProperties {
@@ -47,12 +49,18 @@ export function GameCardGrid({
           data-featured={game.id === featuredGameId || undefined}
         >
           <GameCover gameName={game.name} coverUrl={game.coverUrl} className={styles.cover} />
-          {game.id === featuredGameId && (
-            <span className={styles.featuredBadge}>
-              <Icon name="home" isFilled className={styles.featuredBadgeIcon} />
-              <span className={styles.featuredBadgeText}>{messages.games.featuredInHome}</span>
+          <span className={styles.badges}>
+            {game.id === featuredGameId && (
+              <span className={classNames(styles.badge, styles.featuredBadge)}>
+                <Icon name="home" isFilled className={styles.badgeIcon} />
+                <span className={styles.badgeText}>{messages.games.featuredInHome}</span>
+              </span>
+            )}
+            <span className={classNames(styles.badge, styles.storeBadge)}>
+              <Icon name={storeIconNames[game.store]} className={styles.badgeIcon} />
+              <span className={styles.badgeText}>{messages.stores[game.store]}</span>
             </span>
-          )}
+          </span>
           <div className={styles.actions}>
             <IconButton
               variant="filled"
