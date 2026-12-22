@@ -15,7 +15,7 @@ test('opens on Inicio and moves between the navigation rail destinations', async
 
   await navigationRail.getByRole('link', {name: 'Ajustes'}).click();
   await expect(mainWindow.getByRole('heading', {name: 'Ajustes'})).toBeVisible();
-  await expect(mainWindow.getByText('Versión 0.3.0')).toBeVisible();
+  await expect(mainWindow.getByText('Versión 0.4.0')).toBeVisible();
 
   await navigationRail.getByRole('link', {name: 'Biblioteca'}).click();
   await expect(mainWindow.getByRole('heading', {name: 'Biblioteca', exact: true})).toBeVisible();
