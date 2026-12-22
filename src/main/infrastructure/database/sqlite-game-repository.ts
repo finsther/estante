@@ -13,8 +13,13 @@ import type {GameRepository, LocalGameEntry, NewLocalGame} from '../../ports/gam
 import type {EstanteDatabase, EstanteTransaction} from './open-database';
 import {gameImages, gameLaunch, games, playSessions, providerData} from './schema';
 
-// The banner and the cover come from the same table, joined once for each.
+// The provider's banner, the chosen banner and the cover come from the same table, joined once for each.
+const chosenBannerImages = alias(gameImages, 'chosen_banner_images');
 const coverImages = alias(gameImages, 'cover_images');
+
+function savedImageUrlOf(fileName: string | null): string | null {
+  return fileName === null ? null : savedImageUrl(fileName);
+}
 
 const LOCAL_STORE = 'local';
 const SHOWN_METADATA_PROVIDER: MetadataProviderId = 'rawg';
@@ -43,6 +48,7 @@ export class SqliteGameRepository implements GameRepository {
           storedMetadata: providerData.metadata,
           providerGameId: providerData.providerGameId,
           bannerFileName: gameImages.fileName,
+          chosenBannerFileName: chosenBannerImages.fileName,
           coverFileName: coverImages.fileName,
         })
         .from(games)
@@ -63,28 +69,44 @@ export class SqliteGameRepository implements GameRepository {
             eq(gameImages.sourceUrl, providerData.bannerImageUrl),
           ),
         )
+        .leftJoin(
+          chosenBannerImages,
+          and(eq(chosenBannerImages.gameId, games.id), eq(chosenBannerImages.kind, 'chosenBanner')),
+        )
         .leftJoin(coverImages, and(eq(coverImages.gameId, games.id), eq(coverImages.kind, 'cover')))
         .where(eq(games.isHidden, false))
         .all()
-        .map(({storedMetadata, providerGameId, bannerFileName, coverFileName, ...game}) => {
-          // Metadata saved by an older version may not fit today's shape; the game still shows by its folder name.
-          const storedGameMetadata = gameMetadataSchema
-            .nullable()
-            .catch(null)
-            .parse(storedMetadata);
-          const metadata =
-            storedGameMetadata === null || providerGameId === null
-              ? null
-              : {...storedGameMetadata, providerGameId};
-          return {
-            ...game,
-            metadata,
-            name: metadata?.name ?? basename(game.gameFolderPath),
-            bannerUrl: bannerFileName === null ? null : savedImageUrl(bannerFileName),
-            coverUrl: coverFileName === null ? null : savedImageUrl(coverFileName),
-            playtime: playtimeByGame.get(game.id) ?? NOT_PLAYED_YET,
-          };
-        })
+        .map(
+          ({
+            storedMetadata,
+            providerGameId,
+            bannerFileName,
+            chosenBannerFileName,
+            coverFileName,
+            ...game
+          }) => {
+            // Metadata saved by an older version may not fit today's shape; the game still shows by its folder name.
+            const storedGameMetadata = gameMetadataSchema
+              .nullable()
+              .catch(null)
+              .parse(storedMetadata);
+            const metadata =
+              storedGameMetadata === null || providerGameId === null
+                ? null
+                : {...storedGameMetadata, providerGameId};
+            return {
+              ...game,
+              metadata,
+              name: metadata?.name ?? basename(game.gameFolderPath),
+              // The banner the user chose wins over the provider's.
+              bannerUrl: savedImageUrlOf(chosenBannerFileName ?? bannerFileName),
+              isBannerChosen: chosenBannerFileName !== null,
+              hasProviderBanner: bannerFileName !== null,
+              coverUrl: savedImageUrlOf(coverFileName),
+              playtime: playtimeByGame.get(game.id) ?? NOT_PLAYED_YET,
+            };
+          },
+        )
         .toSorted((first, second) => this.nameOrder.compare(first.name, second.name))
     );
   }

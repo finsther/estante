@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {
+  chosenImageKindSchema,
   gameSummarySchema,
   metadataProviderIdSchema,
   providerGameCandidateSchema,
@@ -22,6 +23,8 @@ function resultSchema<
 }
 
 const gameRequestSchema = z.object({gameId: z.number().int().positive()});
+
+const gameImageRequestSchema = gameRequestSchema.extend({kind: chosenImageKindSchema});
 
 const providerRequestSchema = z.object({provider: metadataProviderIdSchema});
 
@@ -76,14 +79,14 @@ export const requestChannels = {
     request: gameRequestSchema,
     response: resultSchema(z.undefined(), ['selectionCancelled', 'unknownGame']),
   },
-  chooseGameCover: {
-    name: requestChannelNames.chooseGameCover,
-    request: gameRequestSchema,
+  chooseGameImage: {
+    name: requestChannelNames.chooseGameImage,
+    request: gameImageRequestSchema,
     response: resultSchema(z.undefined(), ['selectionCancelled', 'unknownGame', 'unreadableImage']),
   },
-  removeGameCover: {
-    name: requestChannelNames.removeGameCover,
-    request: gameRequestSchema,
+  removeChosenGameImage: {
+    name: requestChannelNames.removeChosenGameImage,
+    request: gameImageRequestSchema,
     response: resultSchema(z.undefined(), ['unknownGame']),
   },
   showGameInFolder: {

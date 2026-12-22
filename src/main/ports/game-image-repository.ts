@@ -1,4 +1,4 @@
-import type {MetadataProviderId} from '../../shared/model/game';
+import type {ChosenImageKind, MetadataProviderId} from '../../shared/model/game';
 
 export interface BannerAwaitingDownload {
   readonly gameId: number;
@@ -16,7 +16,7 @@ export interface SavedImage {
 export interface GameImageRepository {
   listBannersAwaitingDownload(provider: MetadataProviderId): BannerAwaitingDownload[];
   saveBanner(gameId: number, banner: SavedImage): void;
-  findCoverFileName(gameId: number): string | undefined;
-  saveCover(gameId: number, cover: SavedImage): void;
-  removeCover(gameId: number): void;
+  findChosenImageFileName(gameId: number, kind: ChosenImageKind): string | undefined;
+  saveChosenImage(gameId: number, kind: ChosenImageKind, image: SavedImage): void;
+  removeChosenImage(gameId: number, kind: ChosenImageKind): void;
 }

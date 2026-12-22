@@ -1,5 +1,6 @@
 import {app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent} from 'electron';
 import log from 'electron-log/main';
+import type {ChosenImageKind} from '../../shared/model/game';
 import type {RequestChannel} from '../../shared/contract/request-channel';
 import {requestChannels} from '../../shared/contract/request-channels';
 import {failure, type Result} from '../../shared/result';
@@ -10,7 +11,7 @@ import {
 import {addGameExecutable} from '../application/add-game-executable';
 import {changeGameExecutable} from '../application/change-game-executable';
 import {chooseProviderGame} from '../application/choose-provider-game';
-import {removeGameCover, setGameCover} from '../application/game-cover';
+import {chooseGameImage, removeChosenGameImage} from '../application/chosen-game-image';
 import {launchGame} from '../application/launch-game';
 import type {PlaytimeTracker} from '../application/playtime-tracker';
 import {openGameSourcePage} from '../application/open-game-source-page';
@@ -26,7 +27,7 @@ import {showGameInFolder} from '../application/show-game-in-folder';
 import {changeSystemSettings, readSystemSettings} from '../application/system-settings';
 import {mainProcessMessages} from '../messages/es-MX';
 import type {ApiKeyStore} from '../ports/api-key-store';
-import type {CoverImageReader} from '../ports/cover-image-reader';
+import type {ChosenImageReader} from '../ports/chosen-image-reader';
 import type {FileExplorer} from '../ports/file-explorer';
 import type {GameImageRepository} from '../ports/game-image-repository';
 import type {GameMetadataRepository} from '../ports/game-metadata-repository';
@@ -48,7 +49,7 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly fileExplorer: FileExplorer;
   readonly images: GameImageRepository;
   readonly imageFiles: ImageFileStore;
-  readonly coverImages: CoverImageReader;
+  readonly chosenImages: ChosenImageReader;
   readonly metadata: GameMetadataRepository;
   readonly metadataProviders: MetadataProviderAccess;
   readonly apiKeys: ApiKeyStore;
@@ -80,14 +81,16 @@ function chooseFolder(event: IpcMainInvokeEvent): Promise<string | undefined> {
   });
 }
 
-function chooseCoverImage(event: IpcMainInvokeEvent): Promise<string | undefined> {
+function chooseImageFile(
+  event: IpcMainInvokeEvent,
+  kind: ChosenImageKind,
+): Promise<string | undefined> {
+  const imagePicker = mainProcessMessages.imagePicker;
   return showOpenDialog(event, {
-    title: mainProcessMessages.coverPicker.title,
-    buttonLabel: mainProcessMessages.coverPicker.confirm,
+    title: imagePicker.titles[kind],
+    buttonLabel: imagePicker.confirm,
     properties: ['openFile'],
-    filters: [
-      {name: mainProcessMessages.coverPicker.fileTypeName, extensions: ['jpg', 'jpeg', 'png']},
-    ],
+    filters: [{name: imagePicker.fileTypeName, extensions: ['jpg', 'jpeg', 'png']}],
   });
 }
 
@@ -130,7 +133,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     fileExplorer,
     images,
     imageFiles,
-    coverImages,
+    chosenImages,
     metadata,
     metadataProviders,
     apiKeys,
@@ -225,20 +228,21 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     return changeGameExecutable({games, events}, gameId, executablePath);
   });
 
-  handle(requestChannels.chooseGameCover, async ({gameId}, event) => {
-    const imagePath = await chooseCoverImage(event);
+  handle(requestChannels.chooseGameImage, async ({gameId, kind}, event) => {
+    const imagePath = await chooseImageFile(event, kind);
     if (imagePath === undefined) {
       return failure('selectionCancelled');
     }
-    return setGameCover(
-      {games, images, coverImages, files: imageFiles, events, clock},
+    return chooseGameImage(
+      {games, images, chosenImages, files: imageFiles, events, clock},
       gameId,
+      kind,
       imagePath,
     );
   });
 
-  handle(requestChannels.removeGameCover, ({gameId}) =>
-    removeGameCover({games, images, files: imageFiles, events}, gameId),
+  handle(requestChannels.removeChosenGameImage, ({gameId, kind}) =>
+    removeChosenGameImage({games, images, files: imageFiles, events}, gameId, kind),
   );
 
   handle(requestChannels.showGameInFolder, ({gameId}) =>

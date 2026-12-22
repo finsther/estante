@@ -74,7 +74,7 @@ export function GameCardGrid({
               <IconButton
                 variant="tonal"
                 iconName="add_photo_alternate"
-                aria-label={messages.gameCover.addTo(game.name)}
+                aria-label={messages.gameImages.addCoverTo(game.name)}
                 onPress={() => {
                   onAddCover(game);
                 }}

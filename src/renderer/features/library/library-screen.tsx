@@ -13,7 +13,7 @@ import {useFeaturedGameStore} from '../games/featured-game-store';
 import {featuredGame, recentGames} from '../games/recent-games';
 import {useAddGameExecutable} from '../games/use-add-game-executable';
 import {useLaunchGame} from '../games/use-launch-game';
-import {useChooseGameCover} from '../games/use-game-cover';
+import {useChooseGameImage} from '../games/use-chosen-game-image';
 import {useAddLibraryFolder} from '../library-folders/use-add-library-folder';
 import {GameCardGrid} from './game-card-grid';
 import {GameTable} from './game-table';
@@ -79,7 +79,7 @@ function NoMatchingGames({onClearFilters}: {onClearFilters: () => void}) {
 function Library({games}: {games: readonly GameSummary[]}) {
   const navigate = useNavigate();
   const launchGame = useLaunchGame();
-  const chooseCover = useChooseGameCover();
+  const chooseImage = useChooseGameImage();
   const openGameDetails = useGameDetailsStore(state => state.openGameDetails);
   const {featuredGameId: chosenGameId, featureGame} = useFeaturedGameStore();
   const featuredGameId = featuredGame(recentGames(games, chosenGameId), chosenGameId)?.id;
@@ -164,7 +164,7 @@ function Library({games}: {games: readonly GameSummary[]}) {
           onPlay={play}
           onShowDetails={showDetails}
           onAddCover={game => {
-            chooseCover.mutate(game);
+            chooseImage.mutate({game, kind: 'cover'});
           }}
         />
       )}

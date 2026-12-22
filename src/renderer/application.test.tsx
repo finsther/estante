@@ -34,6 +34,8 @@ const celeste: GameSummary = {
   addedAt,
   bannerUrl: null,
   coverUrl: null,
+  isBannerChosen: false,
+  hasProviderBanner: false,
   playtime: notPlayedYet,
   metadata: null,
 };
@@ -47,6 +49,8 @@ const hollowKnight: GameSummary = {
   addedAt: new Date('2026-12-15T11:00:00Z'),
   bannerUrl: null,
   coverUrl: null,
+  isBannerChosen: false,
+  hasProviderBanner: false,
   playtime: notPlayedYet,
   metadata: null,
 };
@@ -60,6 +64,8 @@ const hades: GameSummary = {
   addedAt,
   bannerUrl: null,
   coverUrl: null,
+  isBannerChosen: false,
+  hasProviderBanner: false,
   playtime: notPlayedYet,
   metadata: {
     provider: 'rawg',
@@ -91,11 +97,11 @@ const addGameExecutable = vi.fn<EstanteApi['addGameExecutable']>(() =>
 const changeGameExecutable = vi.fn<EstanteApi['changeGameExecutable']>(() =>
   Promise.resolve({ok: true, value: undefined}),
 );
-let chooseGameCoverResult: Awaited<ReturnType<EstanteApi['chooseGameCover']>>;
-const chooseGameCover = vi.fn<EstanteApi['chooseGameCover']>(() =>
-  Promise.resolve(chooseGameCoverResult),
+let chooseGameImageResult: Awaited<ReturnType<EstanteApi['chooseGameImage']>>;
+const chooseGameImage = vi.fn<EstanteApi['chooseGameImage']>(() =>
+  Promise.resolve(chooseGameImageResult),
 );
-const removeGameCover = vi.fn<EstanteApi['removeGameCover']>(() =>
+const removeChosenGameImage = vi.fn<EstanteApi['removeChosenGameImage']>(() =>
   Promise.resolve({ok: true, value: undefined}),
 );
 const showGameInFolder = vi.fn<EstanteApi['showGameInFolder']>(() =>
@@ -146,8 +152,8 @@ const estanteApi: EstanteApi = {
   launchGame,
   addGameExecutable,
   changeGameExecutable,
-  chooseGameCover,
-  removeGameCover,
+  chooseGameImage,
+  removeChosenGameImage,
   showGameInFolder,
   removeGame,
   restoreGame,
@@ -216,7 +222,7 @@ describe('Application', () => {
     runningGamesListeners = [];
     launchGameResult = {ok: true, value: undefined};
     searchProviderGamesResult = {ok: true, value: []};
-    chooseGameCoverResult = {ok: true, value: undefined};
+    chooseGameImageResult = {ok: true, value: undefined};
     apiKeySource = 'bundled';
     systemSettings = {keepRunningInTray: true, openAtLogin: false, canOpenAtLogin: true};
     changeSystemSettings.mockClear();
@@ -226,8 +232,8 @@ describe('Application', () => {
     for (const gameAction of [
       addGameExecutable,
       changeGameExecutable,
-      chooseGameCover,
-      removeGameCover,
+      chooseGameImage,
+      removeChosenGameImage,
       showGameInFolder,
       removeGame,
       restoreGame,
@@ -713,10 +719,10 @@ describe('Application', () => {
 
     await userEvent.click(within(images).getByRole('button', {name: 'Añadir carátula'}));
 
-    expect(chooseGameCover).toHaveBeenCalledWith({gameId: celeste.id});
+    expect(chooseGameImage).toHaveBeenCalledWith({gameId: celeste.id, kind: 'cover'});
     expect(await screen.findByText('Se guardó la carátula de Celeste.')).toBeDefined();
 
-    chooseGameCoverResult = {ok: false, error: {code: 'unreadableImage'}};
+    chooseGameImageResult = {ok: false, error: {code: 'unreadableImage'}};
     await userEvent.click(within(images).getByRole('button', {name: 'Añadir carátula'}));
 
     expect(
@@ -737,8 +743,49 @@ describe('Application', () => {
     expect(within(details).queryByRole('button', {name: 'Añadir carátula'})).toBeNull();
     await userEvent.click(within(images).getByRole('button', {name: 'Quitar carátula'}));
 
-    expect(removeGameCover).toHaveBeenCalledWith({gameId: celeste.id});
+    expect(removeChosenGameImage).toHaveBeenCalledWith({gameId: celeste.id, kind: 'cover'});
     expect(await screen.findByText('Se quitó la carátula de Celeste.')).toBeDefined();
+  });
+
+  it("chooses a banner and brings back the provider's", async () => {
+    const bannerUrl = 'estante-image://saved/banner-1-1.jpg';
+    games = [{...celeste, bannerUrl, hasProviderBanner: true}];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    const images = within(screen.getByRole('dialog', {name: 'Detalles del juego'})).getByRole(
+      'region',
+      {name: 'Imágenes'},
+    );
+    expect(within(images).getByText('De RAWG')).toBeDefined();
+    expect(within(images).queryByRole('button', {name: 'Usar el de RAWG'})).toBeNull();
+
+    await userEvent.click(within(images).getByRole('button', {name: 'Cambiar banner'}));
+
+    expect(chooseGameImage).toHaveBeenCalledWith({gameId: celeste.id, kind: 'banner'});
+    expect(await screen.findByText('Se guardó el banner de Celeste.')).toBeDefined();
+  });
+
+  it('offers to use the provider banner again once the user chose one', async () => {
+    games = [
+      {
+        ...celeste,
+        bannerUrl: 'estante-image://saved/chosen-banner-1-1.png',
+        isBannerChosen: true,
+        hasProviderBanner: true,
+      },
+    ];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    const images = within(screen.getByRole('dialog', {name: 'Detalles del juego'})).getByRole(
+      'region',
+      {name: 'Imágenes'},
+    );
+    expect(within(images).getByText('Elegido por ti')).toBeDefined();
+
+    await userEvent.click(within(images).getByRole('button', {name: 'Usar el de RAWG'}));
+
+    expect(removeChosenGameImage).toHaveBeenCalledWith({gameId: celeste.id, kind: 'banner'});
+    expect(await screen.findByText('Se quitó el banner que elegiste para Celeste.')).toBeDefined();
   });
 
   it('offers a cover only on the Biblioteca cards that have none', async () => {
@@ -749,7 +796,7 @@ describe('Application', () => {
     expect(screen.queryByRole('button', {name: 'Añadir carátula a Hollow Knight'})).toBeNull();
     await userEvent.click(addCover);
 
-    expect(chooseGameCover).toHaveBeenCalledWith({gameId: celeste.id});
+    expect(chooseGameImage).toHaveBeenCalledWith({gameId: celeste.id, kind: 'cover'});
   });
 
   it('shows Jugando while the game runs and its time once it ends', async () => {
@@ -922,14 +969,15 @@ describe('Application', () => {
 
   it('shows the banner saved from RAWG on Inicio and behind Detalles', async () => {
     const bannerUrl = 'estante-image://saved/banner-9-1766318400000.jpg';
-    games = [{...hades, bannerUrl}];
+    games = [{...hades, bannerUrl, hasProviderBanner: true}];
     renderApplication();
 
     await screen.findByRole('heading', {level: 1, name: 'Hades'});
     expect(document.querySelectorAll(`img[src="${bannerUrl}"]`)).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', {name: 'Detalles'}));
-    await screen.findByRole('dialog');
-    expect(document.querySelectorAll(`img[src="${bannerUrl}"]`)).toHaveLength(2);
+    const details = await screen.findByRole('dialog');
+    expect(document.querySelectorAll(`img[src="${bannerUrl}"]`)).toHaveLength(3);
+    expect(within(details).getByText('De RAWG')).toBeDefined();
   });
 
   it('wears the colors of the banner of the game on Inicio and of the game open in Detalles', async () => {

@@ -56,6 +56,7 @@
   position: fixed;
   inset: 0 0 auto;
   z-index: -1;
+  overflow: hidden;
   height: 78%;
   pointer-events: none;
   mask-image: linear-gradient(to bottom, var(--md-sys-color-scrim) 45%, transparent);
@@ -86,6 +87,17 @@
   height: 100%;
   object-fit: cover;
   object-position: center 30%;
+}
+
+/* A cover is too narrow to fill the window sharply, so it only lends its colors and shapes. */
+.blurred-cover {
+  position: absolute;
+  inset: -80px;
+  width: calc(100% + 160px);
+  height: calc(100% + 160px);
+  object-fit: cover;
+  opacity: 0.6;
+  filter: blur(40px);
 }
 
 .kicker-row {

@@ -17,6 +17,8 @@ function game(
     addedAt: new Date(2026, 11, id),
     bannerUrl: null,
     coverUrl: null,
+    isBannerChosen: false,
+    hasProviderBanner: false,
     playtime: notPlayedYet,
     metadata:
       metadata === null

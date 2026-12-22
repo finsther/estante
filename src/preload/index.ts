@@ -29,8 +29,9 @@ const estanteApi: EstanteApi = {
   addGameExecutable: () => request(requestChannelNames.addGameExecutable),
   changeGameExecutable: gameRequest =>
     request(requestChannelNames.changeGameExecutable, gameRequest),
-  chooseGameCover: gameRequest => request(requestChannelNames.chooseGameCover, gameRequest),
-  removeGameCover: gameRequest => request(requestChannelNames.removeGameCover, gameRequest),
+  chooseGameImage: imageRequest => request(requestChannelNames.chooseGameImage, imageRequest),
+  removeChosenGameImage: imageRequest =>
+    request(requestChannelNames.removeChosenGameImage, imageRequest),
   showGameInFolder: gameRequest => request(requestChannelNames.showGameInFolder, gameRequest),
   removeGame: gameRequest => request(requestChannelNames.removeGame, gameRequest),
   restoreGame: gameRequest => request(requestChannelNames.restoreGame, gameRequest),

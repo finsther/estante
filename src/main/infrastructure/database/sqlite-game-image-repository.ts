@@ -1,5 +1,5 @@
 import {and, eq, isNotNull, isNull, ne, or} from 'drizzle-orm';
-import type {MetadataProviderId} from '../../../shared/model/game';
+import type {ChosenImageKind, MetadataProviderId} from '../../../shared/model/game';
 import type {
   BannerAwaitingDownload,
   GameImageRepository,
@@ -9,7 +9,12 @@ import type {EstanteDatabase} from './open-database';
 import {gameImages, games, providerData} from './schema';
 
 const BANNER = 'banner';
-const COVER = 'cover';
+
+// A chosen banner is kept apart from the provider's, so a new download never replaces it and removing it brings the provider's back.
+const storedKinds = {cover: 'cover', banner: 'chosenBanner'} as const satisfies Record<
+  ChosenImageKind,
+  string
+>;
 
 export class SqliteGameImageRepository implements GameImageRepository {
   constructor(private readonly database: EstanteDatabase) {}
@@ -51,26 +56,26 @@ export class SqliteGameImageRepository implements GameImageRepository {
       .run();
   }
 
-  findCoverFileName(gameId: number): string | undefined {
+  findChosenImageFileName(gameId: number, kind: ChosenImageKind): string | undefined {
     return this.database
       .select({fileName: gameImages.fileName})
       .from(gameImages)
-      .where(and(eq(gameImages.gameId, gameId), eq(gameImages.kind, COVER)))
+      .where(and(eq(gameImages.gameId, gameId), eq(gameImages.kind, storedKinds[kind])))
       .get()?.fileName;
   }
 
-  saveCover(gameId: number, cover: SavedImage): void {
+  saveChosenImage(gameId: number, kind: ChosenImageKind, image: SavedImage): void {
     this.database
       .insert(gameImages)
-      .values({gameId, kind: COVER, ...cover})
-      .onConflictDoUpdate({target: [gameImages.gameId, gameImages.kind], set: cover})
+      .values({gameId, kind: storedKinds[kind], ...image})
+      .onConflictDoUpdate({target: [gameImages.gameId, gameImages.kind], set: image})
       .run();
   }
 
-  removeCover(gameId: number): void {
+  removeChosenImage(gameId: number, kind: ChosenImageKind): void {
     this.database
       .delete(gameImages)
-      .where(and(eq(gameImages.gameId, gameId), eq(gameImages.kind, COVER)))
+      .where(and(eq(gameImages.gameId, gameId), eq(gameImages.kind, storedKinds[kind])))
       .run();
   }
 }
