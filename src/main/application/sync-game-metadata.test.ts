@@ -58,7 +58,12 @@ describe('syncGameMetadata', () => {
     await createSync()();
 
     expect(library.games.list()).toMatchObject([
-      {id: gameId, name: 'Hollow Knight', metadata: hollowKnight.metadata},
+      {
+        id: gameId,
+        name: 'Hollow Knight',
+        developers: hollowKnight.metadata.developers,
+        metadata: {provider: 'rawg', providerGameId: hollowKnight.providerGameId},
+      },
     ]);
     expect(library.metadata.findSourceUrl(gameId, 'rawg')).toBe(hollowKnight.sourceUrl);
     expect(library.libraryChanged).toHaveBeenCalledOnce();

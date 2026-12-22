@@ -1,0 +1,60 @@
+.field {
+  display: grid;
+  gap: var(--spacing-2);
+}
+
+.label {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-body-small);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  height: 32px;
+  padding: 0 var(--spacing-3);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: none;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-label-large);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--md-sys-motion-duration-short4),
+    border-radius var(--md-sys-motion-spring-fast-duration) var(--md-sys-motion-spring-fast);
+}
+
+.chip[data-hovered] {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 8%, transparent);
+}
+
+.chip[data-selected] {
+  padding-left: var(--spacing-2);
+  border-color: transparent;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.chip[data-focus-visible],
+.chip[data-pressed] {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.check {
+  display: none;
+  font-size: 18px;
+}
+
+.chip[data-selected] .check {
+  display: inline;
+}

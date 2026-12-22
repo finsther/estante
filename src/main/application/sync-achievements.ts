@@ -122,7 +122,11 @@ export function createSyncAchievements(
 async function syncAchievements(dependencies: SyncAchievementsDependencies): Promise<void> {
   const {achievements, games, events, clock} = dependencies;
   const awaitingGames: AwaitingGame[] = [];
-  for (const {id, name} of games.list()) {
+  // The user may call a game anything, so only its original name says which game it is.
+  for (const {
+    id,
+    originalInformation: {name},
+  } of games.list()) {
     const launchDetails = games.findLaunchDetails(id);
     const steamAppId = launchDetails?.store === 'steam' ? launchDetails.appId : undefined;
     const outcome =

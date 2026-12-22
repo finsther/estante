@@ -1,16 +1,14 @@
 import {describe, expect, it} from 'vitest';
-import type {GameMetadata, GameSummary} from '../../../shared/model/game';
+import type {GameSummary} from '../../../shared/model/game';
+import type {GameInformation} from '../../../shared/model/game-information';
 import {closestGameName, gameDetailTexts, searchGames} from './game-search';
+import {uneditedInformation} from '../../testing/unedited-information';
 import {notPlayedYet} from '../../testing/not-played-yet';
 
-function game(
-  id: number,
-  name: string,
-  metadata: Partial<GameMetadata> | null = null,
-): GameSummary {
+function game(id: number, name: string, information: Partial<GameInformation> = {}): GameSummary {
   return {
     id,
-    name,
+    ...uneditedInformation({name, ...information}),
     store: 'local',
     executablePath: `D:\\Juegos\\${name}\\game.exe`,
     gameFolderPath: `D:\\Juegos\\${name}`,
@@ -21,20 +19,7 @@ function game(
     hasProviderBanner: false,
     playtime: notPlayedYet,
     achievementProgress: null,
-    metadata:
-      metadata === null
-        ? null
-        : {
-            provider: 'rawg',
-            providerGameId: String(id),
-            name,
-            genres: [],
-            developers: [],
-            releaseYear: null,
-            description: null,
-            rating: null,
-            ...metadata,
-          },
+    metadata: null,
   };
 }
 

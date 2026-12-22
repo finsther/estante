@@ -9,6 +9,7 @@ import {
   TooltipTrigger,
 } from 'react-aria-components';
 import type {GameSummary} from '../../../shared/model/game';
+import {hasEdits} from '../../../shared/model/game-information';
 import {gamesQuery} from '../../api/library-queries';
 import {ActionMenu} from '../../components/action-menu';
 import {Button} from '../../components/button';
@@ -24,6 +25,7 @@ import {AchievementsSection} from './achievements-section';
 import {ExecutablePath} from './executable-path';
 import styles from './game-details-dialog.module.css';
 import {GameActivity, GameInformation} from './game-information';
+import {GameEditor} from './game-editor';
 import {GameImagesSection} from './game-images-section';
 import {useGameDetailsStore} from './game-details-store';
 import {useChangeGameExecutable} from './use-change-game-executable';
@@ -46,6 +48,7 @@ const moreActions = [
 
 function GameDetails({game}: {game: GameSummary}) {
   const closeGameDetails = useGameDetailsStore(state => state.closeGameDetails);
+  const {startEditing, hasStoppedEditing} = useGameDetailsStore();
   const launchGame = useLaunchGame();
   const isRunning = useIsGameRunning(game.id);
   const changeExecutable = useChangeGameExecutable();
@@ -53,16 +56,9 @@ function GameDetails({game}: {game: GameSummary}) {
   const chooseImage = useChooseGameImage();
   const [isSearchAgainOpen, setIsSearchAgainOpen] = useState(false);
   const storeName = messages.stores[game.store];
-  // Blurred this much, a cover makes as good a backdrop as a banner.
-  const backdropUrl = game.bannerUrl ?? game.coverUrl;
 
   return (
     <>
-      <div className={styles.backdrop} aria-hidden="true">
-        {backdropUrl !== null && (
-          <img className={styles.backdropBanner} src={backdropUrl} alt="" draggable={false} />
-        )}
-      </div>
       <header className={styles.topBar}>
         <TooltipTrigger delay={500}>
           <IconButton
@@ -76,6 +72,15 @@ function GameDetails({game}: {game: GameSummary}) {
         <Heading slot="title" level={2} className={styles.dialogTitle}>
           {messages.gameDetails.title}
         </Heading>
+        <Button
+          variant="text"
+          iconName="edit"
+          // Back from the editor, the focus returns to where it was opened.
+          autoFocus={hasStoppedEditing}
+          onPress={startEditing}
+        >
+          {messages.gameEditor.open}
+        </Button>
         <MenuTrigger>
           <TooltipTrigger delay={500}>
             <IconButton
@@ -136,6 +141,12 @@ function GameDetails({game}: {game: GameSummary}) {
               <p className={styles.subtitle}>
                 {storeName} · {messages.gameDetails.addedOn(game.addedAt)}
               </p>
+              {hasEdits(game.originalInformation, game) && (
+                <p className={styles.edited}>
+                  <Icon name="edit" className={styles.editedIcon} />
+                  {messages.gameEditor.editedByYou}
+                </p>
+              )}
             </div>
           </div>
           <GameInformation game={game} />
@@ -198,9 +209,22 @@ function GameDetails({game}: {game: GameSummary}) {
   );
 }
 
+function GameBackdrop({game}: {game: GameSummary}) {
+  // Blurred this much, a cover makes as good a backdrop as a banner.
+  const backdropUrl = game.bannerUrl ?? game.coverUrl;
+
+  return (
+    <div className={styles.backdrop} aria-hidden="true">
+      {backdropUrl !== null && (
+        <img className={styles.backdropBanner} src={backdropUrl} alt="" draggable={false} />
+      )}
+    </div>
+  );
+}
+
 export function GameDetailsDialog() {
   const openGameId = useGameDetailsStore(state => state.openGameId);
-  const closeGameDetails = useGameDetailsStore(state => state.closeGameDetails);
+  const {isEditing, stopEditing, closeGameDetails} = useGameDetailsStore();
   const games = useQuery(gamesQuery);
   const game = games.data?.find(candidate => candidate.id === openGameId);
 
@@ -209,14 +233,24 @@ export function GameDetailsDialog() {
       className={styles.overlay}
       isOpen={game !== undefined}
       onOpenChange={isOpen => {
-        if (!isOpen) {
+        if (isOpen) {
+          return;
+        }
+        if (isEditing) {
+          stopEditing();
+        } else {
           closeGameDetails();
         }
       }}
     >
       <Modal className={styles.modal}>
         <Dialog className={styles.dialog}>
-          {game !== undefined && <GameDetails game={game} />}
+          {game !== undefined && (
+            <>
+              <GameBackdrop game={game} />
+              {isEditing ? <GameEditor game={game} /> : <GameDetails game={game} />}
+            </>
+          )}
         </Dialog>
       </Modal>
     </ModalOverlay>

@@ -7,18 +7,19 @@ import {
   releaseYearsInLibrary,
   storesInLibrary,
 } from './library-games';
+import {uneditedInformation} from '../../testing/unedited-information';
 import {notPlayedYet} from '../../testing/not-played-yet';
 
 function game(
   id: number,
   name: string,
   addedOnDay: number,
-  genres?: string[],
+  genres: string[] = [],
   releaseYear: number | null = null,
 ): GameSummary {
   return {
     id,
-    name,
+    ...uneditedInformation({name, genres, releaseYear}),
     store: 'local',
     executablePath: `D:\\Juegos\\${name}\\game.exe`,
     gameFolderPath: `D:\\Juegos\\${name}`,
@@ -29,19 +30,7 @@ function game(
     hasProviderBanner: false,
     playtime: notPlayedYet,
     achievementProgress: null,
-    metadata:
-      genres === undefined
-        ? null
-        : {
-            provider: 'rawg',
-            providerGameId: String(id),
-            name,
-            genres,
-            developers: [],
-            releaseYear,
-            description: null,
-            rating: null,
-          },
+    metadata: null,
   };
 }
 

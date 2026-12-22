@@ -1,5 +1,10 @@
 import type {AchievementProgress} from '../../shared/model/achievement';
-import type {GameMetadata, GameStore, MetadataProviderId, Playtime} from '../../shared/model/game';
+import type {GameStore, MetadataProviderId, Playtime} from '../../shared/model/game';
+import {
+  GAME_NAME_MAXIMUM_LENGTH,
+  type GameInformation,
+  type KnownGenre,
+} from '../../shared/model/game-information';
 
 const locale = 'es-MX';
 const pluralRules = new Intl.PluralRules(locale);
@@ -121,8 +126,8 @@ const stores: Record<GameStore, string> = {local: 'Local', steam: 'Steam'};
 
 const metadataProviders: Record<MetadataProviderId, string> = {rawg: 'RAWG'};
 
-// RAWG names its genres in English and only has these; an unknown one is shown as it comes.
-const genreNames: Partial<Record<string, string>> = {
+// The provider names its genres in English; an unknown one is shown as it comes.
+const genreNames: Partial<Record<string, string>> & Record<KnownGenre, string> = {
   Action: 'Acción',
   Adventure: 'Aventura',
   Arcade: 'Arcade',
@@ -150,7 +155,10 @@ function genreName(genre: string): string {
 
 const KICKER_GENRE_COUNT = 2;
 
-function gameKicker({genres, releaseYear}: GameMetadata): string {
+function gameKicker({
+  genres,
+  releaseYear,
+}: Pick<GameInformation, 'genres' | 'releaseYear'>): string {
   const parts = genres.slice(0, KICKER_GENRE_COUNT).map(genreName);
   if (releaseYear !== null) {
     parts.push(String(releaseYear));
@@ -252,6 +260,26 @@ export const spanishMexicoMessages = {
     changeExecutable: 'Cambiar ejecutable',
     executableChanged: (gameName: string) => `Se cambió el ejecutable de ${gameName}.`,
     addedOn: (addedAt: Date) => `Añadido el ${dateFormat.format(addedAt)}`,
+  },
+  gameEditor: {
+    open: 'Editar',
+    title: 'Editar detalles',
+    cancel: 'Cancelar edición',
+    save: 'Guardar',
+    saved: 'Cambios guardados.',
+    editedByYou: 'Editado por ti',
+    name: 'Nombre',
+    nameLength: (length: number) =>
+      `${numberFormat.format(length)} de ${numberFormat.format(GAME_NAME_MAXIMUM_LENGTH)}`,
+    nameMissing: 'Escribe el nombre del juego.',
+    releaseYearInvalid: 'Escribe un año de 4 cifras.',
+    developersHelp: 'Si son varios, sepáralos con comas.',
+    description: 'Descripción',
+    restore: (provider: MetadataProviderId | undefined) =>
+      provider === undefined
+        ? 'Restaurar datos originales'
+        : `Restaurar datos de ${metadataProviders[provider]}`,
+    errors: {unknownGame: 'Ese juego ya no está en tu biblioteca.'},
   },
   searchAgain: {
     title: (provider: MetadataProviderId) => `Buscar de nuevo en ${metadataProviders[provider]}`,

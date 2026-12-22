@@ -7,6 +7,7 @@ import {
   providerGameCandidateSchema,
   runningGameIdsSchema,
 } from '../model/game';
+import {writtenGameInformationSchema} from '../model/game-information';
 import {libraryFolderSchema} from '../model/library-folder';
 import {apiKeySourceSchema} from '../model/metadata-provider-settings';
 import {systemSettingsChangeSchema, systemSettingsSchema} from '../model/system-settings';
@@ -86,6 +87,11 @@ export const requestChannels = {
     name: requestChannelNames.changeGameExecutable,
     request: gameRequestSchema,
     response: resultSchema(z.undefined(), ['selectionCancelled', 'unknownGame']),
+  },
+  editGameInformation: {
+    name: requestChannelNames.editGameInformation,
+    request: gameRequestSchema.extend({information: writtenGameInformationSchema}),
+    response: resultSchema(z.undefined(), ['unknownGame']),
   },
   chooseGameImage: {
     name: requestChannelNames.chooseGameImage,

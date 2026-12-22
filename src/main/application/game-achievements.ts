@@ -32,7 +32,7 @@ export async function listGameAchievements(
   if (launchDetails?.store === 'steam' && game !== undefined) {
     const outcome = await saveSteamAchievements(dependencies, {
       id: gameId,
-      name: game.name,
+      name: game.originalInformation.name,
       steamAppId: launchDetails.appId,
     });
     if (outcome === 'changed') {

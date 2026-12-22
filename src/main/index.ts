@@ -11,6 +11,7 @@ import {keepsRunningInTray} from './application/system-settings';
 import {configureLogging} from './infrastructure/configure-logging';
 import {openDatabase, type EstanteDatabase} from './infrastructure/database/open-database';
 import {SqliteAchievementRepository} from './infrastructure/database/sqlite-achievement-repository';
+import {SqliteGameEditRepository} from './infrastructure/database/sqlite-game-edit-repository';
 import {SqliteGameImageRepository} from './infrastructure/database/sqlite-game-image-repository';
 import {SqliteGameMetadataRepository} from './infrastructure/database/sqlite-game-metadata-repository';
 import {SqliteGameRepository} from './infrastructure/database/sqlite-game-repository';
@@ -192,6 +193,7 @@ async function start(): Promise<void> {
     achievements,
     steamAchievementFiles,
     fileExplorer: new ShellFileExplorer(),
+    edits: new SqliteGameEditRepository(database),
     images,
     imageFiles,
     chosenImages: new NativeImageChosenImageReader(),

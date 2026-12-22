@@ -43,7 +43,7 @@ export function storesInLibrary(games: readonly GameSummary[]): GameStore[] {
 
 // Sorted by the name shown, which is the Spanish one, not RAWG's English one.
 export function genresInLibrary(games: readonly GameSummary[]): string[] {
-  const genres = new Set(games.flatMap(game => game.metadata?.genres ?? []));
+  const genres = new Set(games.flatMap(game => game.genres));
   return [...genres].toSorted((first, second) =>
     nameOrder.compare(
       messages.gameMetadata.genreName(first),
@@ -54,11 +54,7 @@ export function genresInLibrary(games: readonly GameSummary[]): string[] {
 
 export function releaseYearsInLibrary(games: readonly GameSummary[]): number[] {
   const releaseYears = new Set(
-    games.flatMap(game =>
-      game.metadata?.releaseYear === undefined || game.metadata.releaseYear === null
-        ? []
-        : [game.metadata.releaseYear],
-    ),
+    games.flatMap(game => (game.releaseYear === null ? [] : [game.releaseYear])),
   );
   return [...releaseYears].toSorted((first, second) => second - first);
 }
@@ -73,8 +69,8 @@ export function filterAndSortGames(
     .filter(
       game =>
         (filters.store === undefined || game.store === filters.store) &&
-        (filters.genre === undefined || game.metadata?.genres.includes(filters.genre) === true) &&
-        (filters.releaseYear === undefined || game.metadata?.releaseYear === filters.releaseYear) &&
+        (filters.genre === undefined || game.genres.includes(filters.genre)) &&
+        (filters.releaseYear === undefined || game.releaseYear === filters.releaseYear) &&
         searchableText(game.name).includes(searchText),
     )
     .toSorted(gameOrders[sortOrder]);

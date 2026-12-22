@@ -1,4 +1,5 @@
 import {index, integer, primaryKey, sqliteTable, text, uniqueIndex} from 'drizzle-orm/sqlite-core';
+import type {GameInformationEdits} from '../../../shared/model/game-information';
 import {gameStores, metadataProviders, type GameMetadata} from '../../../shared/model/game';
 
 export const libraryFolders = sqliteTable('library_folders', {
@@ -56,6 +57,14 @@ export const providerData = sqliteTable(
   },
   table => [primaryKey({columns: [table.gameId, table.provider]})],
 );
+
+// Kept apart from the provider's data, so a new download never replaces what the user wrote.
+export const gameEdits = sqliteTable('game_edits', {
+  gameId: integer('game_id')
+    .primaryKey()
+    .references(() => games.id, {onDelete: 'cascade'}),
+  edits: text('edits', {mode: 'json'}).$type<GameInformationEdits>().notNull(),
+});
 
 // Images are kept on disk so the library shows them offline; the source address tells when a newer one is due.
 export const gameImages = sqliteTable(

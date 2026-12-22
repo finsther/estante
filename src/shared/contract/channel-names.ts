@@ -9,6 +9,7 @@ export const requestChannelNames = {
   launchGame: 'games.launch',
   addGameExecutable: 'games.addExecutable',
   changeGameExecutable: 'games.changeExecutable',
+  editGameInformation: 'games.editInformation',
   chooseGameImage: 'games.chooseImage',
   removeChosenGameImage: 'games.removeChosenImage',
   showGameInFolder: 'games.showInFolder',

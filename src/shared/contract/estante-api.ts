@@ -25,6 +25,9 @@ export interface EstanteApi {
   changeGameExecutable(
     request: RequestOf<RequestChannels['changeGameExecutable']>,
   ): Promise<ResponseOf<RequestChannels['changeGameExecutable']>>;
+  editGameInformation(
+    request: RequestOf<RequestChannels['editGameInformation']>,
+  ): Promise<ResponseOf<RequestChannels['editGameInformation']>>;
   chooseGameImage(
     request: RequestOf<RequestChannels['chooseGameImage']>,
   ): Promise<ResponseOf<RequestChannels['chooseGameImage']>>;

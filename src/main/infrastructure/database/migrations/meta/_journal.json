@@ -71,6 +71,13 @@
       "when": 1797958832696,
       "tag": "0009_add_achievements",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797966541270,
+      "tag": "0010_add_game_edits",
+      "breakpoints": true
     }
   ]
 }

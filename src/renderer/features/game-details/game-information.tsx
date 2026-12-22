@@ -1,6 +1,6 @@
-import {useState} from 'react';
+import {useLayoutEffect, useRef, useState} from 'react';
 import {Button} from 'react-aria-components';
-import type {GameMetadata, GameSummary, Playtime} from '../../../shared/model/game';
+import type {GameSummary, Playtime} from '../../../shared/model/game';
 import {useCurrentTime} from '../../components/use-current-time';
 import {messages} from '../../messages';
 import {MetadataSourceLink} from '../games/metadata-source-link';
@@ -24,27 +24,27 @@ function FactList({facts}: {facts: readonly Fact[]}) {
   );
 }
 
-function informationRows(metadata: GameMetadata): Fact[] {
+function informationRows(game: GameSummary): Fact[] {
   const rows = [];
-  if (metadata.genres.length > 0) {
+  if (game.genres.length > 0) {
     rows.push({
       label: messages.gameMetadata.genres,
-      value: messages.gameMetadata.genreList(metadata.genres),
+      value: messages.gameMetadata.genreList(game.genres),
     });
   }
-  if (metadata.developers.length > 0) {
+  if (game.developers.length > 0) {
     rows.push({
       label: messages.gameMetadata.developers,
-      value: messages.gameMetadata.developerList(metadata.developers),
+      value: messages.gameMetadata.developerList(game.developers),
     });
   }
-  if (metadata.releaseYear !== null) {
-    rows.push({label: messages.gameMetadata.releaseYear, value: String(metadata.releaseYear)});
+  if (game.releaseYear !== null) {
+    rows.push({label: messages.gameMetadata.releaseYear, value: String(game.releaseYear)});
   }
-  if (metadata.rating !== null) {
+  if (game.metadata !== null && game.metadata.rating !== null) {
     rows.push({
       label: messages.gameMetadata.rating,
-      value: messages.gameMetadata.ratingValue(metadata.rating),
+      value: messages.gameMetadata.ratingValue(game.metadata.rating),
     });
   }
   return rows;
@@ -52,26 +52,50 @@ function informationRows(metadata: GameMetadata): Fact[] {
 
 function GameDescription({description}: {description: string}) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isCut, setIsCut] = useState(false);
+  const textReference = useRef<HTMLParagraphElement>(null);
+
+  useLayoutEffect(() => {
+    const text = textReference.current;
+    if (text === null || isExpanded) {
+      return;
+    }
+    const measure = () => {
+      setIsCut(text.scrollHeight > text.clientHeight);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => {
+      window.removeEventListener('resize', measure);
+    };
+  }, [description, isExpanded]);
 
   return (
     <>
-      <p className={isExpanded ? styles.description : styles.clampedDescription}>{description}</p>
-      <Button
-        className={styles.toggle}
-        aria-expanded={isExpanded}
-        onPress={() => {
-          setIsExpanded(!isExpanded);
-        }}
+      <p
+        ref={textReference}
+        className={isExpanded ? styles.description : styles.clampedDescription}
       >
-        {isExpanded ? messages.gameMetadata.showLess : messages.gameMetadata.showMore}
-      </Button>
+        {description}
+      </p>
+      {isCut && (
+        <Button
+          className={styles.toggle}
+          aria-expanded={isExpanded}
+          onPress={() => {
+            setIsExpanded(!isExpanded);
+          }}
+        >
+          {isExpanded ? messages.gameMetadata.showLess : messages.gameMetadata.showMore}
+        </Button>
+      )}
     </>
   );
 }
 
 export function GameInformation({game}: {game: GameSummary}) {
-  const {metadata} = game;
-  if (metadata === null) {
+  const facts = informationRows(game);
+  if (facts.length === 0 && game.description === null && game.metadata === null) {
     return null;
   }
 
@@ -80,8 +104,8 @@ export function GameInformation({game}: {game: GameSummary}) {
       <h4 id="game-information-heading" className={styles.heading}>
         {messages.gameMetadata.informationHeading}
       </h4>
-      {metadata.description !== null && <GameDescription description={metadata.description} />}
-      <FactList facts={informationRows(metadata)} />
+      {game.description !== null && <GameDescription description={game.description} />}
+      {facts.length > 0 && <FactList facts={facts} />}
       <MetadataSourceLink game={game} />
     </section>
   );

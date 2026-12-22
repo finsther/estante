@@ -2,7 +2,7 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {createMemoryHistory} from '@tanstack/react-router';
 import {act, render, screen, waitFor, within} from '@testing-library/react';
 import {userEvent} from '@testing-library/user-event';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 import type {EstanteApi} from '../shared/contract/estante-api';
 import type {Achievement, AchievementList} from '../shared/model/achievement';
 import type {ApiKeySource} from '../shared/model/metadata-provider-settings';
@@ -16,6 +16,7 @@ import {useFeaturedGameStore} from './features/games/featured-game-store';
 import {useLibraryViewStore} from './features/library/library-view-store';
 import {createApplicationRouter} from './routing/router';
 import {createColorScheme, defaultColorSource} from './theme/color-scheme';
+import {uneditedInformation} from './testing/unedited-information';
 import {notPlayedYet} from './testing/not-played-yet';
 
 // jsdom cannot decode images, so the color read from a banner is given here.
@@ -28,7 +29,7 @@ const addedAt = new Date('2026-12-15T10:00:00Z');
 
 const celeste: GameSummary = {
   id: 7,
-  name: 'Celeste',
+  ...uneditedInformation({name: 'Celeste'}),
   store: 'local',
   executablePath: 'D:\\Juegos\\Celeste\\Celeste.exe',
   gameFolderPath: 'D:\\Juegos\\Celeste',
@@ -44,7 +45,7 @@ const celeste: GameSummary = {
 
 const hollowKnight: GameSummary = {
   id: 8,
-  name: 'Hollow Knight',
+  ...uneditedInformation({name: 'Hollow Knight'}),
   store: 'local',
   executablePath: 'D:\\Juegos\\Hollow Knight\\hollow_knight.exe',
   gameFolderPath: 'D:\\Juegos\\Hollow Knight',
@@ -60,7 +61,13 @@ const hollowKnight: GameSummary = {
 
 const hades: GameSummary = {
   id: 9,
-  name: 'Hades',
+  ...uneditedInformation({
+    name: 'Hades',
+    genres: ['Action', 'RPG', 'Indie'],
+    developers: ['Supergiant Games'],
+    releaseYear: 2020,
+    description: 'Defy the god of the dead as you hack and slash out of the Underworld.',
+  }),
   store: 'local',
   executablePath: 'D:\\Juegos\\Hades\\Hades.exe',
   gameFolderPath: 'D:\\Juegos\\Hades',
@@ -74,11 +81,6 @@ const hades: GameSummary = {
   metadata: {
     provider: 'rawg',
     providerGameId: '274755',
-    name: 'Hades',
-    genres: ['Action', 'RPG', 'Indie'],
-    developers: ['Supergiant Games'],
-    releaseYear: 2020,
-    description: 'Defy the god of the dead as you hack and slash out of the Underworld.',
     rating: 4.42,
   },
 };
@@ -128,6 +130,9 @@ const changeGameExecutable = vi.fn<EstanteApi['changeGameExecutable']>(() =>
   Promise.resolve({ok: true, value: undefined}),
 );
 let chooseGameImageResult: Awaited<ReturnType<EstanteApi['chooseGameImage']>>;
+const editGameInformation = vi.fn<EstanteApi['editGameInformation']>(() =>
+  Promise.resolve({ok: true, value: undefined}),
+);
 const chooseGameImage = vi.fn<EstanteApi['chooseGameImage']>(() =>
   Promise.resolve(chooseGameImageResult),
 );
@@ -183,6 +188,7 @@ const estanteApi: EstanteApi = {
   launchGame,
   addGameExecutable,
   changeGameExecutable,
+  editGameInformation,
   chooseGameImage,
   removeChosenGameImage,
   showGameInFolder,
@@ -268,6 +274,7 @@ describe('Application', () => {
     for (const gameAction of [
       addGameExecutable,
       changeGameExecutable,
+      editGameInformation,
       chooseGameImage,
       removeChosenGameImage,
       showGameInFolder,
@@ -283,7 +290,7 @@ describe('Application', () => {
     }
     useSnackbarStore.setState({message: undefined});
     useFeaturedGameStore.setState({featuredGameId: undefined});
-    useGameDetailsStore.setState({openGameId: undefined});
+    useGameDetailsStore.getState().closeGameDetails();
     useLibraryViewStore.setState({
       viewMode: 'largeGrid',
       sortOrder: 'name',
@@ -867,6 +874,88 @@ describe('Application', () => {
     });
   });
 
+  it('edits the information of a game and saves only on Guardar', async () => {
+    games = [hades];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    await userEvent.click(screen.getByRole('button', {name: 'Editar'}));
+    const editor = within(screen.getByRole('dialog', {name: 'Editar detalles'}));
+    const name = editor.getByRole('textbox', {name: 'Nombre'});
+    expect(document.activeElement).toBe(name);
+
+    await userEvent.type(name, ' (GOG)');
+    await userEvent.click(editor.getByRole('button', {name: 'Indie'}));
+    await userEvent.click(editor.getByRole('button', {name: 'Aventura'}));
+    await userEvent.type(editor.getByRole('textbox', {name: 'Desarrollo'}), ', Otro Estudio');
+    await userEvent.clear(editor.getByRole('textbox', {name: 'Descripción'}));
+    expect(editGameInformation).not.toHaveBeenCalled();
+    await userEvent.click(editor.getByRole('button', {name: 'Guardar'}));
+
+    expect(editGameInformation).toHaveBeenCalledWith({
+      gameId: hades.id,
+      information: {
+        name: 'Hades (GOG)',
+        genres: ['Action', 'RPG', 'Adventure'],
+        developers: ['Supergiant Games', 'Otro Estudio'],
+        releaseYear: 2020,
+        description: null,
+      },
+    });
+    expect(await screen.findByText('Cambios guardados.')).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByRole('button', {name: 'Editar'}));
+  });
+
+  it('does not save a game without a name or with an incomplete year', async () => {
+    games = [hades];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    await userEvent.click(screen.getByRole('button', {name: 'Editar'}));
+    const save = screen.getByRole('button', {name: 'Guardar'});
+    const name = screen.getByRole('textbox', {name: 'Nombre'});
+    const releaseYear = screen.getByRole('textbox', {name: 'Lanzamiento'});
+
+    await userEvent.clear(name);
+    expect(screen.getByText('Escribe el nombre del juego.')).toBeDefined();
+    expect(save).toHaveProperty('disabled', true);
+    await userEvent.type(name, 'Hades');
+    await userEvent.type(releaseYear, '{Backspace}');
+    expect(screen.getByText('Escribe un año de 4 cifras.')).toBeDefined();
+    expect(save).toHaveProperty('disabled', true);
+    await userEvent.clear(releaseYear);
+    expect(save).toHaveProperty('disabled', false);
+  });
+
+  it('marks an edited game and can restore what RAWG says', async () => {
+    games = [{...hades, name: 'Mi Hades', releaseYear: 2018}];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    expect(screen.getByText('Editado por ti')).toBeDefined();
+    await userEvent.click(screen.getByRole('button', {name: 'Editar'}));
+    const restore = screen.getByRole('button', {name: 'Restaurar datos de RAWG'});
+
+    await userEvent.click(restore);
+    expect(restore).toHaveProperty('disabled', true);
+    await userEvent.click(screen.getByRole('button', {name: 'Guardar'}));
+
+    expect(editGameInformation).toHaveBeenCalledWith({
+      gameId: hades.id,
+      information: hades.originalInformation,
+    });
+  });
+
+  it('leaves the editor with Escape without closing Detalles or saving', async () => {
+    games = [celeste];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    expect(screen.queryByText('Editado por ti')).toBeNull();
+    await userEvent.click(screen.getByRole('button', {name: 'Editar'}));
+    await userEvent.type(screen.getByRole('textbox', {name: 'Nombre'}), ' 2{Escape}');
+
+    const details = await screen.findByRole('dialog', {name: 'Detalles del juego'});
+    expect(within(details).getByRole('heading', {level: 3, name: 'Celeste'})).toBeDefined();
+    expect(editGameInformation).not.toHaveBeenCalled();
+  });
+
   it('leaves the executable of a Steam game to Steam', async () => {
     games = [deadCells];
     renderApplication();
@@ -1126,12 +1215,19 @@ describe('Application', () => {
 
     await screen.findByRole('heading', {level: 1, name: 'Hades'});
     expect(screen.getByText('Acción · Rol · 2020')).toBeDefined();
-    expect(screen.getByText(hades.metadata?.description ?? '')).toBeDefined();
+    expect(screen.getByText(hades.description ?? '')).toBeDefined();
     await userEvent.click(screen.getByRole('link', {name: 'Ver Hades en RAWG'}));
     expect(openGameSourcePage).toHaveBeenCalledWith({gameId: hades.id, provider: 'rawg'});
   });
 
   it('shows what RAWG knows about a game in Detalles', async () => {
+    // jsdom lays nothing out, so the description is told to be longer than its place.
+    const scrollHeight = vi
+      .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+      .mockReturnValue(200);
+    onTestFinished(() => {
+      scrollHeight.mockRestore();
+    });
     games = [hades];
     renderApplication();
     await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));

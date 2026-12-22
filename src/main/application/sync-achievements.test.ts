@@ -178,6 +178,19 @@ describe('syncAchievements', () => {
     expect(progressOf(gameId)).toEqual({achievedCount: 1, totalCount: 2});
   });
 
+  it('keeps the list and the marks when the user renames the game', async () => {
+    const gameId = addLocalGame('Celeste');
+    await syncAchievements();
+    markAchievement(dependencies(), gameId, firstSteps.id, true);
+
+    library.edits.save(gameId, {name: 'Mi montaña'});
+    findAppId.mockResolvedValue(undefined);
+    await syncAchievements();
+
+    expect(findAppId).toHaveBeenCalledOnce();
+    expect(progressOf(gameId)).toEqual({achievedCount: 1, totalCount: 2});
+  });
+
   it('starts over when the user says it is another game', async () => {
     const gameId = addLocalGame('Prey');
     await syncAchievements();

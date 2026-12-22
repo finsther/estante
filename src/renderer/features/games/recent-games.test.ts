@@ -1,12 +1,13 @@
 import {describe, expect, it} from 'vitest';
 import type {GameSummary} from '../../../shared/model/game';
 import {featuredGame, recentGames} from './recent-games';
+import {uneditedInformation} from '../../testing/unedited-information';
 import {notPlayedYet} from '../../testing/not-played-yet';
 
 function gameAddedOnDay(day: number): GameSummary {
   return {
     id: day,
-    name: `Game ${String(day)}`,
+    ...uneditedInformation({name: `Game ${String(day)}`}),
     store: 'local',
     executablePath: `D:\\Games\\${String(day)}\\game.exe`,
     gameFolderPath: `D:\\Games\\${String(day)}`,

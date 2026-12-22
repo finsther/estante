@@ -95,12 +95,11 @@ function lastPlayedText(game: GameSummary, isRunning: boolean, now: Date): strin
 function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGameHeroProperties) {
   const openGameDetails = useGameDetailsStore(state => state.openGameDetails);
   const isRunning = useIsGameRunning(game.id);
-  const {metadata} = game;
-  const kicker = metadata === null ? '' : messages.gameMetadata.kicker(metadata);
+  const kicker = messages.gameMetadata.kicker(game);
 
   return (
     <section key={game.id} className={styles.hero} aria-labelledby="featured-game-title">
-      {metadata !== null && (
+      {(kicker !== '' || game.metadata !== null) && (
         <div className={styles.kickerRow}>
           {kicker !== '' && <p className={styles.kicker}>{kicker}</p>}
           <MetadataSourceLink game={game} />
@@ -113,9 +112,7 @@ function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGame
         <Icon name={isRunning ? 'sports_esports' : 'history'} className={styles.lastPlayedIcon} />
         {lastPlayedText(game, isRunning, now)}
       </p>
-      {metadata !== null && metadata.description !== null && (
-        <p className={styles.gameDescription}>{metadata.description}</p>
-      )}
+      {game.description !== null && <p className={styles.gameDescription}>{game.description}</p>}
       <div className={styles.actions}>
         <HeroActionButton
           ref={playButtonReference}

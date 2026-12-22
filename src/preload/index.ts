@@ -30,6 +30,7 @@ const estanteApi: EstanteApi = {
   addGameExecutable: () => request(requestChannelNames.addGameExecutable),
   changeGameExecutable: gameRequest =>
     request(requestChannelNames.changeGameExecutable, gameRequest),
+  editGameInformation: editRequest => request(requestChannelNames.editGameInformation, editRequest),
   chooseGameImage: imageRequest => request(requestChannelNames.chooseGameImage, imageRequest),
   removeChosenGameImage: imageRequest =>
     request(requestChannelNames.removeChosenGameImage, imageRequest),
