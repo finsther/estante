@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {gameInformationSchema} from './game-information';
 
 export const gameStores = ['local'] as const;
 
@@ -12,13 +13,8 @@ export const metadataProviderIdSchema = z.enum(metadataProviders);
 
 export type MetadataProviderId = z.infer<typeof metadataProviderIdSchema>;
 
-export const gameMetadataSchema = z.object({
+export const gameMetadataSchema = gameInformationSchema.extend({
   provider: metadataProviderIdSchema,
-  name: z.string(),
-  genres: z.array(z.string()),
-  developers: z.array(z.string()),
-  releaseYear: z.number().int().nullable(),
-  description: z.string().nullable(),
   rating: z.number().nonnegative().nullable(),
 });
 
@@ -42,14 +38,18 @@ export const playtimeSchema = z.object({
 
 export type Playtime = z.infer<typeof playtimeSchema>;
 
-export const gameSummarySchema = z.object({
+// Its information is the one to show: what the user wrote, then the provider's, then the folder name.
+export const gameSummarySchema = gameInformationSchema.extend({
   id: z.number().int().positive(),
-  name: z.string(),
+  originalInformation: gameInformationSchema,
   store: gameStoreSchema,
   executablePath: z.string(),
   gameFolderPath: z.string(),
   addedAt: z.date(),
-  metadata: gameMetadataSchema.extend({providerGameId: z.string()}).nullable(),
+  metadata: gameMetadataSchema
+    .pick({provider: true, rating: true})
+    .extend({providerGameId: z.string()})
+    .nullable(),
   bannerUrl: z.string().nullable(),
   coverUrl: z.string().nullable(),
   isBannerChosen: z.boolean(),

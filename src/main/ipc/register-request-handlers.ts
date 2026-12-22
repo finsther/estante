@@ -12,6 +12,7 @@ import {addGameExecutable} from '../application/add-game-executable';
 import {changeGameExecutable} from '../application/change-game-executable';
 import {chooseProviderGame} from '../application/choose-provider-game';
 import {chooseGameImage, removeChosenGameImage} from '../application/chosen-game-image';
+import {editGameInformation} from '../application/edit-game-information';
 import {launchGame} from '../application/launch-game';
 import type {PlaytimeTracker} from '../application/playtime-tracker';
 import {openGameSourcePage} from '../application/open-game-source-page';
@@ -29,6 +30,7 @@ import {mainProcessMessages} from '../messages/es-MX';
 import type {ApiKeyStore} from '../ports/api-key-store';
 import type {ChosenImageReader} from '../ports/chosen-image-reader';
 import type {FileExplorer} from '../ports/file-explorer';
+import type {GameEditRepository} from '../ports/game-edit-repository';
 import type {GameImageRepository} from '../ports/game-image-repository';
 import type {GameMetadataRepository} from '../ports/game-metadata-repository';
 import type {GameLauncher} from '../ports/game-launcher';
@@ -47,6 +49,7 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly launcher: GameLauncher;
   readonly playtime: PlaytimeTracker | undefined;
   readonly fileExplorer: FileExplorer;
+  readonly edits: GameEditRepository;
   readonly images: GameImageRepository;
   readonly imageFiles: ImageFileStore;
   readonly chosenImages: ChosenImageReader;
@@ -131,6 +134,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     launcher,
     playtime,
     fileExplorer,
+    edits,
     images,
     imageFiles,
     chosenImages,
@@ -227,6 +231,10 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     }
     return changeGameExecutable({games, events}, gameId, executablePath);
   });
+
+  handle(requestChannels.editGameInformation, ({gameId, information}) =>
+    editGameInformation({games, edits, events}, gameId, information),
+  );
 
   handle(requestChannels.chooseGameImage, async ({gameId, kind}, event) => {
     const imagePath = await chooseImageFile(event, kind);

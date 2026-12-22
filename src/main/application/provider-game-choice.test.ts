@@ -84,7 +84,8 @@ describe('choosing the provider game', () => {
     expect(library.games.list()).toMatchObject([
       {
         name: 'Neverness to Everness',
-        metadata: {providerGameId: '993251', developers: ['Hotta Studio']},
+        developers: ['Hotta Studio'],
+        metadata: {providerGameId: '993251'},
       },
     ]);
     expect(library.metadata.findSourceUrl(gameId, 'rawg')).toBe(neverness.sourceUrl);

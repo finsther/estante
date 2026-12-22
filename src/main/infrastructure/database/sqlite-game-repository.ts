@@ -7,11 +7,16 @@ import {
   type MetadataProviderId,
   type Playtime,
 } from '../../../shared/model/game';
+import {
+  gameInformationEditsSchema,
+  withEdits,
+  type GameInformation,
+} from '../../../shared/model/game-information';
 import {savedImageUrl} from '../../../shared/contract/saved-image-url';
 import type {GameLaunchDetails} from '../../ports/game-launcher';
 import type {GameRepository, LocalGameEntry, NewLocalGame} from '../../ports/game-repository';
 import type {EstanteDatabase, EstanteTransaction} from './open-database';
-import {gameImages, gameLaunch, games, playSessions, providerData} from './schema';
+import {gameEdits, gameImages, gameLaunch, games, playSessions, providerData} from './schema';
 
 // The provider's banner, the chosen banner and the cover come from the same table, joined once for each.
 const chosenBannerImages = alias(gameImages, 'chosen_banner_images');
@@ -50,6 +55,7 @@ export class SqliteGameRepository implements GameRepository {
           bannerFileName: gameImages.fileName,
           chosenBannerFileName: chosenBannerImages.fileName,
           coverFileName: coverImages.fileName,
+          storedEdits: gameEdits.edits,
         })
         .from(games)
         .innerJoin(gameLaunch, eq(gameLaunch.gameId, games.id))
@@ -74,6 +80,7 @@ export class SqliteGameRepository implements GameRepository {
           and(eq(chosenBannerImages.gameId, games.id), eq(chosenBannerImages.kind, 'chosenBanner')),
         )
         .leftJoin(coverImages, and(eq(coverImages.gameId, games.id), eq(coverImages.kind, 'cover')))
+        .leftJoin(gameEdits, eq(gameEdits.gameId, games.id))
         .where(eq(games.isHidden, false))
         .all()
         .map(
@@ -83,6 +90,7 @@ export class SqliteGameRepository implements GameRepository {
             bannerFileName,
             chosenBannerFileName,
             coverFileName,
+            storedEdits,
             ...game
           }) => {
             // Metadata saved by an older version may not fit today's shape; the game still shows by its folder name.
@@ -90,14 +98,29 @@ export class SqliteGameRepository implements GameRepository {
               .nullable()
               .catch(null)
               .parse(storedMetadata);
-            const metadata =
+            const providerGame =
               storedGameMetadata === null || providerGameId === null
                 ? null
                 : {...storedGameMetadata, providerGameId};
+            const originalInformation: GameInformation = {
+              name: providerGame?.name ?? basename(game.gameFolderPath),
+              genres: providerGame?.genres ?? [],
+              developers: providerGame?.developers ?? [],
+              releaseYear: providerGame?.releaseYear ?? null,
+              description: providerGame?.description ?? null,
+            };
             return {
               ...game,
-              metadata,
-              name: metadata?.name ?? basename(game.gameFolderPath),
+              ...withEdits(
+                originalInformation,
+                gameInformationEditsSchema.catch({}).parse(storedEdits ?? {}),
+              ),
+              originalInformation,
+              metadata: providerGame && {
+                provider: providerGame.provider,
+                rating: providerGame.rating,
+                providerGameId: providerGame.providerGameId,
+              },
               // The banner the user chose wins over the provider's.
               bannerUrl: savedImageUrlOf(chosenBannerFileName ?? bannerFileName),
               isBannerChosen: chosenBannerFileName !== null,

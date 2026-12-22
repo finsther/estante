@@ -1,11 +1,12 @@
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {useState} from 'react';
-import {FieldError, Form, Input, Label, Text, TextField} from 'react-aria-components';
+import {Form} from 'react-aria-components';
 import type {MetadataProviderId} from '../../../shared/model/game';
 import {queryKeys} from '../../api/query-keys';
 import {Button} from '../../components/button';
 import {Icon} from '../../components/icon';
 import {useSnackbarStore} from '../../components/snackbar-store';
+import {TextField} from '../../components/text-field';
 import {messages} from '../../messages';
 import styles from './settings-screen.module.css';
 
@@ -80,7 +81,12 @@ export function MetadataProviderCard() {
         }}
       >
         <TextField
-          className={styles.textField}
+          className={styles.apiKeyField}
+          isMonospaced
+          label={providerMessages.apiKeyLabel}
+          description={providerMessages.apiKeyDescription}
+          errorMessage={errorMessage}
+          spellCheck="false"
           type="password"
           autoComplete="off"
           value={apiKey}
@@ -88,15 +94,7 @@ export function MetadataProviderCard() {
             setApiKey(newApiKey);
             setErrorMessage(undefined);
           }}
-          isInvalid={errorMessage !== undefined}
-        >
-          <Label className={styles.textFieldLabel}>{providerMessages.apiKeyLabel}</Label>
-          <Input className={styles.textFieldInput} spellCheck={false} />
-          <Text slot="description" className={styles.textFieldSupportingText}>
-            {providerMessages.apiKeyDescription}
-          </Text>
-          <FieldError className={styles.textFieldError}>{errorMessage}</FieldError>
-        </TextField>
+        />
         <div className={styles.cardFooter}>
           <Button
             variant="filled"

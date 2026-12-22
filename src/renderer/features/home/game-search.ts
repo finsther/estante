@@ -16,14 +16,10 @@ enum Relevance {
 
 // The details are searched as they are shown, so "acción" finds a game RAWG files under "Action".
 export function gameDetailTexts(game: GameSummary): string[] {
-  const {metadata} = game;
-  if (metadata === null) {
-    return [];
-  }
   return [
-    messages.gameMetadata.genreList(metadata.genres),
-    messages.gameMetadata.developerList(metadata.developers),
-    metadata.releaseYear === null ? '' : String(metadata.releaseYear),
+    messages.gameMetadata.genreList(game.genres),
+    messages.gameMetadata.developerList(game.developers),
+    game.releaseYear === null ? '' : String(game.releaseYear),
   ].filter(text => text !== '');
 }
 

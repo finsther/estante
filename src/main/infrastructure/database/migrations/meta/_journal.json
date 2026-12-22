@@ -57,6 +57,13 @@
       "when": 1797895840584,
       "tag": "0007_add_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797960209731,
+      "tag": "0008_add_game_edits",
+      "breakpoints": true
     }
   ]
 }
