@@ -43,3 +43,15 @@ export function GameThumbnail({coverUrl, className}: GameThumbnailProperties) {
     </span>
   );
 }
+
+export function BannerThumbnail({bannerUrl}: {bannerUrl: string | null}) {
+  return (
+    <span className={classNames(styles.thumbnail, styles.bannerThumbnail)}>
+      {bannerUrl === null ? (
+        <Icon name="panorama" className={styles.thumbnailIcon} />
+      ) : (
+        <img className={styles.image} src={bannerUrl} alt="" draggable={false} />
+      )}
+    </span>
+  );
+}

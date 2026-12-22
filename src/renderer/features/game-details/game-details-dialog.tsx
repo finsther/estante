@@ -17,19 +17,18 @@ import {IconButton} from '../../components/icon-button';
 import {PlainTooltip} from '../../components/plain-tooltip';
 import {messages} from '../../messages';
 import {GameCover, GameThumbnail} from '../games/game-cover';
-import {useChooseGameCover, useRemoveGameCover} from '../games/use-game-cover';
+import {useChooseGameImage} from '../games/use-chosen-game-image';
 import {useIsGameRunning} from '../games/use-is-game-running';
 import {useLaunchGame} from '../games/use-launch-game';
 import {ExecutablePath} from './executable-path';
 import styles from './game-details-dialog.module.css';
 import {GameActivity, GameInformation} from './game-information';
+import {GameImagesSection} from './game-images-section';
 import {useGameDetailsStore} from './game-details-store';
 import {useChangeGameExecutable} from './use-change-game-executable';
 import {SearchAgainDialog} from './search-again-dialog';
+import {METADATA_PROVIDER} from './metadata-provider';
 import {useRemoveGame} from './use-remove-game';
-
-// The only provider today; its key comes with the build.
-const METADATA_PROVIDER = 'rawg';
 
 const moreActions = [
   {
@@ -50,16 +49,17 @@ function GameDetails({game}: {game: GameSummary}) {
   const isRunning = useIsGameRunning(game.id);
   const changeExecutable = useChangeGameExecutable();
   const removeGame = useRemoveGame();
-  const chooseCover = useChooseGameCover();
-  const removeCover = useRemoveGameCover();
+  const chooseImage = useChooseGameImage();
   const [isSearchAgainOpen, setIsSearchAgainOpen] = useState(false);
   const storeName = messages.stores[game.store];
+  // Blurred this much, a cover makes as good a backdrop as a banner.
+  const backdropUrl = game.bannerUrl ?? game.coverUrl;
 
   return (
     <>
       <div className={styles.backdrop} aria-hidden="true">
-        {game.bannerUrl !== null && (
-          <img className={styles.backdropBanner} src={game.bannerUrl} alt="" draggable={false} />
+        {backdropUrl !== null && (
+          <img className={styles.backdropBanner} src={backdropUrl} alt="" draggable={false} />
         )}
       </div>
       <header className={styles.topBar}>
@@ -115,12 +115,12 @@ function GameDetails({game}: {game: GameSummary}) {
               <Button
                 variant="tonal"
                 iconName="add_photo_alternate"
-                isDisabled={chooseCover.isPending}
+                isDisabled={chooseImage.isPending}
                 onPress={() => {
-                  chooseCover.mutate(game);
+                  chooseImage.mutate({game, kind: 'cover'});
                 }}
               >
-                {messages.gameCover.add}
+                {messages.gameImages.cover.add}
               </Button>
             </span>
           )}
@@ -174,46 +174,7 @@ function GameDetails({game}: {game: GameSummary}) {
               </Button>
             </div>
           </section>
-          <section className={styles.section} aria-labelledby="game-images-heading">
-            <h4 id="game-images-heading" className={styles.sectionHeading}>
-              {messages.gameCover.heading}
-            </h4>
-            <div className={styles.imageRow}>
-              <GameThumbnail coverUrl={game.coverUrl} />
-              <div className={styles.file}>
-                <small className={styles.fileKind}>{messages.gameCover.cover}</small>
-                <span className={styles.imageState}>
-                  {game.coverUrl === null
-                    ? messages.gameCover.none
-                    : messages.gameCover.chosenByYou}
-                </span>
-              </div>
-            </div>
-            <div className={styles.imageActions}>
-              <Button
-                variant="text"
-                iconName="add_photo_alternate"
-                isDisabled={chooseCover.isPending}
-                onPress={() => {
-                  chooseCover.mutate(game);
-                }}
-              >
-                {game.coverUrl === null ? messages.gameCover.add : messages.gameCover.change}
-              </Button>
-              {game.coverUrl !== null && (
-                <Button
-                  variant="text"
-                  iconName="hide_image"
-                  isDisabled={removeCover.isPending}
-                  onPress={() => {
-                    removeCover.mutate(game);
-                  }}
-                >
-                  {messages.gameCover.remove}
-                </Button>
-              )}
-            </div>
-          </section>
+          <GameImagesSection game={game} />
         </div>
       </div>
       <SearchAgainDialog

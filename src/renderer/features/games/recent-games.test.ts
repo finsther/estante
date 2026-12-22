@@ -13,6 +13,8 @@ function gameAddedOnDay(day: number): GameSummary {
     addedAt: new Date(2026, 11, day),
     bannerUrl: null,
     coverUrl: null,
+    isBannerChosen: false,
+    hasProviderBanner: false,
     playtime: notPlayedYet,
     metadata: null,
   };

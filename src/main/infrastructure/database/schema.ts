@@ -59,7 +59,7 @@ export const gameImages = sqliteTable(
     gameId: integer('game_id')
       .notNull()
       .references(() => games.id, {onDelete: 'cascade'}),
-    kind: text('kind', {enum: ['banner', 'cover']}).notNull(),
+    kind: text('kind', {enum: ['banner', 'cover', 'chosenBanner']}).notNull(),
     sourceUrl: text('source_url').notNull(),
     fileName: text('file_name').notNull(),
     savedAt: integer('saved_at', {mode: 'timestamp_ms'}).notNull(),

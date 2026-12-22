@@ -173,6 +173,10 @@
   gap: var(--spacing-4);
 }
 
+.image-setting + .image-setting {
+  margin-top: var(--spacing-4);
+}
+
 .image-state {
   font: var(--md-sys-typescale-body-medium);
 }

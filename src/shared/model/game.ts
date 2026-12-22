@@ -52,9 +52,15 @@ export const gameSummarySchema = z.object({
   metadata: gameMetadataSchema.extend({providerGameId: z.string()}).nullable(),
   bannerUrl: z.string().nullable(),
   coverUrl: z.string().nullable(),
+  isBannerChosen: z.boolean(),
+  hasProviderBanner: z.boolean(),
   playtime: playtimeSchema,
 });
 
 export type GameSummary = z.infer<typeof gameSummarySchema>;
 
 export const runningGameIdsSchema = z.array(z.number().int().positive());
+
+export const chosenImageKindSchema = z.enum(['cover', 'banner']);
+
+export type ChosenImageKind = z.infer<typeof chosenImageKindSchema>;

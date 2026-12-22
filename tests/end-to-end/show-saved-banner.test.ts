@@ -44,7 +44,8 @@ test('shows the saved banner on Inicio and behind Detalles and wears its colors'
 
   await mainWindow.getByRole('button', {name: 'Detalles', exact: true}).click();
   await expect(mainWindow.getByRole('dialog', {name: 'Detalles del juego'})).toBeVisible();
-  await expect(banner).toHaveCount(2);
+  // Inicio, behind Detalles and its Imágenes row.
+  await expect(banner).toHaveCount(3);
   await mainWindow.screenshot({path: 'test-results/details-banner.png', animations: 'disabled'});
   await application.close();
 });

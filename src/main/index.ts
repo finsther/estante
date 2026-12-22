@@ -16,7 +16,7 @@ import {SqlitePlaySessionRepository} from './infrastructure/database/sqlite-play
 import {SqliteSettingRepository} from './infrastructure/database/sqlite-setting-repository';
 import {createImageDownloader} from './infrastructure/images/create-image-downloader';
 import {FileSystemImageFileStore} from './infrastructure/images/file-system-image-file-store';
-import {NativeImageCoverReader} from './infrastructure/images/native-image-cover-reader';
+import {NativeImageChosenImageReader} from './infrastructure/images/native-image-chosen-image-reader';
 import {
   registerSavedImageScheme,
   serveSavedImages,
@@ -153,7 +153,7 @@ async function start(): Promise<void> {
     fileExplorer: new ShellFileExplorer(),
     images,
     imageFiles,
-    coverImages: new NativeImageCoverReader(),
+    chosenImages: new NativeImageChosenImageReader(),
     webBrowser: new ShellWebBrowser(),
     events,
     clock,

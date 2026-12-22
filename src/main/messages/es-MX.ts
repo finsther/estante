@@ -10,8 +10,11 @@ export const mainProcessMessages = {
     changeConfirm: 'Usar este ejecutable',
     fileTypeName: 'Programas',
   },
-  coverPicker: {
-    title: 'Elige la carátula del juego',
+  imagePicker: {
+    titles: {
+      cover: 'Elige la carátula del juego',
+      banner: 'Elige el banner del juego',
+    },
     confirm: 'Usar esta imagen',
     fileTypeName: 'Imágenes',
   },
