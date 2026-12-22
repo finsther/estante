@@ -1,4 +1,4 @@
-import {and, count, eq, inArray, isNotNull, max, sql} from 'drizzle-orm';
+import {and, count, eq, inArray, isNotNull, isNull, max, sql} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/sqlite-core';
 import {basename} from 'node:path';
 import {
@@ -227,6 +227,11 @@ export class SqliteGameRepository implements GameRepository {
           .update(gameLaunch)
           .set({gameFolderPath, executablePath: null})
           .where(eq(gameLaunch.gameId, gameId))
+          .run();
+        // Steam's name may find the game where the name of its folder did not.
+        transaction
+          .delete(providerData)
+          .where(and(eq(providerData.gameId, gameId), isNull(providerData.providerGameId)))
           .run();
       }
       transaction

@@ -1,3 +1,5 @@
+// Steam keeps these in its names; spelled out, "™" would become the letters "TM".
+const TRADEMARK_SIGNS = /[®™©℠]/gu;
 const COMBINING_MARKS = /\p{Mark}/gu;
 const APOSTROPHES = /['’]/gu;
 const SEPARATORS = /[^\p{Letter}\p{Number}]+/gu;
@@ -48,6 +50,7 @@ const ROMAN_NUMERALS = [
 // Siege" against "Tom Clancy's Rainbow Six® Siege"), so only letters and digits are compared.
 export function normalizeGameName(name: string): string {
   return name
+    .replaceAll(TRADEMARK_SIGNS, ' ')
     .normalize('NFKD')
     .replaceAll(COMBINING_MARKS, '')
     .toLowerCase()
@@ -138,6 +141,10 @@ function alternativeNumberSpelling(name: string): string | undefined {
   return respelledName === normalizedName ? undefined : respelledName;
 }
 
+function withoutTrademarkSigns(name: string): string {
+  return name.replaceAll(TRADEMARK_SIGNS, '').replaceAll(/\s+/gu, ' ').trim();
+}
+
 export interface EditionName {
   readonly baseName: string;
   readonly edition: string;
@@ -158,7 +165,7 @@ export function splitEdition(name: string): EditionName | undefined {
 export function searchQueriesFor(name: string): string[] {
   const baseName = splitEdition(name)?.baseName;
   const queries = [
-    name,
+    withoutTrademarkSigns(name),
     alternativeNumberSpelling(name),
     baseName,
     baseName === undefined ? undefined : alternativeNumberSpelling(baseName),

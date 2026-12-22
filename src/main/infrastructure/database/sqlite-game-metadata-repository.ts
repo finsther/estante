@@ -17,7 +17,11 @@ export class SqliteGameMetadataRepository implements GameMetadataRepository {
     retryGamesNotFoundBefore: Date,
   ): GameAwaitingMetadata[] {
     return this.database
-      .select({gameId: games.id, gameFolderPath: gameLaunch.gameFolderPath})
+      .select({
+        gameId: games.id,
+        storeName: games.storeName,
+        gameFolderPath: gameLaunch.gameFolderPath,
+      })
       .from(games)
       .innerJoin(gameLaunch, eq(gameLaunch.gameId, games.id))
       .leftJoin(
@@ -37,7 +41,10 @@ export class SqliteGameMetadataRepository implements GameMetadataRepository {
         ),
       )
       .all()
-      .map(({gameId, gameFolderPath}) => ({gameId, folderName: basename(gameFolderPath)}));
+      .map(({gameId, storeName, gameFolderPath}) => ({
+        gameId,
+        gameName: storeName ?? basename(gameFolderPath),
+      }));
   }
 
   saveProviderGame(

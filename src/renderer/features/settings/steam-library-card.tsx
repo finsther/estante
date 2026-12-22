@@ -3,6 +3,7 @@ import {Button} from '../../components/button';
 import {Icon} from '../../components/icon';
 import {useSnackbarStore} from '../../components/snackbar-store';
 import {messages} from '../../messages';
+import {storeIconNames} from '../games/store-icon-names';
 import styles from './settings-screen.module.css';
 
 const steamMessages = messages.settings.steamLibrary;
@@ -26,7 +27,7 @@ export function SteamLibraryCard() {
         {steamMessages.heading}
       </h2>
       <div className={styles.row}>
-        <Icon name="cloud" className={styles.rowIcon} />
+        <Icon name={storeIconNames.steam} className={styles.rowIcon} />
         <div className={styles.rowText}>
           <span className={styles.rowTitle}>{steamMessages.title}</span>
           <span className={styles.rowSupportingText}>{steamMessages.description}</span>

@@ -50,32 +50,56 @@
   --game-cover-title-line-height: 18px;
 }
 
-.featured-badge {
+.badges {
   position: absolute;
   top: var(--spacing-2);
   left: var(--spacing-2);
+  display: flex;
+  gap: var(--spacing-1);
+  transition: opacity var(--md-sys-motion-duration-short4);
+}
+
+.badge {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   height: 24px;
   padding: 0 var(--spacing-2) 0 6px;
   border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
   font: var(--md-sys-typescale-label-medium);
   white-space: nowrap;
 }
 
-.featured-badge-icon {
+.featured-badge {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.store-badge {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+}
+
+.badge-icon {
   font-size: 16px;
 }
 
-.grid[data-card-size='small'] .featured-badge {
+.grid[data-card-size='small'] .badge {
   padding: 0 4px;
 }
 
-.grid[data-card-size='small'] .featured-badge-text {
-  display: none;
+.grid[data-card-size='small'] .badge-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The buttons that show up on hover take the place of the badges. */
+.card[data-hovered] .badges,
+.card:focus-within .badges {
+  opacity: 0;
 }
 
 .actions {

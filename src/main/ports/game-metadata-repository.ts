@@ -3,7 +3,8 @@ import type {ProviderGame} from './game-metadata-provider';
 
 export interface GameAwaitingMetadata {
   readonly gameId: number;
-  readonly folderName: string;
+  // The name its store gives the game, or the name of its folder.
+  readonly gameName: string;
 }
 
 export interface GameMetadataRepository {
