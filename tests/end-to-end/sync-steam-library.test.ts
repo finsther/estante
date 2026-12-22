@@ -27,6 +27,21 @@ test('adds the games installed in Steam and keeps them when Estante opens again'
   await secondWindow.getByRole('button', {name: 'Detalles de Celeste'}).click();
   const details = secondWindow.getByRole('dialog', {name: 'Detalles del juego'});
   await expect(details.getByText(/^Steam · Añadido el/)).toBeVisible();
+  await secondRun.evaluate(({app, shell}) => {
+    const openedAddresses: string[] = [];
+    Object.assign(globalThis, {openedAddresses});
+    app.getApplicationNameForProtocol = () => 'Steam';
+    shell.openExternal = address => {
+      openedAddresses.push(address);
+      return Promise.resolve();
+    };
+  });
+  await details.getByRole('button', {name: 'Jugar'}).click();
+  await expect(secondWindow.getByText('Abriendo Celeste en Steam.')).toBeVisible();
+  expect(
+    await secondRun.evaluate(() => (globalThis as {openedAddresses?: string[]}).openedAddresses),
+  ).toEqual(['steam://rungameid/200']);
+  await expect(details.getByRole('button', {name: 'Cambiar ejecutable'})).toBeHidden();
   await secondWindow.screenshot({path: 'test-results/steam-details.png', animations: 'disabled'});
   await secondRun.close();
 });

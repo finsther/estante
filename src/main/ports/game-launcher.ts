@@ -14,6 +14,12 @@ export interface SteamGameLaunchDetails {
 
 export type GameLaunchDetails = LocalGameLaunchDetails | SteamGameLaunchDetails;
 
-export interface GameLauncher {
-  launch(details: LocalGameLaunchDetails): Promise<Result<undefined, 'launchFailed'>>;
+export interface GameLauncher<Details extends GameLaunchDetails> {
+  launch(details: Details): Promise<Result<undefined, 'launchFailed'>>;
+}
+
+// Each store opens its games in its own way.
+export interface GameLaunchers {
+  readonly local: GameLauncher<LocalGameLaunchDetails>;
+  readonly steam: GameLauncher<SteamGameLaunchDetails>;
 }

@@ -146,10 +146,13 @@ export const spanishMexicoMessages = {
     play: 'Jugar',
     playing: 'Jugando',
     playGame: (gameName: string) => `Jugar ${gameName}`,
-    launching: (gameName: string) => `Abriendo ${gameName}.`,
+    launching: (gameName: string, store: GameStore) =>
+      store === 'local' ? `Abriendo ${gameName}.` : `Abriendo ${gameName} en ${stores[store]}.`,
     launchErrors: {
-      launchFailed: (gameName: string) =>
-        `No se pudo abrir ${gameName}. Revisa que el ejecutable siga en su carpeta.`,
+      launchFailed: (gameName: string, store: GameStore) =>
+        store === 'local'
+          ? `No se pudo abrir ${gameName}. Revisa que el ejecutable siga en su carpeta.`
+          : `No se pudo abrir ${gameName}. Revisa que ${stores[store]} siga instalado.`,
       unknownGame: (gameName: string) => `${gameName} ya no está en tu biblioteca.`,
       alreadyRunning: (gameName: string) => `${gameName} ya está abierto.`,
     },
@@ -199,6 +202,7 @@ export const spanishMexicoMessages = {
     undo: 'Deshacer',
     filesHeading: 'Archivos',
     executable: (storeName: string) => `Ejecutable · ${storeName}`,
+    gameFolder: (storeName: string) => `Carpeta · ${storeName}`,
     showInFolder: 'Abrir ubicación',
     changeExecutable: 'Cambiar ejecutable',
     executableChanged: (gameName: string) => `Se cambió el ejecutable de ${gameName}.`,
