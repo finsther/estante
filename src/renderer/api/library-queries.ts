@@ -15,3 +15,10 @@ export const gamesQuery = queryOptions({
   queryKey: queryKeys.games,
   queryFn: () => window.estante.listGames(),
 });
+
+export function gameAchievementsQuery(gameId: number) {
+  return queryOptions({
+    queryKey: queryKeys.gameAchievements(gameId),
+    queryFn: () => window.estante.listAchievements({gameId}),
+  });
+}

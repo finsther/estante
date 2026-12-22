@@ -86,6 +86,36 @@ export const playSessions = sqliteTable(
   table => [index('play_sessions_game_index').on(table.gameId)],
 );
 
+// Which Steam game each game's achievements come from. A row with no app records a search that found nothing.
+export const achievementLists = sqliteTable('achievement_lists', {
+  gameId: integer('game_id')
+    .primaryKey()
+    .references(() => games.id, {onDelete: 'cascade'}),
+  steamAppId: text('steam_app_id'),
+  searchedName: text('searched_name').notNull(),
+  searchedAt: integer('searched_at', {mode: 'timestamp_ms'}).notNull(),
+});
+
+// The user's mark and Steam's unlock are kept apart, so one is never taken for the other.
+export const achievements = sqliteTable(
+  'achievements',
+  {
+    gameId: integer('game_id')
+      .notNull()
+      .references(() => games.id, {onDelete: 'cascade'}),
+    achievementId: text('achievement_id').notNull(),
+    position: integer('position').notNull(),
+    name: text('name').notNull(),
+    description: text('description'),
+    isHidden: integer('is_hidden', {mode: 'boolean'}).notNull(),
+    markedAt: integer('marked_at', {mode: 'timestamp_ms'}),
+    isUnlockedInSteam: integer('is_unlocked_in_steam', {mode: 'boolean'}).notNull().default(false),
+    // Null when Steam does not tell the date.
+    steamUnlockedAt: integer('steam_unlocked_at', {mode: 'timestamp_ms'}),
+  },
+  table => [primaryKey({columns: [table.gameId, table.achievementId]})],
+);
+
 // One row per setting, its value stored as JSON so each setting keeps its own type.
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),

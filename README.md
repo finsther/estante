@@ -18,6 +18,15 @@ pnpm dev
 
 Every time it starts, Estante adds the games installed in Steam. It only reads Steam's own library files (`steamapps/libraryfolders.vdf` and `appmanifest_*.acf`), with no account and no network. In development, `ESTANTE_STEAM_FOLDER` points it at another Steam folder.
 
+## Achievements
+
+Detalles shows the achievements of every game, with a checklist to mark them by hand. A mark made by the user and an unlock recorded by Steam are stored apart and never mixed.
+
+- Steam games: the list and the real unlocks come from the files Steam keeps in `appcache/stats`, with no account and no network. A game Steam has not opened on this computer yet gets its list from Steam's web service.
+- Local games: Estante looks for the game's name in Steam's store and reads its list from `IPlayerService/GetGameAchievements`. Neither request needs a key. Steam does not document these two addresses, so they may change without notice; the lists already saved keep working.
+
+Lists are saved, so they work offline, and are refreshed once a week.
+
 ## Game metadata
 
 Genres, developers, release year, description and rating come from [RAWG](https://rawg.io). Estante looks up every game it does not know yet when it starts and whenever games are added, and saves what it finds, so the library keeps working offline.

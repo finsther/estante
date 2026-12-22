@@ -28,6 +28,7 @@ function game(
     isBannerChosen: false,
     hasProviderBanner: false,
     playtime: notPlayedYet,
+    achievementProgress: null,
     metadata:
       genres === undefined
         ? null

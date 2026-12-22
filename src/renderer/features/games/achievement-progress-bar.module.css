@@ -1,0 +1,14 @@
+.track {
+  overflow: hidden;
+  height: 4px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+}
+
+.indicator {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--md-sys-color-primary);
+  transition: width var(--md-sys-motion-spring-default-duration) var(--md-sys-motion-spring-default);
+}
