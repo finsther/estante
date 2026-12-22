@@ -15,6 +15,11 @@ export const mainProcessMessages = {
     confirm: 'Usar esta imagen',
     fileTypeName: 'Imágenes',
   },
+  tray: {
+    tooltip: 'Estante',
+    open: 'Abrir Estante',
+    quit: 'Salir de Estante',
+  },
   databaseError: {
     title: 'Estante no pudo abrir tu biblioteca',
     detail:

@@ -21,6 +21,8 @@ export const requestChannelNames = {
   removeMetadataProviderApiKey: 'settings.removeMetadataProviderKey',
   openMetadataProviderApiKeyPage: 'settings.openMetadataProviderKeyPage',
   listRunningGames: 'games.listRunning',
+  getSystemSettings: 'settings.getSystem',
+  changeSystemSettings: 'settings.changeSystem',
 } as const;
 
 export const eventChannelNames = {

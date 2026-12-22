@@ -7,6 +7,7 @@ import {
 } from '../model/game';
 import {libraryFolderSchema} from '../model/library-folder';
 import {apiKeySourceSchema} from '../model/metadata-provider-settings';
+import {systemSettingsChangeSchema, systemSettingsSchema} from '../model/system-settings';
 import {requestChannelNames} from './channel-names';
 import type {RequestChannel} from './request-channel';
 
@@ -156,5 +157,15 @@ export const requestChannels = {
     name: requestChannelNames.listRunningGames,
     request: z.undefined(),
     response: runningGameIdsSchema,
+  },
+  getSystemSettings: {
+    name: requestChannelNames.getSystemSettings,
+    request: z.undefined(),
+    response: systemSettingsSchema,
+  },
+  changeSystemSettings: {
+    name: requestChannelNames.changeSystemSettings,
+    request: systemSettingsChangeSchema,
+    response: systemSettingsSchema,
   },
 } satisfies Record<keyof typeof requestChannelNames, RequestChannel>;

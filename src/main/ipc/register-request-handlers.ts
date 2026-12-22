@@ -23,6 +23,7 @@ import type {ScanLibraryFolder} from '../application/scan-library-folder';
 import {searchProviderGames} from '../application/search-provider-games';
 import {setGameInLibrary} from '../application/set-game-in-library';
 import {showGameInFolder} from '../application/show-game-in-folder';
+import {changeSystemSettings, readSystemSettings} from '../application/system-settings';
 import {mainProcessMessages} from '../messages/es-MX';
 import type {ApiKeyStore} from '../ports/api-key-store';
 import type {CoverImageReader} from '../ports/cover-image-reader';
@@ -33,7 +34,9 @@ import type {GameLauncher} from '../ports/game-launcher';
 import type {GameRepository} from '../ports/game-repository';
 import type {ImageFileStore} from '../ports/image-file-store';
 import type {LibraryEvents} from '../ports/library-events';
+import type {LoginItem} from '../ports/login-item';
 import type {MetadataProviderAccess} from '../ports/metadata-provider-access';
+import type {SettingRepository} from '../ports/setting-repository';
 import type {WebBrowser} from '../ports/web-browser';
 import {createRequestHandler, type RequestImplementation} from './create-request-handler';
 import {isTrustedSender} from './is-trusted-sender';
@@ -49,6 +52,8 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly metadata: GameMetadataRepository;
   readonly metadataProviders: MetadataProviderAccess;
   readonly apiKeys: ApiKeyStore;
+  readonly settings: SettingRepository;
+  readonly loginItem: LoginItem;
   readonly webBrowser: WebBrowser;
   readonly events: LibraryEvents;
   readonly scanLibraryFolder: ScanLibraryFolder;
@@ -129,6 +134,8 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     metadata,
     metadataProviders,
     apiKeys,
+    settings,
+    loginItem,
     webBrowser,
     events,
     clock,
@@ -184,6 +191,12 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
   handle(requestChannels.launchGame, ({gameId}) => launchGame({games, launcher, playtime}, gameId));
 
   handle(requestChannels.listRunningGames, () => playtime?.runningGameIds() ?? []);
+
+  handle(requestChannels.getSystemSettings, () => readSystemSettings({settings, loginItem}));
+
+  handle(requestChannels.changeSystemSettings, settingsChange =>
+    changeSystemSettings({settings, loginItem}, settingsChange),
+  );
 
   handle(requestChannels.addGameExecutable, async (request, event) => {
     const executablePath = await chooseExecutable(event, {

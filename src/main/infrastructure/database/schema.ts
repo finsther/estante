@@ -80,3 +80,9 @@ export const playSessions = sqliteTable(
   },
   table => [index('play_sessions_game_index').on(table.gameId)],
 );
+
+// One row per setting, its value stored as JSON so each setting keeps its own type.
+export const settings = sqliteTable('settings', {
+  key: text('key').primaryKey(),
+  value: text('value', {mode: 'json'}).notNull(),
+});

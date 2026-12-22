@@ -61,6 +61,10 @@ export interface EstanteApi {
     request: RequestOf<RequestChannels['openMetadataProviderApiKeyPage']>,
   ): Promise<ResponseOf<RequestChannels['openMetadataProviderApiKeyPage']>>;
   listRunningGames(): Promise<ResponseOf<RequestChannels['listRunningGames']>>;
+  getSystemSettings(): Promise<ResponseOf<RequestChannels['getSystemSettings']>>;
+  changeSystemSettings(
+    request: RequestOf<RequestChannels['changeSystemSettings']>,
+  ): Promise<ResponseOf<RequestChannels['changeSystemSettings']>>;
   onLibraryChanged(listener: () => void): Unsubscribe;
   onScanProgressed(
     listener: (progress: PayloadOf<typeof eventChannels.scanProgressed>) => void,

@@ -6,6 +6,7 @@ export const queryKeys = {
   libraryFolders: [requestChannelNames.listLibraryFolders],
   games: [requestChannelNames.listGames],
   runningGames: [requestChannelNames.listRunningGames],
+  systemSettings: [requestChannelNames.getSystemSettings],
   providerGames: (provider: MetadataProviderId, query: string) =>
     [requestChannelNames.searchProviderGames, provider, query] as const,
   metadataProviderSettings: (provider: MetadataProviderId) =>

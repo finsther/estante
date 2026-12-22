@@ -390,6 +390,15 @@ export const spanishMexicoMessages = {
       folderRemoved: 'Se quitó la carpeta y sus juegos de tu biblioteca.',
       undo: 'Deshacer',
     },
+    system: {
+      heading: 'Sistema',
+      keepRunningInTray: 'Seguir en la bandeja al cerrar',
+      keepRunningInTrayDescription:
+        'Al cerrar la ventana, Estante sigue contando el tiempo de tus juegos.',
+      openAtLogin: 'Iniciar con Windows',
+      openAtLoginDescription: 'Estante se abre en la bandeja al encender tu computadora.',
+      openAtLoginUnavailable: 'Disponible en la versión instalada.',
+    },
     metadataProvider: {
       heading: 'Datos de juegos',
       apiKeyTitle: 'Clave de RAWG',
