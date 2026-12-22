@@ -16,6 +16,7 @@ import {SqlitePlaySessionRepository} from './infrastructure/database/sqlite-play
 import {SqliteSettingRepository} from './infrastructure/database/sqlite-setting-repository';
 import {createImageDownloader} from './infrastructure/images/create-image-downloader';
 import {FileSystemImageFileStore} from './infrastructure/images/file-system-image-file-store';
+import {NativeImageCoverReader} from './infrastructure/images/native-image-cover-reader';
 import {
   registerSavedImageScheme,
   serveSavedImages,
@@ -89,6 +90,8 @@ async function start(): Promise<void> {
   const games = new SqliteGameRepository(database);
   const metadata = new SqliteGameMetadataRepository(database);
   const clock = (): Date => new Date();
+  const images = new SqliteGameImageRepository(database);
+  const imageFiles = new FileSystemImageFileStore(imagesFolderPath);
   const settings = new SqliteSettingRepository(database);
   const loginItem = new ElectronLoginItem();
 
@@ -105,9 +108,9 @@ async function start(): Promise<void> {
   });
   const downloadGameBanners = createDownloadGameBanners({
     provider: 'rawg',
-    images: new SqliteGameImageRepository(database),
+    images,
     downloader: createImageDownloader(),
-    files: new FileSystemImageFileStore(imagesFolderPath),
+    files: imageFiles,
     events: rendererLibraryEvents,
     clock,
   });
@@ -148,6 +151,9 @@ async function start(): Promise<void> {
     launcher: new DetachedProcessGameLauncher(),
     playtime,
     fileExplorer: new ShellFileExplorer(),
+    images,
+    imageFiles,
+    coverImages: new NativeImageCoverReader(),
     webBrowser: new ShellWebBrowser(),
     events,
     clock,

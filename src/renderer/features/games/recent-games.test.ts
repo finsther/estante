@@ -12,6 +12,7 @@ function gameAddedOnDay(day: number): GameSummary {
     gameFolderPath: `D:\\Games\\${String(day)}`,
     addedAt: new Date(2026, 11, day),
     bannerUrl: null,
+    coverUrl: null,
     playtime: notPlayedYet,
     metadata: null,
   };

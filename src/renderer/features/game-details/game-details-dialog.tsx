@@ -17,6 +17,7 @@ import {IconButton} from '../../components/icon-button';
 import {PlainTooltip} from '../../components/plain-tooltip';
 import {messages} from '../../messages';
 import {GameCover, GameThumbnail} from '../games/game-cover';
+import {useChooseGameCover, useRemoveGameCover} from '../games/use-game-cover';
 import {useIsGameRunning} from '../games/use-is-game-running';
 import {useLaunchGame} from '../games/use-launch-game';
 import {ExecutablePath} from './executable-path';
@@ -49,6 +50,8 @@ function GameDetails({game}: {game: GameSummary}) {
   const isRunning = useIsGameRunning(game.id);
   const changeExecutable = useChangeGameExecutable();
   const removeGame = useRemoveGame();
+  const chooseCover = useChooseGameCover();
+  const removeCover = useRemoveGameCover();
   const [isSearchAgainOpen, setIsSearchAgainOpen] = useState(false);
   const storeName = messages.stores[game.store];
 
@@ -106,10 +109,25 @@ function GameDetails({game}: {game: GameSummary}) {
         </Button>
       </header>
       <div className={styles.body}>
-        <GameCover gameName={game.name} className={styles.cover} />
+        <GameCover gameName={game.name} coverUrl={game.coverUrl} className={styles.cover}>
+          {game.coverUrl === null && (
+            <span className={styles.addCover}>
+              <Button
+                variant="tonal"
+                iconName="add_photo_alternate"
+                isDisabled={chooseCover.isPending}
+                onPress={() => {
+                  chooseCover.mutate(game);
+                }}
+              >
+                {messages.gameCover.add}
+              </Button>
+            </span>
+          )}
+        </GameCover>
         <div className={styles.information}>
           <div className={styles.heading}>
-            <GameThumbnail className={styles.smallCover} />
+            <GameThumbnail coverUrl={game.coverUrl} className={styles.smallCover} />
             <div>
               <h3 className={styles.gameName} title={game.name}>
                 {game.name}
@@ -154,6 +172,46 @@ function GameDetails({game}: {game: GameSummary}) {
               >
                 {messages.gameDetails.changeExecutable}
               </Button>
+            </div>
+          </section>
+          <section className={styles.section} aria-labelledby="game-images-heading">
+            <h4 id="game-images-heading" className={styles.sectionHeading}>
+              {messages.gameCover.heading}
+            </h4>
+            <div className={styles.imageRow}>
+              <GameThumbnail coverUrl={game.coverUrl} />
+              <div className={styles.file}>
+                <small className={styles.fileKind}>{messages.gameCover.cover}</small>
+                <span className={styles.imageState}>
+                  {game.coverUrl === null
+                    ? messages.gameCover.none
+                    : messages.gameCover.chosenByYou}
+                </span>
+              </div>
+            </div>
+            <div className={styles.imageActions}>
+              <Button
+                variant="text"
+                iconName="add_photo_alternate"
+                isDisabled={chooseCover.isPending}
+                onPress={() => {
+                  chooseCover.mutate(game);
+                }}
+              >
+                {game.coverUrl === null ? messages.gameCover.add : messages.gameCover.change}
+              </Button>
+              {game.coverUrl !== null && (
+                <Button
+                  variant="text"
+                  iconName="hide_image"
+                  isDisabled={removeCover.isPending}
+                  onPress={() => {
+                    removeCover.mutate(game);
+                  }}
+                >
+                  {messages.gameCover.remove}
+                </Button>
+              )}
             </div>
           </section>
         </div>

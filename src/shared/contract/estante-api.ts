@@ -24,6 +24,12 @@ export interface EstanteApi {
   changeGameExecutable(
     request: RequestOf<RequestChannels['changeGameExecutable']>,
   ): Promise<ResponseOf<RequestChannels['changeGameExecutable']>>;
+  chooseGameCover(
+    request: RequestOf<RequestChannels['chooseGameCover']>,
+  ): Promise<ResponseOf<RequestChannels['chooseGameCover']>>;
+  removeGameCover(
+    request: RequestOf<RequestChannels['removeGameCover']>,
+  ): Promise<ResponseOf<RequestChannels['removeGameCover']>>;
   showGameInFolder(
     request: RequestOf<RequestChannels['showGameInFolder']>,
   ): Promise<ResponseOf<RequestChannels['showGameInFolder']>>;

@@ -114,6 +114,13 @@
   display: block;
 }
 
+.add-cover {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% 0;
+}
+
 .small-cover {
   display: none;
 }
@@ -159,6 +166,17 @@
   min-width: 0;
 }
 
+.image-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-4);
+}
+
+.image-state {
+  font: var(--md-sys-typescale-body-medium);
+}
+
 .file-kind {
   display: block;
   color: var(--md-sys-color-on-surface-variant);
@@ -170,6 +188,14 @@
   flex-wrap: wrap;
   gap: var(--spacing-1);
   margin: var(--spacing-2) 0 0 calc(40px - var(--spacing-3));
+}
+
+/* Lines the buttons' text up with the text beside the 40px thumbnail. */
+.image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1);
+  margin: var(--spacing-2) 0 0 calc(56px - var(--spacing-3));
 }
 
 @media (width <= 1000px) {

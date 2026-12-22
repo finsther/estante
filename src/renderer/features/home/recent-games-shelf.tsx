@@ -126,7 +126,7 @@ export function RecentGamesShelf({
           >
             {game => (
               <ListBoxItem className={styles.coverItem} textValue={game.name}>
-                <GameCover gameName={game.name} className={styles.cover} />
+                <GameCover gameName={game.name} coverUrl={game.coverUrl} className={styles.cover} />
               </ListBoxItem>
             )}
           </ListBox>

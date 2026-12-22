@@ -357,6 +357,19 @@ export const spanishMexicoMessages = {
     },
     addedOn: (addedAt: Date) => dateFormat.format(addedAt),
   },
+  gameCover: {
+    add: 'Añadir carátula',
+    addTo: (gameName: string) => `Añadir carátula a ${gameName}`,
+    change: 'Cambiar carátula',
+    remove: 'Quitar carátula',
+    heading: 'Imágenes',
+    cover: 'Carátula',
+    chosenByYou: 'Elegida por ti',
+    none: 'Elige una imagen vertical, como la portada de la caja.',
+    saved: (gameName: string) => `Se guardó la carátula de ${gameName}.`,
+    removed: (gameName: string) => `Se quitó la carátula de ${gameName}.`,
+    unreadableImage: 'No se pudo abrir esa imagen. Elige un archivo JPG o PNG.',
+  },
   settings: {
     title: 'Ajustes',
     libraryFolders: {

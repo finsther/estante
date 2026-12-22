@@ -1,4 +1,5 @@
 import {and, count, eq, max, sql} from 'drizzle-orm';
+import {alias} from 'drizzle-orm/sqlite-core';
 import {basename} from 'node:path';
 import {
   gameMetadataSchema,
@@ -11,6 +12,9 @@ import type {GameLaunchDetails} from '../../ports/game-launcher';
 import type {GameRepository, LocalGameEntry, NewLocalGame} from '../../ports/game-repository';
 import type {EstanteDatabase, EstanteTransaction} from './open-database';
 import {gameImages, gameLaunch, games, playSessions, providerData} from './schema';
+
+// The banner and the cover come from the same table, joined once for each.
+const coverImages = alias(gameImages, 'cover_images');
 
 const LOCAL_STORE = 'local';
 const SHOWN_METADATA_PROVIDER: MetadataProviderId = 'rawg';
@@ -39,6 +43,7 @@ export class SqliteGameRepository implements GameRepository {
           storedMetadata: providerData.metadata,
           providerGameId: providerData.providerGameId,
           bannerFileName: gameImages.fileName,
+          coverFileName: coverImages.fileName,
         })
         .from(games)
         .innerJoin(gameLaunch, eq(gameLaunch.gameId, games.id))
@@ -58,9 +63,10 @@ export class SqliteGameRepository implements GameRepository {
             eq(gameImages.sourceUrl, providerData.bannerImageUrl),
           ),
         )
+        .leftJoin(coverImages, and(eq(coverImages.gameId, games.id), eq(coverImages.kind, 'cover')))
         .where(eq(games.isHidden, false))
         .all()
-        .map(({storedMetadata, providerGameId, bannerFileName, ...game}) => {
+        .map(({storedMetadata, providerGameId, bannerFileName, coverFileName, ...game}) => {
           // Metadata saved by an older version may not fit today's shape; the game still shows by its folder name.
           const storedGameMetadata = gameMetadataSchema
             .nullable()
@@ -75,6 +81,7 @@ export class SqliteGameRepository implements GameRepository {
             metadata,
             name: metadata?.name ?? basename(game.gameFolderPath),
             bannerUrl: bannerFileName === null ? null : savedImageUrl(bannerFileName),
+            coverUrl: coverFileName === null ? null : savedImageUrl(coverFileName),
             playtime: playtimeByGame.get(game.id) ?? NOT_PLAYED_YET,
           };
         })

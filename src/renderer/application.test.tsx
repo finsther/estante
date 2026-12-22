@@ -33,6 +33,7 @@ const celeste: GameSummary = {
   gameFolderPath: 'D:\\Juegos\\Celeste',
   addedAt,
   bannerUrl: null,
+  coverUrl: null,
   playtime: notPlayedYet,
   metadata: null,
 };
@@ -45,6 +46,7 @@ const hollowKnight: GameSummary = {
   gameFolderPath: 'D:\\Juegos\\Hollow Knight',
   addedAt: new Date('2026-12-15T11:00:00Z'),
   bannerUrl: null,
+  coverUrl: null,
   playtime: notPlayedYet,
   metadata: null,
 };
@@ -57,6 +59,7 @@ const hades: GameSummary = {
   gameFolderPath: 'D:\\Juegos\\Hades',
   addedAt,
   bannerUrl: null,
+  coverUrl: null,
   playtime: notPlayedYet,
   metadata: {
     provider: 'rawg',
@@ -86,6 +89,13 @@ const addGameExecutable = vi.fn<EstanteApi['addGameExecutable']>(() =>
   Promise.resolve(addGameExecutableResult),
 );
 const changeGameExecutable = vi.fn<EstanteApi['changeGameExecutable']>(() =>
+  Promise.resolve({ok: true, value: undefined}),
+);
+let chooseGameCoverResult: Awaited<ReturnType<EstanteApi['chooseGameCover']>>;
+const chooseGameCover = vi.fn<EstanteApi['chooseGameCover']>(() =>
+  Promise.resolve(chooseGameCoverResult),
+);
+const removeGameCover = vi.fn<EstanteApi['removeGameCover']>(() =>
   Promise.resolve({ok: true, value: undefined}),
 );
 const showGameInFolder = vi.fn<EstanteApi['showGameInFolder']>(() =>
@@ -136,6 +146,8 @@ const estanteApi: EstanteApi = {
   launchGame,
   addGameExecutable,
   changeGameExecutable,
+  chooseGameCover,
+  removeGameCover,
   showGameInFolder,
   removeGame,
   restoreGame,
@@ -204,6 +216,7 @@ describe('Application', () => {
     runningGamesListeners = [];
     launchGameResult = {ok: true, value: undefined};
     searchProviderGamesResult = {ok: true, value: []};
+    chooseGameCoverResult = {ok: true, value: undefined};
     apiKeySource = 'bundled';
     systemSettings = {keepRunningInTray: true, openAtLogin: false, canOpenAtLogin: true};
     changeSystemSettings.mockClear();
@@ -213,6 +226,8 @@ describe('Application', () => {
     for (const gameAction of [
       addGameExecutable,
       changeGameExecutable,
+      chooseGameCover,
+      removeGameCover,
       showGameInFolder,
       removeGame,
       restoreGame,
@@ -681,6 +696,60 @@ describe('Application', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(detailsButton);
     });
+  });
+
+  it('adds a cover from Detalles and says when the image cannot be opened', async () => {
+    games = [celeste];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    const images = within(screen.getByRole('dialog', {name: 'Detalles del juego'})).getByRole(
+      'region',
+      {name: 'Imágenes'},
+    );
+    expect(
+      within(images).getByText('Elige una imagen vertical, como la portada de la caja.'),
+    ).toBeDefined();
+    expect(within(images).queryByRole('button', {name: 'Quitar carátula'})).toBeNull();
+
+    await userEvent.click(within(images).getByRole('button', {name: 'Añadir carátula'}));
+
+    expect(chooseGameCover).toHaveBeenCalledWith({gameId: celeste.id});
+    expect(await screen.findByText('Se guardó la carátula de Celeste.')).toBeDefined();
+
+    chooseGameCoverResult = {ok: false, error: {code: 'unreadableImage'}};
+    await userEvent.click(within(images).getByRole('button', {name: 'Añadir carátula'}));
+
+    expect(
+      await screen.findByText('No se pudo abrir esa imagen. Elige un archivo JPG o PNG.'),
+    ).toBeDefined();
+  });
+
+  it('shows the chosen cover and can remove it', async () => {
+    const coverUrl = 'estante-image://saved/cover-1-1.jpg';
+    games = [{...celeste, coverUrl}];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    const details = screen.getByRole('dialog', {name: 'Detalles del juego'});
+    const images = within(details).getByRole('region', {name: 'Imágenes'});
+
+    expect(details.querySelector(`img[src="${coverUrl}"]`)).not.toBeNull();
+    expect(within(images).getByText('Elegida por ti')).toBeDefined();
+    expect(within(details).queryByRole('button', {name: 'Añadir carátula'})).toBeNull();
+    await userEvent.click(within(images).getByRole('button', {name: 'Quitar carátula'}));
+
+    expect(removeGameCover).toHaveBeenCalledWith({gameId: celeste.id});
+    expect(await screen.findByText('Se quitó la carátula de Celeste.')).toBeDefined();
+  });
+
+  it('offers a cover only on the Biblioteca cards that have none', async () => {
+    games = [celeste, {...hollowKnight, coverUrl: 'estante-image://saved/cover-2-1.png'}];
+    renderApplication('/library');
+    const addCover = await screen.findByRole('button', {name: 'Añadir carátula a Celeste'});
+
+    expect(screen.queryByRole('button', {name: 'Añadir carátula a Hollow Knight'})).toBeNull();
+    await userEvent.click(addCover);
+
+    expect(chooseGameCover).toHaveBeenCalledWith({gameId: celeste.id});
   });
 
   it('shows Jugando while the game runs and its time once it ends', async () => {
