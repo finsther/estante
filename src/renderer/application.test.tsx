@@ -475,6 +475,24 @@ describe('Application', () => {
     expect(screen.getByRole('button', {name: 'Género: sin filtro'})).toBeDefined();
   });
 
+  it('filters the library by store together with the genre', async () => {
+    games = [celeste, deadCells, hades];
+    renderApplication('/library');
+    const gameGrid = await screen.findByRole('grid', {name: 'Juegos'});
+    expect(within(gameGrid).getAllByText('Local')).toHaveLength(2);
+    expect(within(gameGrid).getAllByText('Steam')).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole('button', {name: 'Tienda: sin filtro'}));
+    const stores = await screen.findByRole('menu');
+    expectInOrder(stores, 'menuitemradio', ['Todas', 'Local', 'Steam']);
+    await userEvent.click(within(stores).getByRole('menuitemradio', {name: 'Steam'}));
+    expectInOrder(gameGrid, 'row', ['Dead Cells. Ver en Inicio']);
+
+    await userEvent.click(screen.getByRole('button', {name: 'Género: sin filtro'}));
+    await userEvent.click(await screen.findByRole('menuitemradio', {name: 'Rol'}));
+    expect(screen.getByText('Ningún juego coincide con la búsqueda o los filtros.')).toBeDefined();
+  });
+
   it('filters the library by release year', async () => {
     games = [celeste, hollowKnight, hades];
     renderApplication('/library');
