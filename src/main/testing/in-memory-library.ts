@@ -1,6 +1,7 @@
 import {join} from 'node:path';
 import {vi} from 'vitest';
 import {openDatabase} from '../infrastructure/database/open-database';
+import {SqliteAchievementRepository} from '../infrastructure/database/sqlite-achievement-repository';
 import {SqliteGameImageRepository} from '../infrastructure/database/sqlite-game-image-repository';
 import {SqliteGameMetadataRepository} from '../infrastructure/database/sqlite-game-metadata-repository';
 import {SqliteGameRepository} from '../infrastructure/database/sqlite-game-repository';
@@ -19,6 +20,7 @@ export async function createInMemoryLibrary() {
   return {
     games: new SqliteGameRepository(database),
     metadata: new SqliteGameMetadataRepository(database),
+    achievements: new SqliteAchievementRepository(database),
     images: new SqliteGameImageRepository(database),
     libraryFolders: new SqliteLibraryFolderRepository(database),
     sessions: new SqlitePlaySessionRepository(database),

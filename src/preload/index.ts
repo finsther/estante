@@ -42,6 +42,8 @@ const estanteApi: EstanteApi = {
     request(requestChannelNames.searchProviderGames, searchRequest),
   chooseProviderGame: choiceRequest =>
     request(requestChannelNames.chooseProviderGame, choiceRequest),
+  listAchievements: gameRequest => request(requestChannelNames.listAchievements, gameRequest),
+  markAchievement: markRequest => request(requestChannelNames.markAchievement, markRequest),
   getMetadataProviderSettings: providerRequest =>
     request(requestChannelNames.getMetadataProviderSettings, providerRequest),
   saveMetadataProviderApiKey: apiKeyRequest =>

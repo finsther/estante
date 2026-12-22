@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {achievementListSchema} from '../model/achievement';
 import {
   chosenImageKindSchema,
   gameSummarySchema,
@@ -138,6 +139,19 @@ export const requestChannels = {
       'providerUnavailable',
       'providerUnreachable',
     ]),
+  },
+  listAchievements: {
+    name: requestChannelNames.listAchievements,
+    request: gameRequestSchema,
+    response: achievementListSchema,
+  },
+  markAchievement: {
+    name: requestChannelNames.markAchievement,
+    request: gameRequestSchema.extend({
+      achievementId: z.string().min(1).max(256),
+      isMarked: z.boolean(),
+    }),
+    response: resultSchema(z.undefined(), ['unknownAchievement']),
   },
   getMetadataProviderSettings: {
     name: requestChannelNames.getMetadataProviderSettings,

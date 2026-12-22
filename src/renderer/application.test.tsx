@@ -4,6 +4,7 @@ import {act, render, screen, waitFor, within} from '@testing-library/react';
 import {userEvent} from '@testing-library/user-event';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import type {EstanteApi} from '../shared/contract/estante-api';
+import type {Achievement, AchievementList} from '../shared/model/achievement';
 import type {ApiKeySource} from '../shared/model/metadata-provider-settings';
 import type {GameSummary} from '../shared/model/game';
 import type {LibraryFolder, LibraryScanProgress} from '../shared/model/library-folder';
@@ -37,6 +38,7 @@ const celeste: GameSummary = {
   isBannerChosen: false,
   hasProviderBanner: false,
   playtime: notPlayedYet,
+  achievementProgress: null,
   metadata: null,
 };
 
@@ -52,6 +54,7 @@ const hollowKnight: GameSummary = {
   isBannerChosen: false,
   hasProviderBanner: false,
   playtime: notPlayedYet,
+  achievementProgress: null,
   metadata: null,
 };
 
@@ -67,6 +70,7 @@ const hades: GameSummary = {
   isBannerChosen: false,
   hasProviderBanner: false,
   playtime: notPlayedYet,
+  achievementProgress: null,
   metadata: {
     provider: 'rawg',
     providerGameId: '274755',
@@ -88,6 +92,22 @@ const deadCells: GameSummary = {
   gameFolderPath: 'D:\\SteamLibrary\\steamapps\\common\\Dead Cells',
 };
 
+function listedAchievement(name: string, changes: Partial<Achievement> = {}): Achievement {
+  return {
+    id: name,
+    name,
+    description: null,
+    isHidden: false,
+    markedAt: null,
+    steamUnlock: null,
+    ...changes,
+  };
+}
+
+let achievementList: AchievementList;
+const markAchievement = vi.fn<EstanteApi['markAchievement']>(() =>
+  Promise.resolve({ok: true, value: undefined}),
+);
 let games: GameSummary[];
 let libraryFolders: LibraryFolder[];
 let addLibraryFolderResult: Awaited<ReturnType<EstanteApi['addLibraryFolder']>>;
@@ -171,6 +191,8 @@ const estanteApi: EstanteApi = {
   openGameSourcePage,
   searchProviderGames,
   chooseProviderGame,
+  listAchievements: () => Promise.resolve(achievementList),
+  markAchievement,
   getMetadataProviderSettings: () => Promise.resolve({apiKeySource}),
   saveMetadataProviderApiKey,
   removeMetadataProviderApiKey,
@@ -224,6 +246,8 @@ function navigationRail(): HTMLElement {
 describe('Application', () => {
   beforeEach(() => {
     games = [];
+    achievementList = {status: 'pending', achievements: []};
+    markAchievement.mockClear();
     libraryFolders = [
       {id: 1, path: 'D:\\Juegos', addedAt, lastScannedAt: null, isFound: true, gameCount: 0},
     ];
@@ -268,6 +292,102 @@ describe('Application', () => {
       releaseYearFilter: undefined,
     });
     Object.defineProperty(window, 'estante', {value: estanteApi, configurable: true});
+  });
+
+  it('tells the achievements unlocked in Steam from the ones the user marks', async () => {
+    games = [deadCells];
+    achievementList = {
+      status: 'found',
+      achievements: [
+        listedAchievement('Primeros pasos', {
+          steamUnlock: {unlockedAt: new Date('2025-03-04T20:00:00Z')},
+        }),
+        listedAchievement('Coleccionista', {markedAt: new Date('2026-12-20T20:00:00Z')}),
+        listedAchievement('Sin daño', {description: 'Vence a un jefe sin recibir daño.'}),
+      ],
+    };
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    const achievements = await screen.findByRole('region', {name: 'Logros'});
+
+    expect(
+      within(achievements)
+        .getByRole('progressbar', {name: 'Progreso'})
+        .getAttribute('aria-valuetext'),
+    ).toBe('2 de 3 · 66%');
+    const unlocked = within(achievements).getByRole<HTMLInputElement>('checkbox', {
+      name: /^Primeros pasos.*Desbloqueado en Steam el 4 mar 2025$/,
+    });
+    expect(unlocked.checked).toBe(true);
+    await userEvent.click(unlocked);
+    expect(markAchievement).not.toHaveBeenCalled();
+
+    await userEvent.click(within(achievements).getByRole('checkbox', {name: /^Sin daño/}));
+    await userEvent.click(
+      within(achievements).getByRole('checkbox', {
+        name: /^Coleccionista.*Marcado por ti el 20 dic 2026$/,
+      }),
+    );
+    expect(markAchievement.mock.calls).toEqual([
+      [{gameId: deadCells.id, achievementId: 'Sin daño', isMarked: true}],
+      [{gameId: deadCells.id, achievementId: 'Coleccionista', isMarked: false}],
+    ]);
+  });
+
+  it('shortens a long list of achievements and conceals the hidden ones', async () => {
+    games = [celeste];
+    achievementList = {
+      status: 'found',
+      achievements: [
+        listedAchievement('El final', {isHidden: true}),
+        ...['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis'].map(name => listedAchievement(name)),
+      ],
+    };
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    const achievements = await screen.findByRole('region', {name: 'Logros'});
+    expect(within(achievements).getAllByRole('checkbox')).toHaveLength(5);
+
+    await userEvent.click(within(achievements).getByRole('button', {name: 'Ver los 6 logros'}));
+    expect(within(achievements).getAllByRole('checkbox')).toHaveLength(6);
+    expect(within(achievements).queryByRole('checkbox', {name: 'El final'})).toBeNull();
+
+    await userEvent.click(
+      within(achievements).getByRole('button', {name: 'Mostrar 1 logro oculto'}),
+    );
+    expect(within(achievements).getByRole('checkbox', {name: 'El final'})).toBeDefined();
+  });
+
+  it.each([
+    ['pending', 'Estante buscará en Steam los logros de este juego cuando haya conexión.'],
+    ['notFound', 'Steam no tiene un juego con este nombre, así que no hay lista de logros.'],
+    ['found', 'Este juego no tiene logros en Steam.'],
+  ] as const)('explains why there are no achievements when they are %s', async (status, text) => {
+    games = [celeste];
+    achievementList = {status, achievements: []};
+    renderApplication();
+
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+
+    expect(await screen.findByText(text)).toBeDefined();
+    expect(screen.queryByText('Progreso')).toBeNull();
+  });
+
+  it('shows the progress on the Recientes covers of games with something achieved', async () => {
+    games = [
+      {...celeste, achievementProgress: {achievedCount: 0, totalCount: 30}},
+      {...hollowKnight, achievementProgress: {achievedCount: 21, totalCount: 63}},
+      hades,
+    ];
+    renderApplication();
+
+    const recentGames = await screen.findByRole('listbox', {name: 'Juegos recientes'});
+
+    expect(
+      within(recentGames)
+        .getAllByRole('progressbar', {hidden: true})
+        .map(bar => bar.getAttribute('aria-valuetext')),
+    ).toEqual(['21 de 63 · 33%']);
   });
 
   it('opens on Inicio with the welcome when the library is empty', async () => {

@@ -20,6 +20,7 @@ import {GameCover, GameThumbnail} from '../games/game-cover';
 import {useChooseGameImage} from '../games/use-chosen-game-image';
 import {useIsGameRunning} from '../games/use-is-game-running';
 import {useLaunchGame} from '../games/use-launch-game';
+import {AchievementsSection} from './achievements-section';
 import {ExecutablePath} from './executable-path';
 import styles from './game-details-dialog.module.css';
 import {GameActivity, GameInformation} from './game-information';
@@ -139,6 +140,7 @@ function GameDetails({game}: {game: GameSummary}) {
           </div>
           <GameInformation game={game} />
           <GameActivity playtime={game.playtime} />
+          <AchievementsSection game={game} />
           <section className={styles.section} aria-labelledby="game-files-heading">
             <h4 id="game-files-heading" className={styles.sectionHeading}>
               {messages.gameDetails.filesHeading}

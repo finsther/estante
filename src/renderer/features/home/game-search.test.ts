@@ -20,6 +20,7 @@ function game(
     isBannerChosen: false,
     hasProviderBanner: false,
     playtime: notPlayedYet,
+    achievementProgress: null,
     metadata:
       metadata === null
         ? null

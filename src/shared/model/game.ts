@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {achievementProgressSchema} from './achievement';
 
 export const gameStores = ['local', 'steam'] as const;
 
@@ -56,6 +57,8 @@ export const gameSummarySchema = z.object({
   isBannerChosen: z.boolean(),
   hasProviderBanner: z.boolean(),
   playtime: playtimeSchema,
+  // Null when nothing is known about the game's achievements or it has none.
+  achievementProgress: achievementProgressSchema.nullable(),
 });
 
 export type GameSummary = z.infer<typeof gameSummarySchema>;

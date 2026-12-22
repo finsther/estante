@@ -1,4 +1,4 @@
-import {and, count, eq, inArray, isNotNull, isNull, max, sql} from 'drizzle-orm';
+import {and, count, eq, inArray, isNotNull, isNull, max, or, sql} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/sqlite-core';
 import {basename} from 'node:path';
 import {
@@ -7,6 +7,7 @@ import {
   type MetadataProviderId,
   type Playtime,
 } from '../../../shared/model/game';
+import type {AchievementProgress} from '../../../shared/model/achievement';
 import {savedImageUrl} from '../../../shared/contract/saved-image-url';
 import type {GameLaunchDetails} from '../../ports/game-launcher';
 import type {
@@ -18,7 +19,7 @@ import type {
 } from '../../ports/game-repository';
 import type {InstalledSteamGame} from '../../ports/steam-library';
 import type {EstanteDatabase, EstanteTransaction} from './open-database';
-import {gameImages, gameLaunch, games, playSessions, providerData} from './schema';
+import {achievements, gameImages, gameLaunch, games, playSessions, providerData} from './schema';
 
 // The provider's banner, the chosen banner and the cover come from the same table, joined once for each.
 const chosenBannerImages = alias(gameImages, 'chosen_banner_images');
@@ -45,6 +46,7 @@ export class SqliteGameRepository implements GameRepository {
 
   list(): GameSummary[] {
     const playtimeByGame = this.playtimeByGame();
+    const achievementProgressByGame = this.achievementProgressByGame();
     return (
       this.database
         .select({
@@ -114,6 +116,7 @@ export class SqliteGameRepository implements GameRepository {
               hasProviderBanner: bannerFileName !== null,
               coverUrl: savedImageUrlOf(coverFileName),
               playtime: playtimeByGame.get(game.id) ?? NOT_PLAYED_YET,
+              achievementProgress: achievementProgressByGame.get(game.id) ?? null,
             };
           },
         )
@@ -136,6 +139,20 @@ export class SqliteGameRepository implements GameRepository {
       .groupBy(playSessions.gameId)
       .all();
     return new Map(rows.map(({gameId, ...playtime}) => [gameId, playtime]));
+  }
+
+  private achievementProgressByGame(): Map<number, AchievementProgress> {
+    const isAchieved = or(isNotNull(achievements.markedAt), achievements.isUnlockedInSteam);
+    const rows = this.database
+      .select({
+        gameId: achievements.gameId,
+        achievedCount: sql<number>`count(*) filter (where ${isAchieved})`,
+        totalCount: count(),
+      })
+      .from(achievements)
+      .groupBy(achievements.gameId)
+      .all();
+    return new Map(rows.map(({gameId, ...progress}) => [gameId, progress]));
   }
 
   findLaunchDetails(gameId: number): GameLaunchDetails | undefined {

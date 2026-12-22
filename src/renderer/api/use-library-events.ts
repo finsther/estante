@@ -10,12 +10,13 @@ export function useLibraryChanges(): void {
       window.estante.onLibraryChanged(() => {
         void queryClient.invalidateQueries({queryKey: queryKeys.libraryFolders});
         void queryClient.invalidateQueries({queryKey: queryKeys.games});
+        void queryClient.invalidateQueries({queryKey: queryKeys.achievements});
       }),
     [queryClient],
   );
 }
 
-// A game that stops running has a new session to show.
+// A game that stops running has a new session to show, and maybe new achievements.
 export function useRunningGamesChanges(): void {
   const queryClient = useQueryClient();
   useEffect(
@@ -23,6 +24,7 @@ export function useRunningGamesChanges(): void {
       window.estante.onRunningGamesChanged(runningGameIds => {
         queryClient.setQueryData(queryKeys.runningGames, runningGameIds);
         void queryClient.invalidateQueries({queryKey: queryKeys.games});
+        void queryClient.invalidateQueries({queryKey: queryKeys.achievements});
       }),
     [queryClient],
   );

@@ -64,6 +64,13 @@
       "when": 1797958170621,
       "tag": "0008_add_steam_games",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797958832696,
+      "tag": "0009_add_achievements",
+      "breakpoints": true
     }
   ]
 }

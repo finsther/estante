@@ -1,0 +1,51 @@
+.checkbox {
+  cursor: pointer;
+}
+
+.checkbox[data-readonly] {
+  cursor: default;
+}
+
+.box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--md-sys-color-on-surface-variant);
+  border-radius: 2px;
+  transition:
+    background-color var(--md-sys-motion-spring-effects-duration)
+      var(--md-sys-motion-spring-effects),
+    border-color var(--md-sys-motion-spring-effects-duration) var(--md-sys-motion-spring-effects);
+}
+
+.checkmark {
+  color: var(--md-sys-color-on-primary);
+  font-size: 16px;
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity var(--md-sys-motion-spring-effects-duration) var(--md-sys-motion-spring-effects),
+    transform var(--md-sys-motion-spring-fast-duration) var(--md-sys-motion-spring-fast);
+}
+
+.checkbox[data-hovered] .box {
+  border-color: var(--md-sys-color-on-surface);
+}
+
+.checkbox[data-selected] .box {
+  border-color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-primary);
+}
+
+.checkbox[data-selected] .checkmark {
+  opacity: 1;
+  transform: none;
+}
+
+.checkbox[data-focus-visible] {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
