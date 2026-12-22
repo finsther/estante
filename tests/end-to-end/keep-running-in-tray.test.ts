@@ -9,9 +9,12 @@ test('keeps running in the tray when its window closes, until told otherwise', a
     application.evaluate(electronModule =>
       electronModule.BrowserWindow.getAllWindows()[0]?.isVisible(),
     );
+  // Closing the last window may quit Estante, so it closes only once this call has answered.
   const closeMainWindow = (): Promise<void> =>
     application.evaluate(electronModule => {
-      electronModule.BrowserWindow.getAllWindows()[0]?.close();
+      setImmediate(() => {
+        electronModule.BrowserWindow.getAllWindows()[0]?.close();
+      });
     });
   await expect(mainWindow.getByRole('heading', {name: 'Empieza tu biblioteca'})).toBeVisible();
 
@@ -31,12 +34,18 @@ test('keeps running in the tray when its window closes, until told otherwise', a
   await expect(systemCard.getByRole('switch', {name: 'Iniciar con Windows'})).toBeDisabled();
   await systemCard.screenshot({path: 'test-results/settings-system.png'});
 
-  await closeMainWindow();
-  await expect
-    .poll(() =>
-      application.evaluate(electronModule => electronModule.BrowserWindow.getAllWindows().length),
-    )
-    .toBe(0);
-
-  await application.close();
+  // Without the tray, closing the window quits Estante; only macOS keeps apps running without windows.
+  if (process.platform === 'darwin') {
+    await closeMainWindow();
+    await expect
+      .poll(() =>
+        application.evaluate(electronModule => electronModule.BrowserWindow.getAllWindows().length),
+      )
+      .toBe(0);
+    await application.close();
+  } else {
+    const applicationClosed = application.waitForEvent('close');
+    await closeMainWindow();
+    await applicationClosed;
+  }
 });
