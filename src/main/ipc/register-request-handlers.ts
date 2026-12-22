@@ -32,7 +32,7 @@ import type {ChosenImageReader} from '../ports/chosen-image-reader';
 import type {FileExplorer} from '../ports/file-explorer';
 import type {GameImageRepository} from '../ports/game-image-repository';
 import type {GameMetadataRepository} from '../ports/game-metadata-repository';
-import type {GameLauncher} from '../ports/game-launcher';
+import type {GameLaunchers} from '../ports/game-launcher';
 import type {GameRepository} from '../ports/game-repository';
 import type {ImageFileStore} from '../ports/image-file-store';
 import type {LibraryEvents} from '../ports/library-events';
@@ -45,7 +45,7 @@ import {isTrustedSender} from './is-trusted-sender';
 
 export interface RequestHandlerDependencies extends AddLibraryFolderDependencies {
   readonly games: GameRepository;
-  readonly launcher: GameLauncher;
+  readonly launchers: GameLaunchers;
   readonly playtime: PlaytimeTracker | undefined;
   readonly fileExplorer: FileExplorer;
   readonly images: GameImageRepository;
@@ -130,7 +130,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
   const {
     libraryFolders,
     games,
-    launcher,
+    launchers,
     playtime,
     fileExplorer,
     images,
@@ -196,7 +196,9 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
 
   handle(requestChannels.listGames, () => games.list());
 
-  handle(requestChannels.launchGame, ({gameId}) => launchGame({games, launcher, playtime}, gameId));
+  handle(requestChannels.launchGame, ({gameId}) =>
+    launchGame({games, launchers, playtime}, gameId),
+  );
 
   handle(requestChannels.listRunningGames, () => playtime?.runningGameIds() ?? []);
 

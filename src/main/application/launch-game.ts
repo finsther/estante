@@ -1,17 +1,29 @@
 import {failure, type Result} from '../../shared/result';
-import type {GameLauncher} from '../ports/game-launcher';
+import type {GameLaunchDetails, GameLaunchers} from '../ports/game-launcher';
 import type {GameRepository} from '../ports/game-repository';
 import type {PlaytimeTracker} from './playtime-tracker';
 
 export interface LaunchGameDependencies {
   readonly games: GameRepository;
-  readonly launcher: GameLauncher;
+  readonly launchers: GameLaunchers;
   // Undefined where Estante cannot read running processes, which today is anywhere but Windows.
   readonly playtime: Pick<PlaytimeTracker, 'watch' | 'runningGameIds'> | undefined;
 }
 
+function launchFromItsStore(
+  launchers: GameLaunchers,
+  launchDetails: GameLaunchDetails,
+): Promise<Result<undefined, 'launchFailed'>> {
+  switch (launchDetails.store) {
+    case 'local':
+      return launchers.local.launch(launchDetails);
+    case 'steam':
+      return launchers.steam.launch(launchDetails);
+  }
+}
+
 export async function launchGame(
-  {games, launcher, playtime}: LaunchGameDependencies,
+  {games, launchers, playtime}: LaunchGameDependencies,
   gameId: number,
 ): Promise<Result<undefined, 'unknownGame' | 'alreadyRunning' | 'launchFailed'>> {
   const launchDetails = games.findLaunchDetails(gameId);
@@ -22,10 +34,7 @@ export async function launchGame(
   if (playtime?.runningGameIds().includes(gameId) === true) {
     return failure('alreadyRunning');
   }
-  if (launchDetails.store !== 'local') {
-    return failure('launchFailed');
-  }
-  const result = await launcher.launch(launchDetails);
+  const result = await launchFromItsStore(launchers, launchDetails);
   if (result.ok) {
     playtime?.watch(gameId, launchDetails);
   }

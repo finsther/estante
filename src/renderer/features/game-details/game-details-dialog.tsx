@@ -143,17 +143,20 @@ function GameDetails({game}: {game: GameSummary}) {
             <h4 id="game-files-heading" className={styles.sectionHeading}>
               {messages.gameDetails.filesHeading}
             </h4>
-            {game.executablePath !== null && (
-              <div className={styles.fileRow}>
-                <Icon name="terminal" className={styles.fileIcon} />
-                <div className={styles.file}>
-                  <small className={styles.fileKind}>
-                    {messages.gameDetails.executable(storeName)}
-                  </small>
-                  <ExecutablePath path={game.executablePath} />
-                </div>
+            <div className={styles.fileRow}>
+              <Icon
+                name={game.executablePath === null ? 'folder' : 'terminal'}
+                className={styles.fileIcon}
+              />
+              <div className={styles.file}>
+                <small className={styles.fileKind}>
+                  {game.executablePath === null
+                    ? messages.gameDetails.gameFolder(storeName)
+                    : messages.gameDetails.executable(storeName)}
+                </small>
+                <ExecutablePath path={game.executablePath ?? game.gameFolderPath} />
               </div>
-            )}
+            </div>
             <div className={styles.fileActions}>
               <Button
                 variant="text"
@@ -164,16 +167,18 @@ function GameDetails({game}: {game: GameSummary}) {
               >
                 {messages.gameDetails.showInFolder}
               </Button>
-              <Button
-                variant="text"
-                iconName="swap_horiz"
-                isDisabled={changeExecutable.isPending}
-                onPress={() => {
-                  changeExecutable.mutate(game);
-                }}
-              >
-                {messages.gameDetails.changeExecutable}
-              </Button>
+              {game.executablePath !== null && (
+                <Button
+                  variant="text"
+                  iconName="swap_horiz"
+                  isDisabled={changeExecutable.isPending}
+                  onPress={() => {
+                    changeExecutable.mutate(game);
+                  }}
+                >
+                  {messages.gameDetails.changeExecutable}
+                </Button>
+              )}
             </div>
           </section>
           <GameImagesSection game={game} />

@@ -14,7 +14,7 @@ function hasErrorCode(error: unknown, code: string): boolean {
   return error instanceof Error && 'code' in error && error.code === code;
 }
 
-export class DetachedProcessGameLauncher implements GameLauncher {
+export class DetachedProcessGameLauncher implements GameLauncher<LocalGameLaunchDetails> {
   constructor(private readonly platform: NodeJS.Platform = process.platform) {}
 
   async launch({executablePath, gameFolderPath}: LocalGameLaunchDetails): Promise<LaunchResult> {

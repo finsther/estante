@@ -29,6 +29,7 @@ import {ShellFileExplorer} from './infrastructure/shell/shell-file-explorer';
 import {ShellWebBrowser} from './infrastructure/shell/shell-web-browser';
 import {FileSystemSteamLibrary} from './infrastructure/steam/file-system-steam-library';
 import {findSteamFolder} from './infrastructure/steam/find-steam-folder';
+import {SteamProtocolGameLauncher} from './infrastructure/steam/steam-protocol-game-launcher';
 import {
   ElectronLoginItem,
   START_IN_TRAY_ARGUMENT,
@@ -165,7 +166,10 @@ async function start(): Promise<void> {
     apiKeys,
     settings,
     loginItem,
-    launcher: new DetachedProcessGameLauncher(),
+    launchers: {
+      local: new DetachedProcessGameLauncher(),
+      steam: new SteamProtocolGameLauncher(),
+    },
     playtime,
     fileExplorer: new ShellFileExplorer(),
     images,

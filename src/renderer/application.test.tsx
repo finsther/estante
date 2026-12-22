@@ -79,6 +79,15 @@ const hades: GameSummary = {
   },
 };
 
+const deadCells: GameSummary = {
+  ...celeste,
+  id: 10,
+  name: 'Dead Cells',
+  store: 'steam',
+  executablePath: null,
+  gameFolderPath: 'D:\\SteamLibrary\\steamapps\\common\\Dead Cells',
+};
+
 let games: GameSummary[];
 let libraryFolders: LibraryFolder[];
 let addLibraryFolderResult: Awaited<ReturnType<EstanteApi['addLibraryFolder']>>;
@@ -718,6 +727,25 @@ describe('Application', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(detailsButton);
     });
+  });
+
+  it('leaves the executable of a Steam game to Steam', async () => {
+    games = [deadCells];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    const details = screen.getByRole('dialog', {name: 'Detalles del juego'});
+
+    expect(within(details).getByText('Carpeta · Steam')).toBeDefined();
+    expect(within(details).getByTitle(deadCells.gameFolderPath)).toBeDefined();
+    expect(within(details).queryByRole('button', {name: 'Cambiar ejecutable'})).toBeNull();
+    await userEvent.click(within(details).getByRole('button', {name: 'Jugar'}));
+    expect(await screen.findByText('Abriendo Dead Cells en Steam.')).toBeDefined();
+
+    launchGameResult = {ok: false, error: {code: 'launchFailed'}};
+    await userEvent.click(within(details).getByRole('button', {name: 'Jugar'}));
+    expect(
+      await screen.findByText('No se pudo abrir Dead Cells. Revisa que Steam siga instalado.'),
+    ).toBeDefined();
   });
 
   it('adds a cover from Detalles and says when the image cannot be opened', async () => {
