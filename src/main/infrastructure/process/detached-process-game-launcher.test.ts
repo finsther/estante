@@ -24,7 +24,7 @@ describe('DetachedProcessGameLauncher', () => {
     const launcher = new DetachedProcessGameLauncher();
 
     await expect(
-      launcher.launch({executablePath: process.execPath, gameFolderPath: tmpdir()}),
+      launcher.launch({store: 'local', executablePath: process.execPath, gameFolderPath: tmpdir()}),
     ).resolves.toEqual({ok: true, value: undefined});
   });
 
@@ -33,6 +33,7 @@ describe('DetachedProcessGameLauncher', () => {
 
     await expect(
       launcher.launch({
+        store: 'local',
         executablePath: join(tmpdir(), 'estante-missing-game', 'game.exe'),
         gameFolderPath: tmpdir(),
       }),
@@ -44,7 +45,9 @@ describe('DetachedProcessGameLauncher', () => {
     const executablePath = await createFileWithoutPermissionToRun();
     const launcher = new DetachedProcessGameLauncher('win32');
 
-    await expect(launcher.launch({executablePath, gameFolderPath: tmpdir()})).resolves.toEqual({
+    await expect(
+      launcher.launch({store: 'local', executablePath, gameFolderPath: tmpdir()}),
+    ).resolves.toEqual({
       ok: true,
       value: undefined,
     });
@@ -56,7 +59,9 @@ describe('DetachedProcessGameLauncher', () => {
     const executablePath = await createFileWithoutPermissionToRun();
     const launcher = new DetachedProcessGameLauncher('win32');
 
-    await expect(launcher.launch({executablePath, gameFolderPath: tmpdir()})).resolves.toEqual({
+    await expect(
+      launcher.launch({store: 'local', executablePath, gameFolderPath: tmpdir()}),
+    ).resolves.toEqual({
       ok: false,
       error: {code: 'launchFailed'},
     });

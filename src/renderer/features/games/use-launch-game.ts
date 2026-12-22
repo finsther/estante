@@ -11,8 +11,8 @@ export function useLaunchGame() {
     onSuccess: (result, game) => {
       showMessage(
         result.ok
-          ? messages.games.launching(game.name)
-          : messages.games.launchErrors[result.error.code](game.name),
+          ? messages.games.launching(game.name, game.store)
+          : messages.games.launchErrors[result.error.code](game.name, game.store),
       );
     },
   });

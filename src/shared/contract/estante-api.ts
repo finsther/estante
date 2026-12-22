@@ -16,6 +16,7 @@ export interface EstanteApi {
   removeLibraryFolder(
     request: RequestOf<RequestChannels['removeLibraryFolder']>,
   ): Promise<ResponseOf<RequestChannels['removeLibraryFolder']>>;
+  syncSteamLibrary(): Promise<ResponseOf<RequestChannels['syncSteamLibrary']>>;
   listGames(): Promise<ResponseOf<RequestChannels['listGames']>>;
   launchGame(
     request: RequestOf<RequestChannels['launchGame']>,
@@ -51,6 +52,12 @@ export interface EstanteApi {
   chooseProviderGame(
     request: RequestOf<RequestChannels['chooseProviderGame']>,
   ): Promise<ResponseOf<RequestChannels['chooseProviderGame']>>;
+  listAchievements(
+    request: RequestOf<RequestChannels['listAchievements']>,
+  ): Promise<ResponseOf<RequestChannels['listAchievements']>>;
+  markAchievement(
+    request: RequestOf<RequestChannels['markAchievement']>,
+  ): Promise<ResponseOf<RequestChannels['markAchievement']>>;
   getMetadataProviderSettings(
     request: RequestOf<RequestChannels['getMetadataProviderSettings']>,
   ): Promise<ResponseOf<RequestChannels['getMetadataProviderSettings']>>;

@@ -1,47 +1,9 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "cb38bb0c-a009-4d24-8920-5f4f87c5163a",
+  "id": "2487b82d-fe7b-4337-8b6e-71dcdb0a8157",
   "prevId": "804ef346-0401-4cc0-9b2a-8960de280f87",
   "tables": {
-    "game_edits": {
-      "name": "game_edits",
-      "columns": {
-        "game_id": {
-          "name": "game_id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "edits": {
-          "name": "edits",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "game_edits_game_id_games_id_fk": {
-          "name": "game_edits_game_id_games_id_fk",
-          "tableFrom": "game_edits",
-          "tableTo": "games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "game_images": {
       "name": "game_images",
       "columns": {
@@ -123,7 +85,7 @@
           "name": "executable_path",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "game_folder_path": {
@@ -200,12 +162,27 @@
           "notNull": false,
           "autoincrement": false
         },
+        "store_name": {
+          "name": "store_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "added_at": {
           "name": "added_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "is_installed": {
+          "name": "is_installed",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
         },
         "is_hidden": {
           "name": "is_hidden",

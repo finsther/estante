@@ -4,6 +4,7 @@ import type {GameSummary} from '../../../shared/model/game';
 import {Icon} from '../../components/icon';
 import {IconButton} from '../../components/icon-button';
 import {messages} from '../../messages';
+import {AchievementProgressBar} from '../games/achievement-progress-bar';
 import {GameCover} from '../games/game-cover';
 import styles from './recent-games-shelf.module.css';
 
@@ -126,7 +127,15 @@ export function RecentGamesShelf({
           >
             {game => (
               <ListBoxItem className={styles.coverItem} textValue={game.name}>
-                <GameCover gameName={game.name} coverUrl={game.coverUrl} className={styles.cover} />
+                <GameCover gameName={game.name} coverUrl={game.coverUrl} className={styles.cover}>
+                  {game.achievementProgress !== null &&
+                    game.achievementProgress.achievedCount > 0 && (
+                      <AchievementProgressBar
+                        progress={game.achievementProgress}
+                        className={styles.progress}
+                      />
+                    )}
+                </GameCover>
               </ListBoxItem>
             )}
           </ListBox>

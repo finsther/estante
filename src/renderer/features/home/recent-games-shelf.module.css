@@ -80,6 +80,11 @@
   width: 100%;
 }
 
+.progress {
+  position: absolute;
+  inset: auto var(--spacing-2) var(--spacing-2);
+}
+
 .whole-library-link {
   display: flex;
   flex: 0 0 144px;

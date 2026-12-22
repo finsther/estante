@@ -1,4 +1,4 @@
-import {and, count, eq, max, sql} from 'drizzle-orm';
+import {and, count, eq, inArray, isNotNull, isNull, max, or, sql} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/sqlite-core';
 import {basename} from 'node:path';
 import {
@@ -7,6 +7,7 @@ import {
   type MetadataProviderId,
   type Playtime,
 } from '../../../shared/model/game';
+import type {AchievementProgress} from '../../../shared/model/achievement';
 import {
   gameInformationEditsSchema,
   withEdits,
@@ -14,9 +15,24 @@ import {
 } from '../../../shared/model/game-information';
 import {savedImageUrl} from '../../../shared/contract/saved-image-url';
 import type {GameLaunchDetails} from '../../ports/game-launcher';
-import type {GameRepository, LocalGameEntry, NewLocalGame} from '../../ports/game-repository';
+import type {
+  GameRepository,
+  KnownSteamGame,
+  LocalGameEntry,
+  NewLocalGame,
+  SteamGameChanges,
+} from '../../ports/game-repository';
+import type {InstalledSteamGame} from '../../ports/steam-library';
 import type {EstanteDatabase, EstanteTransaction} from './open-database';
-import {gameEdits, gameImages, gameLaunch, games, playSessions, providerData} from './schema';
+import {
+  achievements,
+  gameEdits,
+  gameImages,
+  gameLaunch,
+  games,
+  playSessions,
+  providerData,
+} from './schema';
 
 // The provider's banner, the chosen banner and the cover come from the same table, joined once for each.
 const chosenBannerImages = alias(gameImages, 'chosen_banner_images');
@@ -27,6 +43,7 @@ function savedImageUrlOf(fileName: string | null): string | null {
 }
 
 const LOCAL_STORE = 'local';
+const STEAM_STORE = 'steam';
 const SHOWN_METADATA_PROVIDER: MetadataProviderId = 'rawg';
 const NOT_PLAYED_YET: Playtime = {
   totalMilliseconds: 0,
@@ -42,11 +59,13 @@ export class SqliteGameRepository implements GameRepository {
 
   list(): GameSummary[] {
     const playtimeByGame = this.playtimeByGame();
+    const achievementProgressByGame = this.achievementProgressByGame();
     return (
       this.database
         .select({
           id: games.id,
           store: games.store,
+          storeName: games.storeName,
           executablePath: gameLaunch.executablePath,
           gameFolderPath: gameLaunch.gameFolderPath,
           addedAt: games.addedAt,
@@ -81,7 +100,7 @@ export class SqliteGameRepository implements GameRepository {
         )
         .leftJoin(coverImages, and(eq(coverImages.gameId, games.id), eq(coverImages.kind, 'cover')))
         .leftJoin(gameEdits, eq(gameEdits.gameId, games.id))
-        .where(eq(games.isHidden, false))
+        .where(and(eq(games.isHidden, false), eq(games.isInstalled, true)))
         .all()
         .map(
           ({
@@ -90,10 +109,11 @@ export class SqliteGameRepository implements GameRepository {
             bannerFileName,
             chosenBannerFileName,
             coverFileName,
+            storeName,
             storedEdits,
             ...game
           }) => {
-            // Metadata saved by an older version may not fit today's shape; the game still shows by its folder name.
+            // Metadata saved by an older version may not fit today's shape; the game still shows by its own name.
             const storedGameMetadata = gameMetadataSchema
               .nullable()
               .catch(null)
@@ -103,7 +123,7 @@ export class SqliteGameRepository implements GameRepository {
                 ? null
                 : {...storedGameMetadata, providerGameId};
             const originalInformation: GameInformation = {
-              name: providerGame?.name ?? basename(game.gameFolderPath),
+              name: providerGame?.name ?? storeName ?? basename(game.gameFolderPath),
               genres: providerGame?.genres ?? [],
               developers: providerGame?.developers ?? [],
               releaseYear: providerGame?.releaseYear ?? null,
@@ -127,6 +147,7 @@ export class SqliteGameRepository implements GameRepository {
               hasProviderBanner: bannerFileName !== null,
               coverUrl: savedImageUrlOf(coverFileName),
               playtime: playtimeByGame.get(game.id) ?? NOT_PLAYED_YET,
+              achievementProgress: achievementProgressByGame.get(game.id) ?? null,
             };
           },
         )
@@ -151,32 +172,73 @@ export class SqliteGameRepository implements GameRepository {
     return new Map(rows.map(({gameId, ...playtime}) => [gameId, playtime]));
   }
 
-  findLaunchDetails(gameId: number): GameLaunchDetails | undefined {
-    return this.database
+  private achievementProgressByGame(): Map<number, AchievementProgress> {
+    const isAchieved = or(isNotNull(achievements.markedAt), achievements.isUnlockedInSteam);
+    const rows = this.database
       .select({
+        gameId: achievements.gameId,
+        achievedCount: sql<number>`count(*) filter (where ${isAchieved})`,
+        totalCount: count(),
+      })
+      .from(achievements)
+      .groupBy(achievements.gameId)
+      .all();
+    return new Map(rows.map(({gameId, ...progress}) => [gameId, progress]));
+  }
+
+  findLaunchDetails(gameId: number): GameLaunchDetails | undefined {
+    const launch = this.database
+      .select({
+        store: games.store,
+        storeGameId: games.storeGameId,
         executablePath: gameLaunch.executablePath,
         gameFolderPath: gameLaunch.gameFolderPath,
       })
       .from(gameLaunch)
+      .innerJoin(games, eq(games.id, gameLaunch.gameId))
       .where(eq(gameLaunch.gameId, gameId))
       .get();
+    if (launch === undefined) {
+      return undefined;
+    }
+    const {store, storeGameId, executablePath, gameFolderPath} = launch;
+    if (store === STEAM_STORE) {
+      return {store, appId: storeGameId, gameFolderPath};
+    }
+    return executablePath === null ? undefined : {store, executablePath, gameFolderPath};
   }
 
   findLocalGameByFolder(gameFolderPath: string): LocalGameEntry | undefined {
     return this.database
-      .select({id: games.id, isHidden: games.isHidden})
+      .select({id: games.id, gameFolderPath: games.storeGameId, isHidden: games.isHidden})
       .from(games)
       .where(and(eq(games.store, LOCAL_STORE), eq(games.storeGameId, gameFolderPath)))
       .get();
   }
 
-  listLocalGameFolderPaths(): Set<string> {
-    const localGames = this.database
-      .select({storeGameId: games.storeGameId})
+  listLocalGames(): LocalGameEntry[] {
+    return this.database
+      .select({id: games.id, gameFolderPath: games.storeGameId, isHidden: games.isHidden})
       .from(games)
       .where(eq(games.store, LOCAL_STORE))
       .all();
-    return new Set(localGames.map(game => game.storeGameId));
+  }
+
+  listSteamGames(): KnownSteamGame[] {
+    return this.database
+      .select({
+        id: games.id,
+        appId: games.storeGameId,
+        storeName: games.storeName,
+        gameFolderPath: gameLaunch.gameFolderPath,
+        isHidden: games.isHidden,
+        isInstalled: games.isInstalled,
+      })
+      .from(games)
+      .innerJoin(gameLaunch, eq(gameLaunch.gameId, games.id))
+      .where(eq(games.store, STEAM_STORE))
+      .all()
+      .map(({storeName, ...game}) => ({...game, name: storeName ?? basename(game.gameFolderPath)}));
   }
 
   addLocalGame(newGame: NewLocalGame): number {
@@ -191,11 +253,48 @@ export class SqliteGameRepository implements GameRepository {
     });
   }
 
+  saveSteamGames({newGames, updatedGames, uninstalledGameIds, addedAt}: SteamGameChanges): void {
+    this.database.transaction(transaction => {
+      for (const newGame of newGames) {
+        insertSteamGame(transaction, newGame, addedAt);
+      }
+      for (const {gameId, appId, name, gameFolderPath} of updatedGames) {
+        transaction
+          .update(games)
+          .set({
+            store: STEAM_STORE,
+            storeGameId: appId,
+            storeName: name,
+            // Removing the scanned folder must not take a Steam game with it.
+            libraryFolderId: null,
+            isInstalled: true,
+          })
+          .where(eq(games.id, gameId))
+          .run();
+        transaction
+          .update(gameLaunch)
+          .set({gameFolderPath, executablePath: null})
+          .where(eq(gameLaunch.gameId, gameId))
+          .run();
+        // Steam's name may find the game where the name of its folder did not.
+        transaction
+          .delete(providerData)
+          .where(and(eq(providerData.gameId, gameId), isNull(providerData.providerGameId)))
+          .run();
+      }
+      transaction
+        .update(games)
+        .set({isInstalled: false})
+        .where(inArray(games.id, [...uninstalledGameIds]))
+        .run();
+    });
+  }
+
   changeExecutable(gameId: number, executablePath: string): boolean {
     const {changes} = this.database
       .update(gameLaunch)
       .set({executablePath})
-      .where(eq(gameLaunch.gameId, gameId))
+      .where(and(eq(gameLaunch.gameId, gameId), isNotNull(gameLaunch.executablePath)))
       .run();
     return changes > 0;
   }
@@ -226,4 +325,17 @@ function insertLocalGame(transaction: EstanteTransaction, newGame: NewLocalGame)
     })
     .run();
   return id;
+}
+
+function insertSteamGame(
+  transaction: EstanteTransaction,
+  {appId, name, gameFolderPath}: InstalledSteamGame,
+  addedAt: Date,
+): void {
+  const {id} = transaction
+    .insert(games)
+    .values({store: STEAM_STORE, storeGameId: appId, storeName: name, addedAt})
+    .returning({id: games.id})
+    .get();
+  transaction.insert(gameLaunch).values({gameId: id, gameFolderPath}).run();
 }

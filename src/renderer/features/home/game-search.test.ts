@@ -18,6 +18,7 @@ function game(id: number, name: string, information: Partial<GameInformation> = 
     isBannerChosen: false,
     hasProviderBanner: false,
     playtime: notPlayedYet,
+    achievementProgress: null,
     metadata: null,
   };
 }

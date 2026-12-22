@@ -17,6 +17,7 @@ function gameAddedOnDay(day: number): GameSummary {
     isBannerChosen: false,
     hasProviderBanner: false,
     playtime: notPlayedYet,
+    achievementProgress: null,
     metadata: null,
   };
 }

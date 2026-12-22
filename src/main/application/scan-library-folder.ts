@@ -1,5 +1,6 @@
 import {failure, success, type Result} from '../../shared/result';
 import {chooseMainExecutable} from '../domain/choose-main-executable';
+import {isInsideFolder} from '../domain/windows-path';
 import type {Clock} from '../ports/clock';
 import type {GameRepository, NewLocalGame} from '../ports/game-repository';
 import type {LibraryEvents} from '../ports/library-events';
@@ -60,12 +61,16 @@ async function scanLibraryFolder(
     return success({addedGameCount: 0});
   }
 
-  const knownGameFolderPaths = games.listLocalGameFolderPaths();
+  const knownGameFolderPaths = new Set(games.listLocalGames().map(game => game.gameFolderPath));
+  const steamGames = games.listSteamGames();
   const newGames = listing.gameFolders
     .filter(gameFolder => !knownGameFolderPaths.has(gameFolder.path))
     .flatMap((gameFolder): NewLocalGame[] => {
       const mainExecutable = chooseMainExecutable(gameFolder.name, gameFolder.executables);
-      if (mainExecutable === undefined) {
+      if (
+        mainExecutable === undefined ||
+        steamGames.some(game => isInsideFolder(mainExecutable.absolutePath, game.gameFolderPath))
+      ) {
         return [];
       }
       return [

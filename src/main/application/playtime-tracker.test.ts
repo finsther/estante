@@ -6,15 +6,21 @@ import {
   PlaytimeTracker,
   PROCESS_CHECK_INTERVAL_IN_MILLISECONDS,
   SESSION_GRACE_IN_MILLISECONDS,
-  STARTUP_WINDOW_IN_MILLISECONDS,
+  STARTUP_WINDOWS_IN_MILLISECONDS,
 } from './playtime-tracker';
 
 const MINUTE = 60_000;
 const launchedAt = new Date('2026-12-21T20:00:00Z');
 const hades = {
+  store: 'local',
   executablePath: 'D:\\Juegos\\Hades\\Hades.exe',
   gameFolderPath: 'D:\\Juegos\\Hades',
-};
+} as const;
+const hadesInSteam = {
+  store: 'steam',
+  appId: '1145360',
+  gameFolderPath: 'D:\\Juegos\\Hades',
+} as const;
 
 function process(executablePath: string): RunningProcess {
   return {executableName: executablePath.split('\\').at(-1) ?? '', executablePath};
@@ -129,11 +135,44 @@ describe('PlaytimeTracker', () => {
   it('stops waiting for a game that never starts', () => {
     tracker.watch(hadesId, hades);
 
-    closeGameFor(STARTUP_WINDOW_IN_MILLISECONDS);
+    closeGameFor(STARTUP_WINDOWS_IN_MILLISECONDS.local);
     playFor(MINUTE);
 
     expect(playtimeOfHades()?.sessionCount).toBe(0);
     expect(runningGamesChanged).not.toHaveBeenCalled();
+  });
+
+  it('waits while Steam updates the game and counts only from when it opens', () => {
+    tracker.watch(hadesId, hadesInSteam);
+
+    closeGameFor(20 * MINUTE);
+    playFor(10 * MINUTE);
+    closeGameFor(SESSION_GRACE_IN_MILLISECONDS);
+
+    expect(playtimeOfHades()).toMatchObject({
+      totalMilliseconds: 10 * MINUTE - PROCESS_CHECK_INTERVAL_IN_MILLISECONDS,
+      sessionCount: 1,
+    });
+  });
+
+  it('waits again from the last time the game was opened', () => {
+    tracker.watch(hadesId, hadesInSteam);
+    closeGameFor(STARTUP_WINDOWS_IN_MILLISECONDS.steam - MINUTE);
+
+    tracker.watch(hadesId, hadesInSteam);
+    closeGameFor(10 * MINUTE);
+    playFor(MINUTE);
+
+    expect(tracker.runningGameIds()).toEqual([hadesId]);
+  });
+
+  it('gives up on a Steam game that never opens', () => {
+    tracker.watch(hadesId, hadesInSteam);
+
+    closeGameFor(STARTUP_WINDOWS_IN_MILLISECONDS.steam);
+    playFor(MINUTE);
+
+    expect(playtimeOfHades()?.sessionCount).toBe(0);
   });
 
   it('saves the session every minute so a crash loses at most a minute', () => {
@@ -208,11 +247,35 @@ describe('gameProcessMatcher', () => {
 
   it('counts only the executable of a game kept at the root of a drive', () => {
     const isRootGame = gameProcessMatcher({
+      store: 'local',
       executablePath: 'E:\\Juego.exe',
       gameFolderPath: 'E:\\',
     });
 
     expect(isRootGame(process('E:\\Juego.exe'))).toBe(true);
     expect(isRootGame(process('E:\\Otro\\Programa.exe'))).toBe(false);
+  });
+
+  it("never counts Steam's own programs or the installers a game brings", () => {
+    const isSteamGame = gameProcessMatcher({
+      store: 'steam',
+      appId: '1145360',
+      gameFolderPath: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Hades',
+    });
+    const steamFolder = 'C:\\Program Files (x86)\\Steam';
+    const gameFolder = `${steamFolder}\\steamapps\\common\\Hades`;
+
+    expect(isSteamGame(process(`${gameFolder}\\x64\\Hades.exe`))).toBe(true);
+    for (const otherProgram of [
+      `${steamFolder}\\steam.exe`,
+      `${steamFolder}\\GameOverlayUI.exe`,
+      `${steamFolder}\\bin\\cef\\cef.win7x64\\steamwebhelper.exe`,
+      `${steamFolder}\\steamapps\\common\\Hades II\\Hades2.exe`,
+      `${gameFolder}\\steamwebhelper.exe`,
+      `${gameFolder}\\_CommonRedist\\vcredist\\2019\\VC_redist.x64.exe`,
+    ]) {
+      expect(isSteamGame(process(otherProgram))).toBe(false);
+    }
+    expect(isSteamGame({executableName: 'steam.exe', executablePath: undefined})).toBe(false);
   });
 });

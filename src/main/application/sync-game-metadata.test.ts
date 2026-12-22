@@ -69,6 +69,32 @@ describe('syncGameMetadata', () => {
     expect(library.libraryChanged).toHaveBeenCalledOnce();
   });
 
+  it('looks a Steam game up by the name in its manifest, not by its folder', async () => {
+    const gameId = addGame('HollowKnightGame');
+    await createSync()();
+    expect(findGame).toHaveBeenLastCalledWith('HollowKnightGame');
+
+    library.games.saveSteamGames({
+      newGames: [],
+      updatedGames: [
+        {
+          gameId,
+          appId: '367520',
+          name: 'hollow knight',
+          gameFolderPath: '/games/HollowKnightGame',
+        },
+      ],
+      uninstalledGameIds: [],
+      addedAt: fetchedAt,
+    });
+    await createSync()();
+
+    expect(findGame).toHaveBeenLastCalledWith('hollow knight');
+    expect(library.images.listBannersAwaitingDownload('rawg')).toMatchObject([
+      {gameId, imageUrl: hollowKnight.bannerImageUrl},
+    ]);
+  });
+
   it('keeps the folder name and does not ask again for a game the provider does not have', async () => {
     addGame('NTEGlobal');
     const sync = createSync();

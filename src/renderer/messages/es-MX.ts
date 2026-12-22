@@ -1,3 +1,4 @@
+import type {AchievementProgress} from '../../shared/model/achievement';
 import type {GameStore, MetadataProviderId, Playtime} from '../../shared/model/game';
 import {
   GAME_NAME_MAXIMUM_LENGTH,
@@ -12,6 +13,7 @@ const ratingFormat = new Intl.NumberFormat(locale, {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
+const percentFormat = new Intl.NumberFormat(locale, {style: 'percent', maximumFractionDigits: 0});
 const listFormat = new Intl.ListFormat(locale, {style: 'long', type: 'conjunction'});
 const dateTimeFormat = new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeStyle: 'short'});
 const dateFormat = new Intl.DateTimeFormat(locale, {dateStyle: 'medium'});
@@ -83,6 +85,23 @@ function sessionCount(count: number): string {
   return numberFormat.format(count);
 }
 
+// Rounded down, so only a game with every achievement reads 100%.
+function achievementPercentage({achievedCount, totalCount}: AchievementProgress): number {
+  return Math.floor((achievedCount / totalCount) * 100);
+}
+
+function achievementProgressText(progress: AchievementProgress): string {
+  const {achievedCount, totalCount} = progress;
+  const percentage = percentFormat.format(achievementPercentage(progress) / 100);
+  return `${numberFormat.format(achievedCount)} de ${numberFormat.format(totalCount)} · ${percentage}`;
+}
+
+function achievementCount(count: number): string {
+  return pluralRules.select(count) === 'one'
+    ? `${numberFormat.format(count)} logro`
+    : `${numberFormat.format(count)} logros`;
+}
+
 function greeting(now: Date): string {
   const hour = now.getHours();
   if (hour >= 5 && hour < 12) {
@@ -103,7 +122,7 @@ function clockTime(now: Date): {time: string; dayPeriod: string | undefined} {
   };
 }
 
-const stores: Record<GameStore, string> = {local: 'Local'};
+const stores: Record<GameStore, string> = {local: 'Local', steam: 'Steam'};
 
 const metadataProviders: Record<MetadataProviderId, string> = {rawg: 'RAWG'};
 
@@ -154,10 +173,13 @@ export const spanishMexicoMessages = {
     play: 'Jugar',
     playing: 'Jugando',
     playGame: (gameName: string) => `Jugar ${gameName}`,
-    launching: (gameName: string) => `Abriendo ${gameName}.`,
+    launching: (gameName: string, store: GameStore) =>
+      store === 'local' ? `Abriendo ${gameName}.` : `Abriendo ${gameName} en ${stores[store]}.`,
     launchErrors: {
-      launchFailed: (gameName: string) =>
-        `No se pudo abrir ${gameName}. Revisa que el ejecutable siga en su carpeta.`,
+      launchFailed: (gameName: string, store: GameStore) =>
+        store === 'local'
+          ? `No se pudo abrir ${gameName}. Revisa que el ejecutable siga en su carpeta.`
+          : `No se pudo abrir ${gameName}. Revisa que ${stores[store]} siga instalado.`,
       unknownGame: (gameName: string) => `${gameName} ya no está en tu biblioteca.`,
       alreadyRunning: (gameName: string) => `${gameName} ya está abierto.`,
     },
@@ -197,6 +219,32 @@ export const spanishMexicoMessages = {
     lastPlayedDay,
     sessionCount,
   },
+  achievements: {
+    heading: 'Logros',
+    progress: 'Progreso',
+    progressValue: achievementProgressText,
+    help: {
+      local: 'La lista viene de Steam. Marca los que ya conseguiste.',
+      steam: 'Los que desbloqueas en Steam aparecen solos. También puedes marcarlos tú.',
+    } satisfies Record<GameStore, string>,
+    unlockedInSteam: (unlockedAt: Date | null) =>
+      unlockedAt === null
+        ? 'Desbloqueado en Steam'
+        : `Desbloqueado en Steam el ${dateFormat.format(unlockedAt)}`,
+    markedByYou: (markedAt: Date) => `Marcado por ti el ${dateFormat.format(markedAt)}`,
+    showAll: (count: number) => `Ver los ${achievementCount(count)}`,
+    showFewer: 'Ver menos',
+    showHidden: (count: number) =>
+      pluralRules.select(count) === 'one'
+        ? 'Mostrar 1 logro oculto'
+        : `Mostrar ${numberFormat.format(count)} logros ocultos`,
+    hideHidden: 'Volver a ocultar',
+    noList: {
+      pending: 'Estante buscará en Steam los logros de este juego cuando haya conexión.',
+      notFound: 'Steam no tiene un juego con este nombre, así que no hay lista de logros.',
+      found: 'Este juego no tiene logros en Steam.',
+    },
+  },
   gameDetails: {
     title: 'Detalles del juego',
     close: 'Cerrar detalles',
@@ -207,6 +255,7 @@ export const spanishMexicoMessages = {
     undo: 'Deshacer',
     filesHeading: 'Archivos',
     executable: (storeName: string) => `Ejecutable · ${storeName}`,
+    gameFolder: (storeName: string) => `Carpeta · ${storeName}`,
     showInFolder: 'Abrir ubicación',
     changeExecutable: 'Cambiar ejecutable',
     executableChanged: (gameName: string) => `Se cambió el ejecutable de ${gameName}.`,
@@ -431,6 +480,19 @@ export const spanishMexicoMessages = {
       removeFolder: (folderPath: string) => `Quitar ${folderPath}`,
       folderRemoved: 'Se quitó la carpeta y sus juegos de tu biblioteca.',
       undo: 'Deshacer',
+    },
+    steamLibrary: {
+      heading: 'Steam',
+      title: 'Juegos instalados en Steam',
+      description: 'Estante los añade cada vez que se abre, sin usar tu cuenta.',
+      sync: 'Buscar juegos',
+      gamesAdded: (count: number) =>
+        count === 0
+          ? 'Tu biblioteca ya tiene tus juegos de Steam.'
+          : pluralRules.select(count) === 'one'
+            ? 'Se añadió 1 juego de Steam.'
+            : `Se añadieron ${gameCount(count)} de Steam.`,
+      errors: {steamNotFound: 'No se encontró Steam en este equipo.'},
     },
     system: {
       heading: 'Sistema',

@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {achievementListSchema} from '../model/achievement';
 import {
   chosenImageKindSchema,
   gameSummarySchema,
@@ -56,6 +57,13 @@ export const requestChannels = {
     name: requestChannelNames.removeLibraryFolder,
     request: z.object({libraryFolderId: z.number().int().positive()}),
     response: resultSchema(z.undefined(), ['unknownLibraryFolder']),
+  },
+  syncSteamLibrary: {
+    name: requestChannelNames.syncSteamLibrary,
+    request: z.undefined(),
+    response: resultSchema(z.object({addedGameCount: z.number().int().nonnegative()}), [
+      'steamNotFound',
+    ]),
   },
   listGames: {
     name: requestChannelNames.listGames,
@@ -137,6 +145,19 @@ export const requestChannels = {
       'providerUnavailable',
       'providerUnreachable',
     ]),
+  },
+  listAchievements: {
+    name: requestChannelNames.listAchievements,
+    request: gameRequestSchema,
+    response: achievementListSchema,
+  },
+  markAchievement: {
+    name: requestChannelNames.markAchievement,
+    request: gameRequestSchema.extend({
+      achievementId: z.string().min(1).max(256),
+      isMarked: z.boolean(),
+    }),
+    response: resultSchema(z.undefined(), ['unknownAchievement']),
   },
   getMetadataProviderSettings: {
     name: requestChannelNames.getMetadataProviderSettings,

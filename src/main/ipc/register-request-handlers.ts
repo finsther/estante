@@ -13,6 +13,7 @@ import {changeGameExecutable} from '../application/change-game-executable';
 import {chooseProviderGame} from '../application/choose-provider-game';
 import {chooseGameImage, removeChosenGameImage} from '../application/chosen-game-image';
 import {editGameInformation} from '../application/edit-game-information';
+import {listGameAchievements, markAchievement} from '../application/game-achievements';
 import {launchGame} from '../application/launch-game';
 import type {PlaytimeTracker} from '../application/playtime-tracker';
 import {openGameSourcePage} from '../application/open-game-source-page';
@@ -25,31 +26,36 @@ import type {ScanLibraryFolder} from '../application/scan-library-folder';
 import {searchProviderGames} from '../application/search-provider-games';
 import {setGameInLibrary} from '../application/set-game-in-library';
 import {showGameInFolder} from '../application/show-game-in-folder';
+import type {SyncSteamLibrary} from '../application/sync-steam-library';
 import {changeSystemSettings, readSystemSettings} from '../application/system-settings';
 import {mainProcessMessages} from '../messages/es-MX';
+import type {AchievementRepository} from '../ports/achievement-repository';
 import type {ApiKeyStore} from '../ports/api-key-store';
 import type {ChosenImageReader} from '../ports/chosen-image-reader';
 import type {FileExplorer} from '../ports/file-explorer';
 import type {GameEditRepository} from '../ports/game-edit-repository';
 import type {GameImageRepository} from '../ports/game-image-repository';
 import type {GameMetadataRepository} from '../ports/game-metadata-repository';
-import type {GameLauncher} from '../ports/game-launcher';
+import type {GameLaunchers} from '../ports/game-launcher';
 import type {GameRepository} from '../ports/game-repository';
 import type {ImageFileStore} from '../ports/image-file-store';
 import type {LibraryEvents} from '../ports/library-events';
 import type {LoginItem} from '../ports/login-item';
 import type {MetadataProviderAccess} from '../ports/metadata-provider-access';
 import type {SettingRepository} from '../ports/setting-repository';
+import type {SteamAchievementFiles} from '../ports/steam-achievement-files';
 import type {WebBrowser} from '../ports/web-browser';
 import {createRequestHandler, type RequestImplementation} from './create-request-handler';
 import {isTrustedSender} from './is-trusted-sender';
 
 export interface RequestHandlerDependencies extends AddLibraryFolderDependencies {
   readonly games: GameRepository;
-  readonly launcher: GameLauncher;
+  readonly launchers: GameLaunchers;
   readonly playtime: PlaytimeTracker | undefined;
   readonly fileExplorer: FileExplorer;
   readonly edits: GameEditRepository;
+  readonly achievements: AchievementRepository;
+  readonly steamAchievementFiles: SteamAchievementFiles;
   readonly images: GameImageRepository;
   readonly imageFiles: ImageFileStore;
   readonly chosenImages: ChosenImageReader;
@@ -61,6 +67,7 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly webBrowser: WebBrowser;
   readonly events: LibraryEvents;
   readonly scanLibraryFolder: ScanLibraryFolder;
+  readonly syncSteamLibrary: SyncSteamLibrary;
   readonly developmentServerUrl: string | undefined;
 }
 
@@ -131,7 +138,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
   const {
     libraryFolders,
     games,
-    launcher,
+    launchers,
     playtime,
     fileExplorer,
     edits,
@@ -147,6 +154,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     events,
     clock,
     scanLibraryFolder,
+    syncSteamLibrary,
     developmentServerUrl,
   } = dependencies;
 
@@ -193,9 +201,13 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     removeLibraryFolder({libraryFolders, events}, libraryFolderId),
   );
 
+  handle(requestChannels.syncSteamLibrary, () => syncSteamLibrary());
+
   handle(requestChannels.listGames, () => games.list());
 
-  handle(requestChannels.launchGame, ({gameId}) => launchGame({games, launcher, playtime}, gameId));
+  handle(requestChannels.launchGame, ({gameId}) =>
+    launchGame({games, launchers, playtime}, gameId),
+  );
 
   handle(requestChannels.listRunningGames, () => playtime?.runningGameIds() ?? []);
 
@@ -218,7 +230,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
 
   handle(requestChannels.changeGameExecutable, async ({gameId}, event) => {
     const launchDetails = games.findLaunchDetails(gameId);
-    if (launchDetails === undefined) {
+    if (launchDetails?.store !== 'local') {
       return failure('unknownGame');
     }
     const executablePath = await chooseExecutable(event, {
@@ -282,6 +294,14 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
         providerGameId,
       ),
     ),
+  );
+
+  handle(requestChannels.listAchievements, ({gameId}) =>
+    listGameAchievements(dependencies, gameId),
+  );
+
+  handle(requestChannels.markAchievement, ({gameId, achievementId, isMarked}) =>
+    markAchievement(dependencies, gameId, achievementId, isMarked),
   );
 
   handle(requestChannels.getMetadataProviderSettings, () => ({

@@ -3,6 +3,7 @@ import {mkdir, mkdtemp, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {choosePathInNextDialog, createUserDataFolder, launchEstante} from './launch-estante';
+import {createSteamFolder, saveSteamAchievements} from './steam-folder';
 
 test('edits the information of a game, keeps it after a restart and restores the original', async () => {
   const gameFolderPath = join(await mkdtemp(join(tmpdir(), 'estante-games-')), 'celeste-v1.4');
@@ -47,5 +48,40 @@ test('edits the information of a game, keeps it after a restart and restores the
   await reopenedWindow.getByRole('button', {name: 'Guardar'}).click();
   await expect(reopenedWindow.getByRole('heading', {level: 3, name: 'celeste-v1.4'})).toBeVisible();
   await expect(reopenedWindow.getByText('Editado por ti')).toBeHidden();
+  await reopenedApplication.close();
+});
+
+test('renames a Steam game and keeps its name after Steam is read again', async () => {
+  const userDataPath = await createUserDataFolder();
+  const steamFolderPath = await createSteamFolder([{appId: '100', name: 'Hollow Knight'}]);
+  await saveSteamAchievements(steamFolderPath, '100', [
+    {
+      name: 'Falsedad',
+      description: 'Derrota al Falso Caballero',
+      unlockedAt: new Date('2025-03-04T20:00:00Z'),
+    },
+    {name: 'Conexión', description: 'Encuentra a Hornet'},
+  ]);
+
+  const application = await launchEstante(userDataPath, steamFolderPath);
+  const mainWindow = await application.firstWindow();
+  await mainWindow.getByRole('button', {name: 'Detalles', exact: true}).click();
+  await mainWindow.getByRole('button', {name: 'Editar', exact: true}).click();
+  await mainWindow.getByRole('textbox', {name: 'Nombre'}).fill('Mi caballero');
+  await mainWindow.getByRole('button', {name: 'Guardar'}).click();
+  await expect(mainWindow.getByRole('heading', {level: 3, name: 'Mi caballero'})).toBeVisible();
+  await application.close();
+
+  const reopenedApplication = await launchEstante(userDataPath, steamFolderPath);
+  const reopenedWindow = await reopenedApplication.firstWindow();
+  await expect(reopenedWindow.getByRole('heading', {level: 1, name: 'Mi caballero'})).toBeVisible();
+  await reopenedWindow.getByRole('button', {name: 'Detalles', exact: true}).click();
+  const details = reopenedWindow.getByRole('dialog', {name: 'Detalles del juego'});
+  await expect(details.getByText('Editado por ti')).toBeVisible();
+  await expect(details.getByRole('checkbox', {name: /Falsedad/})).toBeChecked();
+  await reopenedWindow.screenshot({
+    path: 'test-results/steam-game-edited.png',
+    animations: 'disabled',
+  });
   await reopenedApplication.close();
 });
