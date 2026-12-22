@@ -48,10 +48,12 @@ describe('launchGame', () => {
       value: undefined,
     });
     expect(launch).toHaveBeenCalledWith({
+      store: 'local',
       executablePath: '/games/Celeste/Celeste.exe',
       gameFolderPath: '/games/Celeste',
     });
     expect(watch).toHaveBeenCalledWith(celeste?.id, {
+      store: 'local',
       executablePath: '/games/Celeste/Celeste.exe',
       gameFolderPath: '/games/Celeste',
     });

@@ -82,6 +82,7 @@ const hades: GameSummary = {
 let games: GameSummary[];
 let libraryFolders: LibraryFolder[];
 let addLibraryFolderResult: Awaited<ReturnType<EstanteApi['addLibraryFolder']>>;
+let syncSteamLibraryResult: Awaited<ReturnType<EstanteApi['syncSteamLibrary']>>;
 let scanProgressListeners: ((progress: LibraryScanProgress) => void)[];
 let runningGameIds: number[];
 let runningGamesListeners: ((runningGameIds: number[]) => void)[];
@@ -148,6 +149,7 @@ const estanteApi: EstanteApi = {
   listLibraryFolders: () => Promise.resolve(libraryFolders),
   scanLibraryFolder: () => Promise.resolve({ok: true, value: {addedGameCount: 0}}),
   removeLibraryFolder,
+  syncSteamLibrary: () => Promise.resolve(syncSteamLibraryResult),
   listGames: () => Promise.resolve(games),
   launchGame,
   addGameExecutable,
@@ -217,6 +219,7 @@ describe('Application', () => {
       {id: 1, path: 'D:\\Juegos', addedAt, lastScannedAt: null, isFound: true, gameCount: 0},
     ];
     addLibraryFolderResult = {ok: false, error: {code: 'selectionCancelled'}};
+    syncSteamLibraryResult = {ok: true, value: {addedGameCount: 0}};
     scanProgressListeners = [];
     runningGameIds = [];
     runningGamesListeners = [];
@@ -587,6 +590,19 @@ describe('Application', () => {
     expect(removeLibraryFolder).toHaveBeenCalledWith({libraryFolderId: 1});
   });
 
+  it('looks for Steam games again from Ajustes', async () => {
+    renderApplication('/settings');
+    const findGames = await screen.findByRole('button', {name: 'Buscar juegos'});
+
+    syncSteamLibraryResult = {ok: true, value: {addedGameCount: 2}};
+    await userEvent.click(findGames);
+    expect(await screen.findByText('Se añadieron 2 juegos de Steam.')).toBeDefined();
+
+    syncSteamLibraryResult = {ok: false, error: {code: 'steamNotFound'}};
+    await userEvent.click(findGames);
+    expect(await screen.findByText('No se encontró Steam en este equipo.')).toBeDefined();
+  });
+
   it('lets Estante quit when its window closes and start with Windows', async () => {
     renderApplication('/settings');
     const keepRunningInTray = await screen.findByRole('switch', {
@@ -690,7 +706,7 @@ describe('Application', () => {
     await userEvent.click(detailsButton);
 
     const details = screen.getByRole('dialog', {name: 'Detalles del juego'});
-    expect(within(details).getByTitle(celeste.executablePath)).toBeDefined();
+    expect(within(details).getByTitle('D:\\Juegos\\Celeste\\Celeste.exe')).toBeDefined();
     await userEvent.click(within(details).getByRole('button', {name: 'Abrir ubicación'}));
     expect(showGameInFolder).toHaveBeenCalledWith({gameId: celeste.id});
     await userEvent.click(within(details).getByRole('button', {name: 'Cambiar ejecutable'}));

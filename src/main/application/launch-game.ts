@@ -22,6 +22,9 @@ export async function launchGame(
   if (playtime?.runningGameIds().includes(gameId) === true) {
     return failure('alreadyRunning');
   }
+  if (launchDetails.store !== 'local') {
+    return failure('launchFailed');
+  }
   const result = await launcher.launch(launchDetails);
   if (result.ok) {
     playtime?.watch(gameId, launchDetails);

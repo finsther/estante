@@ -72,7 +72,7 @@ describe('openDatabase', () => {
     expect(games.list()).toEqual([
       expect.objectContaining({name: 'Celeste', executablePath: '/games/Celeste/Celeste.exe'}),
     ]);
-    expect(games.listLocalGameFolderPaths()).toEqual(new Set(['/games/Celeste']));
+    expect(games.listLocalGames()).toMatchObject([{gameFolderPath: '/games/Celeste'}]);
   });
 
   it('keeps the library as it was when a migration fails', async () => {

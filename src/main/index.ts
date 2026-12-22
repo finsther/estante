@@ -5,6 +5,7 @@ import {createDownloadGameBanners} from './application/download-game-banners';
 import {PlaytimeTracker} from './application/playtime-tracker';
 import {createScanLibraryFolder} from './application/scan-library-folder';
 import {createSyncGameMetadata} from './application/sync-game-metadata';
+import {createSyncSteamLibrary} from './application/sync-steam-library';
 import {keepsRunningInTray} from './application/system-settings';
 import {configureLogging} from './infrastructure/configure-logging';
 import {openDatabase, type EstanteDatabase} from './infrastructure/database/open-database';
@@ -26,6 +27,8 @@ import {SafeStorageApiKeyStore} from './infrastructure/secrets/safe-storage-api-
 import {DetachedProcessGameLauncher} from './infrastructure/process/detached-process-game-launcher';
 import {ShellFileExplorer} from './infrastructure/shell/shell-file-explorer';
 import {ShellWebBrowser} from './infrastructure/shell/shell-web-browser';
+import {FileSystemSteamLibrary} from './infrastructure/steam/file-system-steam-library';
+import {findSteamFolder} from './infrastructure/steam/find-steam-folder';
 import {
   ElectronLoginItem,
   START_IN_TRAY_ARGUMENT,
@@ -39,6 +42,9 @@ import type {LibraryEvents} from './ports/library-events';
 import {createSystemTray} from './system-tray';
 
 const developmentServerUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
+
+// The end-to-end tests point this at a Steam folder of their own, or at none.
+const developmentSteamFolder = app.isPackaged ? undefined : process.env.ESTANTE_STEAM_FOLDER;
 
 // electron-builder copies the migrations next to the app as an extra resource; src/ is not shipped.
 const migrationsFolder = app.isPackaged
@@ -140,6 +146,17 @@ async function start(): Promise<void> {
 
   const playtime = await createPlaytimeTracker(database);
 
+  const syncSteamLibrary = createSyncSteamLibrary({
+    steamLibrary: new FileSystemSteamLibrary(() =>
+      developmentSteamFolder === undefined
+        ? findSteamFolder()
+        : Promise.resolve(developmentSteamFolder),
+    ),
+    games,
+    events,
+    clock,
+  });
+
   registerRequestHandlers({
     libraryFolders,
     games,
@@ -158,6 +175,7 @@ async function start(): Promise<void> {
     events,
     clock,
     developmentServerUrl,
+    syncSteamLibrary,
     scanLibraryFolder: createScanLibraryFolder({
       libraryFolders,
       games,
@@ -195,6 +213,9 @@ async function start(): Promise<void> {
   });
   app.on('second-instance', showMainWindow);
   app.on('activate', showMainWindow);
+  syncSteamLibrary().catch((error: unknown) => {
+    log.warn('The Steam library could not be synced', messageOf(error));
+  });
   syncProviderDataInBackground();
 }
 

@@ -56,6 +56,13 @@ export const requestChannels = {
     request: z.object({libraryFolderId: z.number().int().positive()}),
     response: resultSchema(z.undefined(), ['unknownLibraryFolder']),
   },
+  syncSteamLibrary: {
+    name: requestChannelNames.syncSteamLibrary,
+    request: z.undefined(),
+    response: resultSchema(z.object({addedGameCount: z.number().int().nonnegative()}), [
+      'steamNotFound',
+    ]),
+  },
   listGames: {
     name: requestChannelNames.listGames,
     request: z.undefined(),
