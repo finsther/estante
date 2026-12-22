@@ -10,6 +10,11 @@ export const mainProcessMessages = {
     changeConfirm: 'Usar este ejecutable',
     fileTypeName: 'Programas',
   },
+  tray: {
+    tooltip: 'Estante',
+    open: 'Abrir Estante',
+    quit: 'Salir de Estante',
+  },
   databaseError: {
     title: 'Estante no pudo abrir tu biblioteca',
     detail:

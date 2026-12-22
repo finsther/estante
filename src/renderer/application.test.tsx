@@ -7,6 +7,7 @@ import type {EstanteApi} from '../shared/contract/estante-api';
 import type {ApiKeySource} from '../shared/model/metadata-provider-settings';
 import type {GameSummary} from '../shared/model/game';
 import type {LibraryFolder, LibraryScanProgress} from '../shared/model/library-folder';
+import type {SystemSettings} from '../shared/model/system-settings';
 import {Application} from './application';
 import {useSnackbarStore} from './components/snackbar-store';
 import {useGameDetailsStore} from './features/game-details/game-details-store';
@@ -119,6 +120,11 @@ const removeMetadataProviderApiKey = vi.fn<EstanteApi['removeMetadataProviderApi
   apiKeySource = 'bundled';
   return Promise.resolve(undefined);
 });
+let systemSettings: SystemSettings;
+const changeSystemSettings = vi.fn<EstanteApi['changeSystemSettings']>(settingsChange => {
+  systemSettings = {...systemSettings, ...settingsChange};
+  return Promise.resolve(systemSettings);
+});
 
 const estanteApi: EstanteApi = {
   getApplicationInformation: () => Promise.resolve({version: '0.1.0'}),
@@ -140,6 +146,8 @@ const estanteApi: EstanteApi = {
   saveMetadataProviderApiKey,
   removeMetadataProviderApiKey,
   openMetadataProviderApiKeyPage: () => Promise.resolve(undefined),
+  getSystemSettings: () => Promise.resolve(systemSettings),
+  changeSystemSettings,
   onLibraryChanged: () => () => undefined,
   onScanProgressed: listener => {
     scanProgressListeners.push(listener);
@@ -197,6 +205,8 @@ describe('Application', () => {
     launchGameResult = {ok: true, value: undefined};
     searchProviderGamesResult = {ok: true, value: []};
     apiKeySource = 'bundled';
+    systemSettings = {keepRunningInTray: true, openAtLogin: false, canOpenAtLogin: true};
+    changeSystemSettings.mockClear();
     launchGame.mockClear();
     removeLibraryFolder.mockClear();
     addGameExecutableResult = {ok: false, error: {code: 'selectionCancelled'}};
@@ -554,6 +564,39 @@ describe('Application', () => {
       useSnackbarStore.getState().dismiss();
     });
     expect(removeLibraryFolder).toHaveBeenCalledWith({libraryFolderId: 1});
+  });
+
+  it('lets Estante quit when its window closes and start with Windows', async () => {
+    renderApplication('/settings');
+    const keepRunningInTray = await screen.findByRole('switch', {
+      name: 'Seguir en la bandeja al cerrar',
+    });
+    const openAtLogin = screen.getByRole('switch', {name: 'Iniciar con Windows'});
+    expect(keepRunningInTray).toHaveProperty('checked', true);
+    expect(openAtLogin).toHaveProperty('checked', false);
+
+    await userEvent.click(keepRunningInTray);
+    await userEvent.click(openAtLogin);
+
+    expect(changeSystemSettings).toHaveBeenCalledWith({keepRunningInTray: false});
+    expect(changeSystemSettings).toHaveBeenCalledWith({openAtLogin: true});
+    await waitFor(() => {
+      expect(keepRunningInTray).toHaveProperty('checked', false);
+    });
+    expect(openAtLogin).toHaveProperty('checked', true);
+  });
+
+  it('offers starting with Windows only in the installed app', async () => {
+    systemSettings = {keepRunningInTray: true, openAtLogin: false, canOpenAtLogin: false};
+    renderApplication('/settings');
+
+    expect(await screen.findByRole('switch', {name: 'Iniciar con Windows'})).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(
+      screen.getByRole('switch', {description: 'Disponible en la versión instalada.'}),
+    ).toBeDefined();
   });
 
   it('keeps the RAWG key only once RAWG accepts it, and can forget it', async () => {
