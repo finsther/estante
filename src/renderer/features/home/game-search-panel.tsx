@@ -227,7 +227,7 @@ export function GameSearchPanel({
                   onOpenGame(game);
                 }}
               >
-                <GameThumbnail className={styles.thumbnail} />
+                <GameThumbnail coverUrl={game.coverUrl} className={styles.thumbnail} />
                 <span className={styles.resultText}>
                   <span className={styles.resultName}>
                     <HighlightedText text={game.name} searchedText={searchedText} />

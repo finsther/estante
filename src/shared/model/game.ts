@@ -51,6 +51,7 @@ export const gameSummarySchema = z.object({
   addedAt: z.date(),
   metadata: gameMetadataSchema.extend({providerGameId: z.string()}).nullable(),
   bannerUrl: z.string().nullable(),
+  coverUrl: z.string().nullable(),
   playtime: playtimeSchema,
 });
 

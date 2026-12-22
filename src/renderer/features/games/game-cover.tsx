@@ -1,26 +1,45 @@
+import type {ReactNode} from 'react';
 import {classNames} from '../../components/class-names';
 import {Icon} from '../../components/icon';
 import styles from './game-cover.module.css';
 
 interface GameCoverProperties {
   gameName: string;
+  coverUrl: string | null;
   className?: string;
+  children?: ReactNode;
 }
 
 // Only the user picks a 2:3 cover, so until then the cover is a tonal tile with the title.
-export function GameCover({gameName, className}: GameCoverProperties) {
+export function GameCover({gameName, coverUrl, className, children}: GameCoverProperties) {
   return (
     <span className={classNames(styles.cover, className)}>
-      <Icon name="add_photo_alternate" className={styles.placeholderIcon} />
-      <span className={styles.title}>{gameName}</span>
+      {coverUrl === null ? (
+        <>
+          <Icon name="add_photo_alternate" className={styles.placeholderIcon} />
+          <span className={styles.title}>{gameName}</span>
+        </>
+      ) : (
+        <img className={styles.image} src={coverUrl} alt="" draggable={false} />
+      )}
+      {children}
     </span>
   );
 }
 
-export function GameThumbnail({className}: {className?: string}) {
+interface GameThumbnailProperties {
+  coverUrl: string | null;
+  className?: string;
+}
+
+export function GameThumbnail({coverUrl, className}: GameThumbnailProperties) {
   return (
     <span className={classNames(styles.thumbnail, className)}>
-      <Icon name="image" className={styles.thumbnailIcon} />
+      {coverUrl === null ? (
+        <Icon name="image" className={styles.thumbnailIcon} />
+      ) : (
+        <img className={styles.image} src={coverUrl} alt="" draggable={false} />
+      )}
     </span>
   );
 }

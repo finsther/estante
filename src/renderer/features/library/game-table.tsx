@@ -140,7 +140,7 @@ export function GameTable({
             data-featured={game.id === featuredGameId || undefined}
           >
             <Cell className={styles.cell}>
-              <GameThumbnail />
+              <GameThumbnail coverUrl={game.coverUrl} />
             </Cell>
             <Cell className={styles.cell}>
               <span className={styles.name}>

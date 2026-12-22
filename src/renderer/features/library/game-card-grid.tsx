@@ -13,6 +13,7 @@ interface GameCardGridProperties {
   onShowInHome: (game: GameSummary) => void;
   onPlay: (game: GameSummary) => void;
   onShowDetails: (game: GameSummary) => void;
+  onAddCover: (game: GameSummary) => void;
 }
 
 export function GameCardGrid({
@@ -22,6 +23,7 @@ export function GameCardGrid({
   onShowInHome,
   onPlay,
   onShowDetails,
+  onAddCover,
 }: GameCardGridProperties) {
   return (
     <GridList
@@ -44,7 +46,7 @@ export function GameCardGrid({
           textValue={messages.library.showInHome(game.name)}
           data-featured={game.id === featuredGameId || undefined}
         >
-          <GameCover gameName={game.name} className={styles.cover} />
+          <GameCover gameName={game.name} coverUrl={game.coverUrl} className={styles.cover} />
           {game.id === featuredGameId && (
             <span className={styles.featuredBadge}>
               <Icon name="home" isFilled className={styles.featuredBadgeIcon} />
@@ -68,6 +70,16 @@ export function GameCardGrid({
                 onShowDetails(game);
               }}
             />
+            {game.coverUrl === null && (
+              <IconButton
+                variant="tonal"
+                iconName="add_photo_alternate"
+                aria-label={messages.gameCover.addTo(game.name)}
+                onPress={() => {
+                  onAddCover(game);
+                }}
+              />
+            )}
           </div>
         </GridListItem>
       )}

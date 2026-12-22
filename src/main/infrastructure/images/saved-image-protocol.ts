@@ -6,7 +6,7 @@ import {SAVED_IMAGE_PROTOCOL} from '../../../shared/contract/saved-image-url';
 const NOT_FOUND = 404;
 
 // Only names Estante gives its own files, so a request can never reach another file on disk.
-const SAVED_IMAGE_FILE_NAME_PATTERN = /^banner-\d+-\d+\.(?:jpg|png)$/;
+const SAVED_IMAGE_FILE_NAME_PATTERN = /^(?:banner|cover)-\d+-\d+\.(?:jpg|png)$/;
 
 // Electron only accepts privileged schemes before the app is ready.
 export function registerSavedImageScheme(): void {

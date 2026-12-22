@@ -16,6 +16,7 @@ function game(
     gameFolderPath: `D:\\Juegos\\${name}`,
     addedAt: new Date(2026, 11, id),
     bannerUrl: null,
+    coverUrl: null,
     playtime: notPlayedYet,
     metadata:
       metadata === null

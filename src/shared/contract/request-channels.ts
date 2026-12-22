@@ -75,6 +75,16 @@ export const requestChannels = {
     request: gameRequestSchema,
     response: resultSchema(z.undefined(), ['selectionCancelled', 'unknownGame']),
   },
+  chooseGameCover: {
+    name: requestChannelNames.chooseGameCover,
+    request: gameRequestSchema,
+    response: resultSchema(z.undefined(), ['selectionCancelled', 'unknownGame', 'unreadableImage']),
+  },
+  removeGameCover: {
+    name: requestChannelNames.removeGameCover,
+    request: gameRequestSchema,
+    response: resultSchema(z.undefined(), ['unknownGame']),
+  },
   showGameInFolder: {
     name: requestChannelNames.showGameInFolder,
     request: gameRequestSchema,

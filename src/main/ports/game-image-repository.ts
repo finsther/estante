@@ -7,7 +7,7 @@ export interface BannerAwaitingDownload {
   readonly previousFileName: string | undefined;
 }
 
-export interface SavedBanner {
+export interface SavedImage {
   readonly sourceUrl: string;
   readonly fileName: string;
   readonly savedAt: Date;
@@ -15,5 +15,8 @@ export interface SavedBanner {
 
 export interface GameImageRepository {
   listBannersAwaitingDownload(provider: MetadataProviderId): BannerAwaitingDownload[];
-  saveBanner(gameId: number, banner: SavedBanner): void;
+  saveBanner(gameId: number, banner: SavedImage): void;
+  findCoverFileName(gameId: number): string | undefined;
+  saveCover(gameId: number, cover: SavedImage): void;
+  removeCover(gameId: number): void;
 }

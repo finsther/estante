@@ -10,6 +10,7 @@ import {
 import {addGameExecutable} from '../application/add-game-executable';
 import {changeGameExecutable} from '../application/change-game-executable';
 import {chooseProviderGame} from '../application/choose-provider-game';
+import {removeGameCover, setGameCover} from '../application/game-cover';
 import {launchGame} from '../application/launch-game';
 import type {PlaytimeTracker} from '../application/playtime-tracker';
 import {openGameSourcePage} from '../application/open-game-source-page';
@@ -24,10 +25,13 @@ import {setGameInLibrary} from '../application/set-game-in-library';
 import {showGameInFolder} from '../application/show-game-in-folder';
 import {mainProcessMessages} from '../messages/es-MX';
 import type {ApiKeyStore} from '../ports/api-key-store';
+import type {CoverImageReader} from '../ports/cover-image-reader';
 import type {FileExplorer} from '../ports/file-explorer';
+import type {GameImageRepository} from '../ports/game-image-repository';
 import type {GameMetadataRepository} from '../ports/game-metadata-repository';
 import type {GameLauncher} from '../ports/game-launcher';
 import type {GameRepository} from '../ports/game-repository';
+import type {ImageFileStore} from '../ports/image-file-store';
 import type {LibraryEvents} from '../ports/library-events';
 import type {MetadataProviderAccess} from '../ports/metadata-provider-access';
 import type {WebBrowser} from '../ports/web-browser';
@@ -39,6 +43,9 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly launcher: GameLauncher;
   readonly playtime: PlaytimeTracker | undefined;
   readonly fileExplorer: FileExplorer;
+  readonly images: GameImageRepository;
+  readonly imageFiles: ImageFileStore;
+  readonly coverImages: CoverImageReader;
   readonly metadata: GameMetadataRepository;
   readonly metadataProviders: MetadataProviderAccess;
   readonly apiKeys: ApiKeyStore;
@@ -65,6 +72,17 @@ function chooseFolder(event: IpcMainInvokeEvent): Promise<string | undefined> {
     title: mainProcessMessages.folderPicker.title,
     buttonLabel: mainProcessMessages.folderPicker.confirm,
     properties: ['openDirectory'],
+  });
+}
+
+function chooseCoverImage(event: IpcMainInvokeEvent): Promise<string | undefined> {
+  return showOpenDialog(event, {
+    title: mainProcessMessages.coverPicker.title,
+    buttonLabel: mainProcessMessages.coverPicker.confirm,
+    properties: ['openFile'],
+    filters: [
+      {name: mainProcessMessages.coverPicker.fileTypeName, extensions: ['jpg', 'jpeg', 'png']},
+    ],
   });
 }
 
@@ -105,6 +123,9 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     launcher,
     playtime,
     fileExplorer,
+    images,
+    imageFiles,
+    coverImages,
     metadata,
     metadataProviders,
     apiKeys,
@@ -190,6 +211,22 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     }
     return changeGameExecutable({games, events}, gameId, executablePath);
   });
+
+  handle(requestChannels.chooseGameCover, async ({gameId}, event) => {
+    const imagePath = await chooseCoverImage(event);
+    if (imagePath === undefined) {
+      return failure('selectionCancelled');
+    }
+    return setGameCover(
+      {games, images, coverImages, files: imageFiles, events, clock},
+      gameId,
+      imagePath,
+    );
+  });
+
+  handle(requestChannels.removeGameCover, ({gameId}) =>
+    removeGameCover({games, images, files: imageFiles, events}, gameId),
+  );
 
   handle(requestChannels.showGameInFolder, ({gameId}) =>
     showGameInFolder({games, fileExplorer}, gameId),
