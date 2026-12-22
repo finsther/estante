@@ -1,6 +1,6 @@
 import {win32} from 'node:path';
 import type {Clock} from '../ports/clock';
-import type {GameLaunchDetails} from '../ports/game-launcher';
+import type {LocalGameLaunchDetails} from '../ports/game-launcher';
 import type {PlaySessionRepository} from '../ports/play-session-repository';
 import type {ProcessSnapshot, RunningProcess} from '../ports/process-snapshot';
 
@@ -50,7 +50,9 @@ function comparablePath(path: string): string {
 export function gameProcessMatcher({
   executablePath,
   gameFolderPath,
-}: GameLaunchDetails): (process: RunningProcess) => boolean {
+}: Pick<LocalGameLaunchDetails, 'executablePath' | 'gameFolderPath'>): (
+  process: RunningProcess,
+) => boolean {
   const gameExecutable = comparablePath(executablePath);
   const gameExecutableName = win32.basename(gameExecutable);
   const gameFolder = comparablePath(gameFolderPath);
@@ -75,7 +77,10 @@ export class PlaytimeTracker {
 
   constructor(private readonly dependencies: PlaytimeTrackerDependencies) {}
 
-  watch(gameId: number, launchDetails: GameLaunchDetails): void {
+  watch(
+    gameId: number,
+    launchDetails: Pick<LocalGameLaunchDetails, 'executablePath' | 'gameFolderPath'>,
+  ): void {
     if (this.watchedGames.has(gameId)) {
       return;
     }

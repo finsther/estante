@@ -24,6 +24,7 @@ import type {ScanLibraryFolder} from '../application/scan-library-folder';
 import {searchProviderGames} from '../application/search-provider-games';
 import {setGameInLibrary} from '../application/set-game-in-library';
 import {showGameInFolder} from '../application/show-game-in-folder';
+import type {SyncSteamLibrary} from '../application/sync-steam-library';
 import {changeSystemSettings, readSystemSettings} from '../application/system-settings';
 import {mainProcessMessages} from '../messages/es-MX';
 import type {ApiKeyStore} from '../ports/api-key-store';
@@ -58,6 +59,7 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly webBrowser: WebBrowser;
   readonly events: LibraryEvents;
   readonly scanLibraryFolder: ScanLibraryFolder;
+  readonly syncSteamLibrary: SyncSteamLibrary;
   readonly developmentServerUrl: string | undefined;
 }
 
@@ -143,6 +145,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     events,
     clock,
     scanLibraryFolder,
+    syncSteamLibrary,
     developmentServerUrl,
   } = dependencies;
 
@@ -189,6 +192,8 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     removeLibraryFolder({libraryFolders, events}, libraryFolderId),
   );
 
+  handle(requestChannels.syncSteamLibrary, () => syncSteamLibrary());
+
   handle(requestChannels.listGames, () => games.list());
 
   handle(requestChannels.launchGame, ({gameId}) => launchGame({games, launcher, playtime}, gameId));
@@ -214,7 +219,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
 
   handle(requestChannels.changeGameExecutable, async ({gameId}, event) => {
     const launchDetails = games.findLaunchDetails(gameId);
-    if (launchDetails === undefined) {
+    if (launchDetails?.store !== 'local') {
       return failure('unknownGame');
     }
     const executablePath = await chooseExecutable(event, {

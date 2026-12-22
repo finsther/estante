@@ -20,7 +20,7 @@ import type {LibrarySortOrder} from './library-view-store';
 
 const columnMessages = messages.library.columns;
 
-const storeIconNames: Record<GameStore, string> = {local: 'folder'};
+const storeIconNames: Record<GameStore, string> = {local: 'folder', steam: 'cloud'};
 
 // Every column but the name only sorts one way: what was most recent or longest first.
 const sortOrderOfColumn: Partial<Record<Key, LibrarySortOrder>> = {

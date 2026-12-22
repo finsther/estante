@@ -143,15 +143,17 @@ function GameDetails({game}: {game: GameSummary}) {
             <h4 id="game-files-heading" className={styles.sectionHeading}>
               {messages.gameDetails.filesHeading}
             </h4>
-            <div className={styles.fileRow}>
-              <Icon name="terminal" className={styles.fileIcon} />
-              <div className={styles.file}>
-                <small className={styles.fileKind}>
-                  {messages.gameDetails.executable(storeName)}
-                </small>
-                <ExecutablePath path={game.executablePath} />
+            {game.executablePath !== null && (
+              <div className={styles.fileRow}>
+                <Icon name="terminal" className={styles.fileIcon} />
+                <div className={styles.file}>
+                  <small className={styles.fileKind}>
+                    {messages.gameDetails.executable(storeName)}
+                  </small>
+                  <ExecutablePath path={game.executablePath} />
+                </div>
               </div>
-            </div>
+            )}
             <div className={styles.fileActions}>
               <Button
                 variant="text"

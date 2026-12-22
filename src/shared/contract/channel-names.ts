@@ -4,6 +4,7 @@ export const requestChannelNames = {
   listLibraryFolders: 'library.listFolders',
   scanLibraryFolder: 'library.scanFolder',
   removeLibraryFolder: 'library.removeFolder',
+  syncSteamLibrary: 'library.syncSteam',
   listGames: 'games.list',
   launchGame: 'games.launch',
   addGameExecutable: 'games.addExecutable',

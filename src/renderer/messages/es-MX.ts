@@ -98,7 +98,7 @@ function clockTime(now: Date): {time: string; dayPeriod: string | undefined} {
   };
 }
 
-const stores: Record<GameStore, string> = {local: 'Local'};
+const stores: Record<GameStore, string> = {local: 'Local', steam: 'Steam'};
 
 const metadataProviders: Record<MetadataProviderId, string> = {rawg: 'RAWG'};
 
@@ -403,6 +403,19 @@ export const spanishMexicoMessages = {
       removeFolder: (folderPath: string) => `Quitar ${folderPath}`,
       folderRemoved: 'Se quitó la carpeta y sus juegos de tu biblioteca.',
       undo: 'Deshacer',
+    },
+    steamLibrary: {
+      heading: 'Steam',
+      title: 'Juegos instalados en Steam',
+      description: 'Estante los añade cada vez que se abre, sin usar tu cuenta.',
+      sync: 'Buscar juegos',
+      gamesAdded: (count: number) =>
+        count === 0
+          ? 'Tu biblioteca ya tiene tus juegos de Steam.'
+          : pluralRules.select(count) === 'one'
+            ? 'Se añadió 1 juego de Steam.'
+            : `Se añadieron ${gameCount(count)} de Steam.`,
+      errors: {steamNotFound: 'No se encontró Steam en este equipo.'},
     },
     system: {
       heading: 'Sistema',
