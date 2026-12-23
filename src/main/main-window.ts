@@ -29,6 +29,8 @@ export function createMainWindow({
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
+      // On Windows, Electron would download its dictionaries from the internet.
+      spellcheck: false,
     },
   });
 

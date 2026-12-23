@@ -1,0 +1,30 @@
+# Privacy policy
+
+Estante has no accounts, no advertising, no analytics and no telemetry. Its author receives no information about you, your games or how you use the app.
+
+## What stays on your computer
+
+Your library, playtime, edits, marked achievements, images and settings are stored in `%APPDATA%\Estante`. Its log file is there too and is never sent. Your RAWG key is saved encrypted with the protection Windows offers.
+
+To know what is installed and what you have unlocked, Estante reads the folders you add and Steam's library and achievement files. To count playtime, it checks which programs are running while a game opened from Estante is being played. None of this leaves your computer, except for the game names described below.
+
+## What Estante sends
+
+When it starts and when your library changes, Estante looks up the games it does not know yet. It asks RAWG only if you have saved a key. About once a week it also asks Steam again about the achievements of each game. These services receive the request and, like any website, your IP address:
+
+| Service                                                                  | What it receives                                                        | What for                                                    |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [RAWG](https://rawg.io/privacy_policy)                                   | The game's name, taken from its folder or from Steam, and your RAWG key | Genres, release year, description and banners               |
+| [Steam](https://store.steampowered.com/privacy_agreement/), run by Valve | The game's name or its Steam app id, without your Steam account         | The list of achievements and how many players have each one |
+
+If you search for a game by hand, RAWG also receives what you type.
+
+Estante keeps working without a connection. Links and Steam games open in your browser and in Steam, which follow their own policies.
+
+## Deleting your data
+
+Uninstall Estante from **Settings → Apps → Installed apps** in Windows. Your library is kept in case you install it again; delete the `%APPDATA%\Estante` folder to remove it.
+
+## Questions
+
+Open an issue at [github.com/finsther/estante](https://github.com/finsther/estante/issues).
