@@ -19,6 +19,7 @@ export const requestChannelNames = {
   searchProviderGames: 'metadata.searchGames',
   chooseProviderGame: 'games.chooseProviderGame',
   listAchievements: 'achievements.list',
+  revealAchievement: 'achievements.reveal',
   markAchievement: 'achievements.mark',
   getMetadataProviderSettings: 'settings.getMetadataProvider',
   saveMetadataProviderApiKey: 'settings.saveMetadataProviderKey',

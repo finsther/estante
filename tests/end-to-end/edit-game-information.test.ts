@@ -78,7 +78,7 @@ test('renames a Steam game and keeps its name after Steam is read again', async 
   await reopenedWindow.getByRole('button', {name: 'Detalles', exact: true}).click();
   const details = reopenedWindow.getByRole('dialog', {name: 'Detalles del juego'});
   await expect(details.getByText('Editado por ti')).toBeVisible();
-  await expect(details.getByRole('checkbox', {name: /Falsedad/})).toBeChecked();
+  await expect(details.getByRole('option', {name: 'Falsedad, conseguido'})).toBeVisible();
   await reopenedWindow.screenshot({
     path: 'test-results/steam-game-edited.png',
     animations: 'disabled',

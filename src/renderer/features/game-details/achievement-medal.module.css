@@ -1,0 +1,186 @@
+.medal {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.shape {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+
+.outline {
+  stroke-width: 3;
+}
+
+.icon {
+  position: relative;
+  font-size: var(--medal-icon-size, 20px);
+}
+
+.medal[data-tone='steam'] {
+  color: var(--md-sys-color-on-primary);
+}
+
+.medal[data-tone='steam'] .outline {
+  fill: var(--md-sys-color-primary);
+}
+
+.medal[data-tone='marked'] {
+  color: var(--md-sys-color-primary);
+}
+
+.medal[data-tone='marked'] .outline {
+  fill: var(--md-sys-color-secondary-container);
+  stroke: var(--md-sys-color-primary);
+}
+
+.medal[data-tone='pending'] {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.medal[data-tone='pending'] .outline {
+  fill: none;
+  stroke: var(--md-sys-color-outline);
+}
+
+.medal[data-tone='revealed'] {
+  color: var(--md-sys-color-tertiary);
+}
+
+.medal[data-tone='revealed'] .outline {
+  fill: none;
+  stroke: var(--md-sys-color-tertiary);
+}
+
+.medal[data-tone='concealed'] {
+  color: var(--md-sys-color-tertiary);
+}
+
+.medal[data-tone='concealed'] .outline {
+  fill: color-mix(in srgb, var(--md-sys-color-tertiary) 30%, var(--md-sys-color-surface-container));
+}
+
+.medal[data-rare] {
+  color: var(--estante-color-rare);
+}
+
+.medal[data-rare] .outline {
+  stroke: var(--estante-color-rare);
+}
+
+.medal[data-rare][data-tone='steam'] {
+  color: var(--estante-color-on-rare);
+}
+
+.medal[data-rare][data-tone='steam'] .outline {
+  stroke: none;
+}
+
+.medal[data-rare][data-tone='marked'] .outline {
+  fill: var(--estante-color-rare-container);
+}
+
+.gold-light {
+  stop-color: var(--estante-color-rare-light);
+}
+
+.gold {
+  stop-color: var(--estante-color-rare);
+}
+
+.gold-shade {
+  stop-color: var(--estante-color-rare-shade);
+}
+
+.shine {
+  stop-color: var(--estante-color-rare-shine);
+  stop-opacity: 0.85;
+}
+
+.shine-edge {
+  stop-color: var(--estante-color-rare-shine);
+  stop-opacity: 0;
+}
+
+.glow {
+  position: absolute;
+  inset: -14%;
+  z-index: -1;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--estante-color-rare) 60%, transparent),
+    transparent
+  );
+  animation: glow 3.2s ease-in-out infinite;
+}
+
+/* Out of sight unless it moves, so it leaves no stripe when motion is reduced. */
+.reflection {
+  transform: translateX(-120px) rotate(20deg);
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: reflection 4s ease-in-out infinite;
+}
+
+.sparkle {
+  position: absolute;
+  top: -2%;
+  right: 4%;
+  width: 16%;
+  height: 16%;
+  background: var(--estante-color-rare-shine);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  animation: sparkle 2.8s ease-in-out infinite;
+}
+
+.sparkle + .sparkle {
+  inset: auto auto 6% -4%;
+  width: 12%;
+  height: 12%;
+  animation-delay: -1.4s;
+}
+
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.94);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes reflection {
+  0%,
+  35% {
+    transform: translateX(-120px) rotate(20deg);
+  }
+
+  75%,
+  100% {
+    transform: translateX(120px) rotate(20deg);
+  }
+}
+
+@keyframes sparkle {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.3);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}

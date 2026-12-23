@@ -68,15 +68,18 @@ function isSameName(searchedName: string, gameName: string): boolean {
   return searchedName === gameName || isSameGameName(searchedName, gameName);
 }
 
+function isIntervalOver(lastLookup: Date | null, now: Date): boolean {
+  return (
+    lastLookup === null || now.getTime() - lastLookup.getTime() >= LOOKUP_INTERVAL_IN_MILLISECONDS
+  );
+}
+
 function isLookupDue(
   {name, steamAppId}: AwaitingGame,
   search: AchievementSearch | undefined,
   now: Date,
 ): boolean {
-  if (
-    search === undefined ||
-    now.getTime() - search.searchedAt.getTime() >= LOOKUP_INTERVAL_IN_MILLISECONDS
-  ) {
+  if (search === undefined || isIntervalOver(search.searchedAt, now)) {
     return true;
   }
   if (steamAppId !== undefined) {
@@ -110,6 +113,20 @@ async function lookUpAchievements(
   );
 }
 
+async function checkRarities(
+  {achievements, catalog, events, clock}: SyncAchievementsDependencies,
+  gameId: number,
+): Promise<void> {
+  const check = achievements.findRarityCheck(gameId);
+  if (check === undefined || !isIntervalOver(check.checkedAt, clock())) {
+    return;
+  }
+  const rarities = await catalog.listRarities(check.steamAppId);
+  if (achievements.saveRarities(gameId, rarities, clock())) {
+    events.libraryChanged();
+  }
+}
+
 export type SyncAchievements = () => Promise<void>;
 
 export function createSyncAchievements(
@@ -121,12 +138,13 @@ export function createSyncAchievements(
 // What Steam's files know goes first: a rejected lookup stops the pass, so offline the rest waits for the next one.
 async function syncAchievements(dependencies: SyncAchievementsDependencies): Promise<void> {
   const {achievements, games, events, clock} = dependencies;
+  const libraryGames = games.list();
   const awaitingGames: AwaitingGame[] = [];
   // The user may call a game anything, so only its original name says which game it is.
   for (const {
     id,
     originalInformation: {name},
-  } of games.list()) {
+  } of libraryGames) {
     const launchDetails = games.findLaunchDetails(id);
     const steamAppId = launchDetails?.store === 'steam' ? launchDetails.appId : undefined;
     const outcome =
@@ -145,5 +163,8 @@ async function syncAchievements(dependencies: SyncAchievementsDependencies): Pro
       await lookUpAchievements(dependencies, game, search);
       events.libraryChanged();
     }
+  }
+  for (const {id} of libraryGames) {
+    await checkRarities(dependencies, id);
   }
 }

@@ -100,8 +100,10 @@ function listedAchievement(name: string, changes: Partial<Achievement> = {}): Ac
     name,
     description: null,
     isHidden: false,
+    isRevealed: false,
     markedAt: null,
     steamUnlock: null,
+    playerPercentage: null,
     ...changes,
   };
 }
@@ -110,6 +112,20 @@ let achievementList: AchievementList;
 const markAchievement = vi.fn<EstanteApi['markAchievement']>(() =>
   Promise.resolve({ok: true, value: undefined}),
 );
+// Answers what the main process would list next, so the reveal shows once the list is asked for again.
+const revealAchievement = vi.fn<EstanteApi['revealAchievement']>(({achievementId, isRevealed}) => {
+  achievementList = {
+    ...achievementList,
+    achievements: achievementList.achievements.map(achievement =>
+      achievement.id === achievementId ? {...achievement, isRevealed} : achievement,
+    ),
+  };
+  for (const listener of libraryChangedListeners) {
+    listener();
+  }
+  return Promise.resolve({ok: true, value: undefined});
+});
+let libraryChangedListeners: (() => void)[];
 let games: GameSummary[];
 let libraryFolders: LibraryFolder[];
 let addLibraryFolderResult: Awaited<ReturnType<EstanteApi['addLibraryFolder']>>;
@@ -198,6 +214,7 @@ const estanteApi: EstanteApi = {
   searchProviderGames,
   chooseProviderGame,
   listAchievements: () => Promise.resolve(achievementList),
+  revealAchievement,
   markAchievement,
   getMetadataProviderSettings: () => Promise.resolve({apiKeySource}),
   saveMetadataProviderApiKey,
@@ -205,7 +222,10 @@ const estanteApi: EstanteApi = {
   openMetadataProviderApiKeyPage: () => Promise.resolve(undefined),
   getSystemSettings: () => Promise.resolve(systemSettings),
   changeSystemSettings,
-  onLibraryChanged: () => () => undefined,
+  onLibraryChanged: listener => {
+    libraryChangedListeners.push(listener);
+    return () => undefined;
+  },
   onScanProgressed: listener => {
     scanProgressListeners.push(listener);
     return () => undefined;
@@ -254,6 +274,8 @@ describe('Application', () => {
     games = [];
     achievementList = {status: 'pending', achievements: []};
     markAchievement.mockClear();
+    revealAchievement.mockClear();
+    libraryChangedListeners = [];
     libraryFolders = [
       {id: 1, path: 'D:\\Juegos', addedAt, lastScannedAt: null, isFound: true, gameCount: 0},
     ];
@@ -301,68 +323,123 @@ describe('Application', () => {
     Object.defineProperty(window, 'estante', {value: estanteApi, configurable: true});
   });
 
-  it('tells the achievements unlocked in Steam from the ones the user marks', async () => {
+  async function openAchievements(achievements: Achievement[]): Promise<HTMLElement> {
     games = [deadCells];
-    achievementList = {
-      status: 'found',
-      achievements: [
-        listedAchievement('Primeros pasos', {
-          steamUnlock: {unlockedAt: new Date('2025-03-04T20:00:00Z')},
-        }),
-        listedAchievement('Coleccionista', {markedAt: new Date('2026-12-20T20:00:00Z')}),
-        listedAchievement('Sin daño', {description: 'Vence a un jefe sin recibir daño.'}),
-      ],
-    };
+    achievementList = {status: 'found', achievements};
     renderApplication();
     await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
-    const achievements = await screen.findByRole('region', {name: 'Logros'});
+    return screen.findByRole('region', {name: 'Logros'});
+  }
+
+  it('tells the achievements unlocked in Steam from the ones the user marks', async () => {
+    const achievements = await openAchievements([
+      listedAchievement('Primeros pasos', {
+        steamUnlock: {unlockedAt: new Date('2025-03-04T20:00:00Z')},
+      }),
+      listedAchievement('Coleccionista', {markedAt: new Date('2026-12-20T20:00:00Z')}),
+      listedAchievement('Sin daño', {description: 'Vence a un jefe sin recibir daño.'}),
+    ]);
 
     expect(
       within(achievements)
         .getByRole('progressbar', {name: 'Progreso'})
         .getAttribute('aria-valuetext'),
     ).toBe('2 de 3 · 66%');
-    const unlocked = within(achievements).getByRole<HTMLInputElement>('checkbox', {
-      name: /^Primeros pasos.*Desbloqueado en Steam el 4 mar 2025$/,
-    });
-    expect(unlocked.checked).toBe(true);
-    await userEvent.click(unlocked);
-    expect(markAchievement).not.toHaveBeenCalled();
 
-    await userEvent.click(within(achievements).getByRole('checkbox', {name: /^Sin daño/}));
+    const pending = within(achievements).getByRole('group', {name: 'Sin daño'});
+    expect(within(pending).getByText('Vence a un jefe sin recibir daño.')).toBeDefined();
+    await userEvent.click(within(pending).getByRole('checkbox', {name: 'Conseguido'}));
+
     await userEvent.click(
-      within(achievements).getByRole('checkbox', {
-        name: /^Coleccionista.*Marcado por ti el 20 dic 2026$/,
-      }),
+      within(achievements).getByRole('option', {name: 'Primeros pasos, conseguido'}),
     );
+    const unlocked = within(achievements).getByRole('group', {name: 'Primeros pasos'});
+    expect(within(unlocked).getByText('Desbloqueado en Steam el 4 mar 2025')).toBeDefined();
+    expect(within(unlocked).queryByRole('checkbox')).toBeNull();
+
+    await userEvent.click(
+      within(achievements).getByRole('option', {name: 'Coleccionista, conseguido'}),
+    );
+    const marked = within(achievements).getByRole('group', {name: 'Coleccionista'});
+    expect(within(marked).getByText('Marcado por ti el 20 dic 2026')).toBeDefined();
+    await userEvent.click(within(marked).getByRole('checkbox', {name: 'Conseguido'}));
+
     expect(markAchievement.mock.calls).toEqual([
       [{gameId: deadCells.id, achievementId: 'Sin daño', isMarked: true}],
       [{gameId: deadCells.id, achievementId: 'Coleccionista', isMarked: false}],
     ]);
   });
 
-  it('shortens a long list of achievements and conceals the hidden ones', async () => {
-    games = [celeste];
-    achievementList = {
-      status: 'found',
-      achievements: [
-        listedAchievement('El final', {isHidden: true}),
-        ...['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis'].map(name => listedAchievement(name)),
-      ],
-    };
-    renderApplication();
-    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
-    const achievements = await screen.findByRole('region', {name: 'Logros'});
-    expect(within(achievements).getAllByRole('checkbox')).toHaveLength(5);
+  it('reveals one hidden achievement with the keyboard and gives nothing away before', async () => {
+    const achievements = await openAchievements([
+      listedAchievement('Uno'),
+      listedAchievement('El final', {
+        id: 'HIDDEN_1',
+        isHidden: true,
+        description: 'Descubre qué había debajo.',
+        playerPercentage: 2,
+      }),
+      listedAchievement('Traición', {
+        id: 'HIDDEN_2',
+        isHidden: true,
+        description: 'Elige al hermano menor.',
+      }),
+    ]);
+    expect(within(achievements).getAllByRole('option', {name: 'Logro oculto'})).toHaveLength(2);
 
-    await userEvent.click(within(achievements).getByRole('button', {name: 'Ver los 6 logros'}));
-    expect(within(achievements).getAllByRole('checkbox')).toHaveLength(6);
-    expect(within(achievements).queryByRole('checkbox', {name: 'El final'})).toBeNull();
+    await userEvent.click(within(achievements).getByRole('option', {name: 'Uno'}));
+    await userEvent.keyboard('{ArrowRight}');
+    const concealed = within(achievements).getByRole('group', {name: 'Logro oculto'});
+    expect(within(concealed).queryByRole('checkbox')).toBeNull();
+    // Neither the text nor any attribute.
+    expect(document.body.innerHTML).not.toMatch(/El final|debajo|Traición|hermano|raro\b|2%/i);
 
+    await userEvent.tab({shift: true});
+    expect(document.activeElement?.textContent).toContain('Revelar este logro');
+    await userEvent.keyboard('{Enter}');
+
+    const revealed = await within(achievements).findByRole('group', {name: 'El final'});
+    expect(revealAchievement.mock.calls).toEqual([
+      [{gameId: deadCells.id, achievementId: 'HIDDEN_1', isRevealed: true}],
+    ]);
+    expect(document.activeElement).toBe(revealed);
+    expect(within(revealed).getByText('Descubre qué había debajo.')).toBeDefined();
+    expect(within(revealed).getByText('Raro: lo tiene el 2% de los jugadores')).toBeDefined();
+    expect(within(achievements).getByRole('option', {name: 'El final, raro'})).toBeDefined();
+    expect(within(achievements).getByRole('option', {name: 'Logro oculto'})).toBeDefined();
+    expect(document.body.innerHTML).not.toMatch(/Traición|hermano/i);
+
+    await userEvent.click(within(revealed).getByRole('button', {name: 'Volver a ocultar'}));
+    await within(achievements).findByRole('group', {name: 'Logro oculto'});
+    expect(document.body.innerHTML).not.toMatch(/El final|debajo/i);
+  });
+
+  it('filters the achievements and shows one of the chosen group', async () => {
+    const achievements = await openAchievements([
+      listedAchievement('Uno'),
+      listedAchievement('Dos', {markedAt: addedAt}),
+      listedAchievement('Tres'),
+      listedAchievement('Era secreto', {isHidden: true, steamUnlock: {unlockedAt: null}}),
+    ]);
+    const filters = within(achievements).getByRole('radiogroup', {name: 'Filtrar logros'});
+    expect(within(achievements).getAllByRole('option')).toHaveLength(4);
+    expect(
+      within(filters).getByRole<HTMLButtonElement>('radio', {name: 'Ocultos 0'}).disabled,
+    ).toBe(true);
+
+    await userEvent.click(within(filters).getByRole('radio', {name: 'Conseguidos 2'}));
+
+    expect(
+      within(achievements)
+        .getAllByRole('option')
+        .map(option => option.getAttribute('aria-label')),
+    ).toEqual(['Dos, conseguido', 'Era secreto, conseguido']);
+    expect(within(achievements).getByRole('group', {name: 'Dos'})).toBeDefined();
     await userEvent.click(
-      within(achievements).getByRole('button', {name: 'Mostrar 1 logro oculto'}),
+      within(achievements).getByRole('option', {name: 'Era secreto, conseguido'}),
     );
-    expect(within(achievements).getByRole('checkbox', {name: 'El final'})).toBeDefined();
+    expect(within(achievements).getByText('Era un logro oculto')).toBeDefined();
+    expect(within(achievements).getByText('Desbloqueado en Steam')).toBeDefined();
   });
 
   it.each([

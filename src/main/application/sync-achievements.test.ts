@@ -2,7 +2,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import type {AchievementCatalog, ListedAchievement} from '../ports/achievement-catalog';
 import type {SteamGameAchievements} from '../ports/steam-achievement-files';
 import {createInMemoryLibrary} from '../testing/in-memory-library';
-import {listGameAchievements, markAchievement} from './game-achievements';
+import {listGameAchievements, markAchievement, revealAchievement} from './game-achievements';
 import {createSyncAchievements, type SyncAchievements} from './sync-achievements';
 
 const start = new Date('2026-12-22T10:00:00Z');
@@ -16,12 +16,14 @@ const firstSteps: ListedAchievement = {
   isHidden: false,
 };
 const theEnd: ListedAchievement = {id: 'THE_END', name: 'Fin', description: null, isHidden: true};
+const untouched = {isRevealed: false, markedAt: null, steamUnlock: null, playerPercentage: null};
 
 let library: Awaited<ReturnType<typeof createInMemoryLibrary>>;
 let now: Date;
 let savedBySteam: Map<string, SteamGameAchievements>;
 const findAppId = vi.fn<AchievementCatalog['findAppId']>();
 const listAchievements = vi.fn<AchievementCatalog['listAchievements']>();
+const listRarities = vi.fn<AchievementCatalog['listRarities']>();
 let syncAchievements: SyncAchievements;
 
 function addLocalGame(name: string): number {
@@ -74,7 +76,7 @@ function dependencies() {
   return {
     ...library,
     steamAchievementFiles: {read: (appId: string) => Promise.resolve(savedBySteam.get(appId))},
-    catalog: {findAppId, listAchievements},
+    catalog: {findAppId, listAchievements, listRarities},
     clock: () => now,
   };
 }
@@ -93,6 +95,7 @@ beforeEach(async () => {
   savedBySteam = new Map();
   findAppId.mockReset().mockResolvedValue('500');
   listAchievements.mockReset().mockResolvedValue([firstSteps, theEnd]);
+  listRarities.mockReset().mockResolvedValue([]);
   syncAchievements = createSyncAchievements(dependencies());
 });
 
@@ -109,8 +112,8 @@ describe('syncAchievements', () => {
     await expect(achievementsOf(gameId)).resolves.toEqual({
       status: 'found',
       achievements: [
-        {...firstSteps, markedAt: null, steamUnlock: null},
-        {...theEnd, markedAt: null, steamUnlock: null},
+        {...firstSteps, ...untouched},
+        {...theEnd, ...untouched},
       ],
     });
     expect(progressOf(gameId)).toEqual({achievedCount: 0, totalCount: 2});
@@ -244,6 +247,78 @@ describe('syncAchievements', () => {
   });
 });
 
+describe('syncAchievements rarities', () => {
+  it('asks how rare the achievements of a Steam game are, which its files do not tell', async () => {
+    const gameId = addSteamGame('100', 'Hollow Knight');
+    savedBySteam.set('100', {achievements: [firstSteps, theEnd], unlocks: []});
+    listRarities.mockResolvedValue([
+      {achievementId: firstSteps.id, playerPercentage: 76.6},
+      {achievementId: 'NOT_LISTED', playerPercentage: 1},
+    ]);
+
+    await syncAchievements();
+    await syncAchievements();
+
+    expect(listRarities.mock.calls).toEqual([['100']]);
+    await expect(achievementsOf(gameId)).resolves.toMatchObject({
+      achievements: [
+        {id: 'FIRST_STEPS', playerPercentage: 76.6},
+        {id: 'THE_END', playerPercentage: null},
+      ],
+    });
+  });
+
+  it('asks again after a week, and only tells the library when something changed', async () => {
+    const gameId = addSteamGame('100', 'Hollow Knight');
+    savedBySteam.set('100', {achievements: [firstSteps], unlocks: []});
+    listRarities.mockResolvedValue([{achievementId: firstSteps.id, playerPercentage: 12}]);
+    await syncAchievements();
+    library.libraryChanged.mockClear();
+
+    now = new Date(start.getTime() + 7 * day);
+    await syncAchievements();
+    expect(listRarities).toHaveBeenCalledTimes(2);
+    expect(library.libraryChanged).not.toHaveBeenCalled();
+
+    now = new Date(start.getTime() + 14 * day);
+    listRarities.mockResolvedValue([{achievementId: firstSteps.id, playerPercentage: 9.5}]);
+    await syncAchievements();
+    expect(library.libraryChanged).toHaveBeenCalledOnce();
+    await expect(achievementsOf(gameId)).resolves.toMatchObject({
+      achievements: [{playerPercentage: 9.5}],
+    });
+  });
+
+  it('asks again at once when the list brings new achievements, and keeps what it knew', async () => {
+    const gameId = addSteamGame('100', 'Hollow Knight');
+    savedBySteam.set('100', {achievements: [firstSteps], unlocks: []});
+    listRarities.mockResolvedValue([{achievementId: firstSteps.id, playerPercentage: 12}]);
+    await syncAchievements();
+
+    savedBySteam.set('100', {achievements: [firstSteps, theEnd], unlocks: []});
+    listRarities.mockRejectedValueOnce(new Error('offline'));
+    await expect(syncAchievements()).rejects.toThrow('offline');
+    await expect(achievementsOf(gameId)).resolves.toMatchObject({
+      achievements: [{playerPercentage: 12}, {playerPercentage: null}],
+    });
+
+    listRarities.mockResolvedValue([{achievementId: theEnd.id, playerPercentage: 3}]);
+    await syncAchievements();
+    await expect(achievementsOf(gameId)).resolves.toMatchObject({
+      achievements: [{playerPercentage: 12}, {playerPercentage: 3}],
+    });
+  });
+
+  it('asks nothing about a game without a list', async () => {
+    addLocalGame('Unknown Game');
+    findAppId.mockResolvedValue(undefined);
+
+    await syncAchievements();
+
+    expect(listRarities).not.toHaveBeenCalled();
+  });
+});
+
 describe('listGameAchievements', () => {
   it('shows what was just unlocked and tells the library once', async () => {
     const gameId = addSteamGame('100', 'Hollow Knight');
@@ -275,6 +350,43 @@ describe('listGameAchievements', () => {
     await expect(achievementsOf(gameId)).resolves.toMatchObject({
       achievements: [{steamUnlock: {unlockedAt}}],
     });
+  });
+});
+
+describe('revealAchievement', () => {
+  it('reveals one achievement alone and remembers it when the list is renewed', async () => {
+    const gameId = addLocalGame('Celeste');
+    const secret: ListedAchievement = {...theEnd, id: 'SECRET'};
+    listAchievements.mockResolvedValue([theEnd, secret]);
+    await syncAchievements();
+
+    expect(revealAchievement(dependencies(), gameId, theEnd.id, true).ok).toBe(true);
+    now = new Date(start.getTime() + 8 * day);
+    await syncAchievements();
+
+    expect(listAchievements).toHaveBeenCalledTimes(2);
+    await expect(achievementsOf(gameId)).resolves.toMatchObject({
+      achievements: [
+        {id: 'THE_END', isRevealed: true, markedAt: null, steamUnlock: null},
+        {id: 'SECRET', isRevealed: false},
+      ],
+    });
+    expect(progressOf(gameId)).toEqual({achievedCount: 0, totalCount: 2});
+
+    revealAchievement(dependencies(), gameId, theEnd.id, false);
+    await expect(achievementsOf(gameId)).resolves.toMatchObject({
+      achievements: [{isRevealed: false}, {isRevealed: false}],
+    });
+  });
+
+  it('rejects an achievement the game does not have', () => {
+    const gameId = addLocalGame('Celeste');
+
+    expect(revealAchievement(dependencies(), gameId, 'NONE', true)).toEqual({
+      ok: false,
+      error: {code: 'unknownAchievement'},
+    });
+    expect(library.libraryChanged).not.toHaveBeenCalled();
   });
 });
 

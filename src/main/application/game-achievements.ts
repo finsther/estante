@@ -42,6 +42,24 @@ export async function listGameAchievements(
   return achievementListOf(achievements, gameId);
 }
 
+export interface RevealAchievementDependencies {
+  readonly achievements: AchievementRepository;
+  readonly events: Pick<LibraryEvents, 'libraryChanged'>;
+}
+
+export function revealAchievement(
+  {achievements, events}: RevealAchievementDependencies,
+  gameId: number,
+  achievementId: string,
+  isRevealed: boolean,
+): Result<undefined, 'unknownAchievement'> {
+  if (!achievements.setRevealed(gameId, achievementId, isRevealed)) {
+    return failure('unknownAchievement');
+  }
+  events.libraryChanged();
+  return success(undefined);
+}
+
 export interface MarkAchievementDependencies {
   readonly achievements: AchievementRepository;
   readonly events: Pick<LibraryEvents, 'libraryChanged'>;

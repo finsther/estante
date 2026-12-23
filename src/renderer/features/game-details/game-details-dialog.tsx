@@ -151,7 +151,7 @@ function GameDetails({game}: {game: GameSummary}) {
           </div>
           <GameInformation game={game} />
           <GameActivity playtime={game.playtime} />
-          <AchievementsSection game={game} />
+          <AchievementsSection gameId={game.id} />
           <section className={styles.section} aria-labelledby="game-files-heading">
             <h4 id="game-files-heading" className={styles.sectionHeading}>
               {messages.gameDetails.filesHeading}

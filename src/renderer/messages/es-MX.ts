@@ -14,6 +14,10 @@ const ratingFormat = new Intl.NumberFormat(locale, {
   maximumFractionDigits: 1,
 });
 const percentFormat = new Intl.NumberFormat(locale, {style: 'percent', maximumFractionDigits: 0});
+const playerPercentFormat = new Intl.NumberFormat(locale, {
+  style: 'percent',
+  maximumFractionDigits: 1,
+});
 const listFormat = new Intl.ListFormat(locale, {style: 'long', type: 'conjunction'});
 const dateTimeFormat = new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeStyle: 'short'});
 const dateFormat = new Intl.DateTimeFormat(locale, {dateStyle: 'medium'});
@@ -90,16 +94,19 @@ function achievementPercentage({achievedCount, totalCount}: AchievementProgress)
   return Math.floor((achievedCount / totalCount) * 100);
 }
 
-function achievementProgressText(progress: AchievementProgress): string {
-  const {achievedCount, totalCount} = progress;
-  const percentage = percentFormat.format(achievementPercentage(progress) / 100);
-  return `${numberFormat.format(achievedCount)} de ${numberFormat.format(totalCount)} · ${percentage}`;
+function achievementPercentageText(progress: AchievementProgress): string {
+  return percentFormat.format(achievementPercentage(progress) / 100);
 }
 
-function achievementCount(count: number): string {
-  return pluralRules.select(count) === 'one'
-    ? `${numberFormat.format(count)} logro`
-    : `${numberFormat.format(count)} logros`;
+function achievementProgressText(progress: AchievementProgress): string {
+  const {achievedCount, totalCount} = progress;
+  return `${numberFormat.format(achievedCount)} de ${numberFormat.format(totalCount)} · ${achievementPercentageText(progress)}`;
+}
+
+interface ListedAchievementState {
+  readonly name: string;
+  readonly isAchieved: boolean;
+  readonly isRare: boolean;
 }
 
 function greeting(now: Date): string {
@@ -223,22 +230,43 @@ export const spanishMexicoMessages = {
     heading: 'Logros',
     progress: 'Progreso',
     progressValue: achievementProgressText,
-    help: {
-      local: 'La lista viene de Steam. Marca los que ya conseguiste.',
-      steam: 'Los que desbloqueas en Steam aparecen solos. También puedes marcarlos tú.',
-    } satisfies Record<GameStore, string>,
+    achievedCount: (count: number) => numberFormat.format(count),
+    totalCount: (count: number) => `de ${numberFormat.format(count)}`,
+    percentage: achievementPercentageText,
+    filtersLabel: 'Filtrar logros',
+    filters: {
+      all: 'Todos',
+      pending: 'Pendientes',
+      achieved: 'Conseguidos',
+      hidden: 'Ocultos',
+    },
+    filterCount: (count: number) => numberFormat.format(count),
+    listLabel: 'Lista de logros',
+    achievementInList: ({name, isAchieved, isRare}: ListedAchievementState) =>
+      [name, isAchieved && 'conseguido', isRare && 'raro'].filter(Boolean).join(', '),
+    concealedName: 'Logro oculto',
+    concealedDescription: 'Su nombre o su descripción puede contar parte de la historia.',
+    reveal: 'Revelar este logro',
+    concealAgain: 'Volver a ocultar',
+    revealedByYou: 'Revelado por ti',
+    wasHidden: 'Era un logro oculto',
+    achieved: 'Conseguido',
     unlockedInSteam: (unlockedAt: Date | null) =>
       unlockedAt === null
         ? 'Desbloqueado en Steam'
         : `Desbloqueado en Steam el ${dateFormat.format(unlockedAt)}`,
     markedByYou: (markedAt: Date) => `Marcado por ti el ${dateFormat.format(markedAt)}`,
-    showAll: (count: number) => `Ver los ${achievementCount(count)}`,
-    showFewer: 'Ver menos',
-    showHidden: (count: number) =>
-      pluralRules.select(count) === 'one'
-        ? 'Mostrar 1 logro oculto'
-        : `Mostrar ${numberFormat.format(count)} logros ocultos`,
-    hideHidden: 'Volver a ocultar',
+    playerPercentage: (percentage: number) =>
+      `Lo tiene el ${playerPercentFormat.format(percentage / 100)} de los jugadores`,
+    rarePlayerPercentage: (percentage: number) =>
+      `Raro: lo tiene el ${playerPercentFormat.format(percentage / 100)} de los jugadores`,
+    legend: {
+      steam: 'De Steam',
+      marked: 'Marcado por ti',
+      pending: 'Pendiente',
+      concealed: 'Oculto',
+      rare: 'Raro',
+    },
     noList: {
       pending: 'Estante buscará en Steam los logros de este juego cuando haya conexión.',
       notFound: 'Steam no tiene un juego con este nombre, así que no hay lista de logros.',

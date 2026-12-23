@@ -2,7 +2,11 @@ import axios, {type AxiosInstance} from 'axios';
 import {z} from 'zod';
 import {chooseSpanishText} from '../../domain/choose-spanish-text';
 import {isSameGameName, searchQueriesFor} from '../../domain/is-same-game-name';
-import type {AchievementCatalog, ListedAchievement} from '../../ports/achievement-catalog';
+import type {
+  AchievementCatalog,
+  AchievementRarity,
+  ListedAchievement,
+} from '../../ports/achievement-catalog';
 
 export const STORE_SEARCH_URL = 'https://store.steampowered.com/api/storesearch/';
 export const GAME_ACHIEVEMENTS_URL =
@@ -15,6 +19,13 @@ const storeSearchSchema = z.object({
   items: z.array(z.object({type: z.string(), id: z.number().int(), name: z.string()})),
 });
 
+// Steam writes the percentage as text; one it does not know is left out instead of losing the whole list.
+const playerPercentageSchema = z
+  .union([z.number(), z.string().trim().min(1)])
+  .pipe(z.coerce.number<string | number>().min(0).max(100))
+  .optional()
+  .catch(undefined);
+
 // Steam leaves the list out for a game without achievements.
 const gameAchievementsSchema = z.object({
   response: z.object({
@@ -25,6 +36,7 @@ const gameAchievementsSchema = z.object({
           localized_name: z.string().optional(),
           localized_desc: z.string().optional(),
           hidden: z.boolean().default(false),
+          player_percent_unlocked: playerPercentageSchema,
         }),
       )
       .default([]),
@@ -80,6 +92,14 @@ export class SteamWebAchievementCatalog implements AchievementCatalog {
         isHidden: achievement.hidden,
       };
     });
+  }
+
+  async listRarities(appId: string): Promise<AchievementRarity[]> {
+    const achievements = await this.readAchievements(appId, 'english');
+    return achievements.flatMap(
+      ({internal_name: achievementId, player_percent_unlocked: playerPercentage}) =>
+        playerPercentage === undefined ? [] : [{achievementId, playerPercentage}],
+    );
   }
 
   private async readAchievements(
