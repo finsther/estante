@@ -69,14 +69,9 @@ Pushing a tag such as `v0.6.0` runs the [Windows installer](.github/workflows/wi
 
 To build it on your own computer, run `pnpm package:windows` on Windows. The installer is written to `release/<version>/Estante-<version>-instalador.exe`.
 
-## Code signing policy
+## Code signing
 
-Releases are not signed yet, so Windows SmartScreen warns the first time the installer runs: choose "Más información" and then "Ejecutar de todas formas". Estante is applying to SignPath Foundation, which signs open source projects. Once it is accepted:
-
-- Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-- Only installers built by this repository's workflow from its public source are signed, and every release is approved by hand.
-- Committers, reviewers and approvers: [Cesar Romero](https://github.com/finsther).
-- [Privacy policy](PRIVACY.md).
+Releases are not signed yet, so Windows SmartScreen warns the first time the installer runs: choose "Más información" and then "Ejecutar de todas formas". Signing through [SignPath Foundation](https://signpath.org), which signs open source projects for free, is planned for a later release.
 
 ## Layout
 
