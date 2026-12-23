@@ -5,7 +5,6 @@ import {userEvent} from '@testing-library/user-event';
 import {beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 import type {EstanteApi} from '../shared/contract/estante-api';
 import type {Achievement, AchievementList} from '../shared/model/achievement';
-import type {ApiKeySource} from '../shared/model/metadata-provider-settings';
 import type {GameSummary} from '../shared/model/game';
 import type {LibraryFolder, LibraryScanProgress} from '../shared/model/library-folder';
 import type {SystemSettings} from '../shared/model/system-settings';
@@ -174,17 +173,17 @@ const searchProviderGames = vi.fn<EstanteApi['searchProviderGames']>(() =>
 const chooseProviderGame = vi.fn<EstanteApi['chooseProviderGame']>(() =>
   Promise.resolve({ok: true, value: undefined}),
 );
-let apiKeySource: ApiKeySource;
+let hasApiKey: boolean;
 const acceptedApiKey = 'accepted-key';
 const saveMetadataProviderApiKey = vi.fn<EstanteApi['saveMetadataProviderApiKey']>(({apiKey}) => {
   if (apiKey !== acceptedApiKey) {
     return Promise.resolve({ok: false, error: {code: 'invalidApiKey'}});
   }
-  apiKeySource = 'user';
+  hasApiKey = true;
   return Promise.resolve({ok: true, value: undefined});
 });
 const removeMetadataProviderApiKey = vi.fn<EstanteApi['removeMetadataProviderApiKey']>(() => {
-  apiKeySource = 'bundled';
+  hasApiKey = false;
   return Promise.resolve(undefined);
 });
 let systemSettings: SystemSettings;
@@ -216,7 +215,7 @@ const estanteApi: EstanteApi = {
   listAchievements: () => Promise.resolve(achievementList),
   revealAchievement,
   markAchievement,
-  getMetadataProviderSettings: () => Promise.resolve({apiKeySource}),
+  getMetadataProviderSettings: () => Promise.resolve({hasApiKey}),
   saveMetadataProviderApiKey,
   removeMetadataProviderApiKey,
   openMetadataProviderApiKeyPage: () => Promise.resolve(undefined),
@@ -287,7 +286,7 @@ describe('Application', () => {
     launchGameResult = {ok: true, value: undefined};
     searchProviderGamesResult = {ok: true, value: []};
     chooseGameImageResult = {ok: true, value: undefined};
-    apiKeySource = 'bundled';
+    hasApiKey = false;
     systemSettings = {keepRunningInTray: true, openAtLogin: false, canOpenAtLogin: true};
     changeSystemSettings.mockClear();
     launchGame.mockClear();
@@ -869,14 +868,16 @@ describe('Application', () => {
 
   it('keeps the RAWG key only once RAWG accepts it, and can forget it', async () => {
     renderApplication('/settings');
+    const withoutApiKeyMessage =
+      'Sin clave, tus juegos no reciben descripciones, géneros ni banners.';
     const apiKeyField = await screen.findByLabelText('Tu clave de RAWG');
-    expect(await screen.findByText('Usando la clave incluida en Estante.')).toBeDefined();
+    expect(await screen.findByText(withoutApiKeyMessage)).toBeDefined();
 
     await userEvent.type(apiKeyField, 'mistyped-key{Enter}');
     expect(
       await screen.findByText('RAWG no reconoce esa clave. Revísala e inténtalo de nuevo.'),
     ).toBeDefined();
-    expect(screen.getByText('Usando la clave incluida en Estante.')).toBeDefined();
+    expect(screen.getByText(withoutApiKeyMessage)).toBeDefined();
 
     await userEvent.clear(apiKeyField);
     await userEvent.type(apiKeyField, acceptedApiKey);
@@ -886,7 +887,7 @@ describe('Application', () => {
     expect(apiKeyField).toHaveProperty('value', '');
 
     await userEvent.click(screen.getByRole('button', {name: 'Quitar mi clave'}));
-    expect(await screen.findByText('Usando la clave incluida en Estante.')).toBeDefined();
+    expect(await screen.findByText(withoutApiKeyMessage)).toBeDefined();
     expect(removeMetadataProviderApiKey).toHaveBeenCalledWith({provider: 'rawg'});
   });
 
@@ -1395,7 +1396,7 @@ describe('Application', () => {
     expect(screen.queryByRole('dialog', {name: 'Buscar de nuevo en RAWG'})).toBeNull();
   });
 
-  it('says so when this build cannot search RAWG', async () => {
+  it('asks for a key when there is none to search RAWG with', async () => {
     games = [celeste];
     searchProviderGamesResult = {ok: false, error: {code: 'providerUnavailable'}};
     renderApplication();
@@ -1404,9 +1405,7 @@ describe('Application', () => {
     await userEvent.click(screen.getByRole('menuitem', {name: 'Buscar de nuevo en RAWG'}));
 
     expect(
-      await screen.findByText(
-        'Esta versión de Estante no tiene clave de RAWG, así que no puede buscar ahí.',
-      ),
+      await screen.findByText('Para buscar en RAWG, guarda tu clave en Ajustes.'),
     ).toBeDefined();
   });
 

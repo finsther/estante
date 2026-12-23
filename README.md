@@ -2,6 +2,18 @@
 
 A desktop library for the games installed on your computer. Windows 11 first, offline first, dark theme with Material 3 Expressive.
 
+- Gathers the games in your folders and the ones installed in Steam, and opens them.
+- Counts how long you play each game opened from Estante.
+- Shows genres, descriptions, banners and achievements, and lets you correct the details and choose your own images.
+
+The interface is in Spanish.
+
+## Download
+
+Get the installer from [Releases](https://github.com/finsther/estante/releases/latest). It installs Estante for your Windows user, without administrator rights. To uninstall it, go to **Settings → Apps → Installed apps** in Windows.
+
+See the [privacy policy](PRIVACY.md) for what Estante stores and what it sends to other services.
+
 ## Requirements
 
 - Node.js 24 (see `.tool-versions`)
@@ -31,9 +43,9 @@ Lists are saved, so they work offline, and are refreshed once a week.
 
 ## Game metadata
 
-Genres, developers, release year, description and rating come from [RAWG](https://rawg.io). Estante looks up every game it does not know yet when it starts and whenever games are added, and saves what it finds, so the library keeps working offline.
+Genres, developers, release year, description and rating come from [RAWG](https://rawg.io). Once the user saves a RAWG key, Estante looks up every game it does not know yet when it starts and whenever games are added, and saves what it finds, so the library keeps working offline.
 
-The RAWG key is read at build time and is never committed. Get one at [rawg.io/apidocs](https://rawg.io/apidocs), copy `.env.example` to `.env` and set `MAIN_VITE_RAWG_API_KEY`. Without a key, games keep their folder names.
+Estante ships without a RAWG key: each user gets their own at [rawg.io/apidocs](https://rawg.io/apidocs) and saves it in **Ajustes → Datos de juegos**, where it is kept encrypted. Without a key, games keep the name of their folder or the one Steam gives them.
 
 RAWG's terms ask for a link to RAWG wherever its data is shown; Inicio and Detalles show "Datos de RAWG" next to it.
 
@@ -53,9 +65,18 @@ RAWG's terms ask for a link to RAWG wherever its data is shown; Inicio and Detal
 
 ## Windows installer
 
-Run `pnpm package:windows` on Windows. The installer is written to `release/<version>/Estante-<version>-instalador.exe`.
+Pushing a tag such as `v0.6.0` runs the [Windows installer](.github/workflows/windows-installer.yml) workflow: it checks that the tag matches the version in `package.json`, builds the installer on GitHub and leaves it in a draft release. It can also be run by hand to get an installer without a release.
 
-The installer is not signed yet, so Windows SmartScreen warns the first time it runs: choose "Más información" and then "Ejecutar de todas formas". Signing through SignPath Foundation, which signs open source projects for free, is planned for a later release.
+To build it on your own computer, run `pnpm package:windows` on Windows. The installer is written to `release/<version>/Estante-<version>-instalador.exe`.
+
+## Code signing policy
+
+Releases are not signed yet, so Windows SmartScreen warns the first time the installer runs: choose "Más información" and then "Ejecutar de todas formas". Estante is applying to SignPath Foundation, which signs open source projects. Once it is accepted:
+
+- Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+- Only installers built by this repository's workflow from its public source are signed, and every release is approved by hand.
+- Committers, reviewers and approvers: [Cesar Romero](https://github.com/finsther).
+- [Privacy policy](PRIVACY.md).
 
 ## Layout
 

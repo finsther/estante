@@ -40,23 +40,18 @@ vi.mock('./create-rawg-client', () => ({
 }));
 
 describe('RawgMetadataProviderAccess', () => {
-  it('prefers the user key over the one built into Estante', () => {
-    expect(new RawgMetadataProviderAccess('bundled-key', 'user-key').apiKeySource()).toBe('user');
-    expect(new RawgMetadataProviderAccess('bundled-key', undefined).apiKeySource()).toBe('bundled');
+  it('reaches RAWG with the saved key from the start', () => {
+    expect(new RawgMetadataProviderAccess('user-key').current()?.id).toBe('rawg');
   });
 
-  it('has no provider when there is no key at all', () => {
-    const access = new RawgMetadataProviderAccess('', undefined);
-
-    expect(access.apiKeySource()).toBe('none');
-    expect(access.current()).toBeUndefined();
+  it('has no provider without a key', () => {
+    expect(new RawgMetadataProviderAccess(undefined).current()).toBeUndefined();
   });
 
   it('switches keys without restarting', () => {
-    const access = new RawgMetadataProviderAccess(undefined, undefined);
+    const access = new RawgMetadataProviderAccess(undefined);
 
     access.useApiKey('user-key');
-    expect(access.apiKeySource()).toBe('user');
     expect(access.current()?.id).toBe('rawg');
 
     access.useApiKey(undefined);
@@ -64,7 +59,7 @@ describe('RawgMetadataProviderAccess', () => {
   });
 
   it('tells a key RAWG accepts from one it turns down', async () => {
-    const access = new RawgMetadataProviderAccess(undefined, undefined);
+    const access = new RawgMetadataProviderAccess(undefined);
 
     await expect(access.acceptsApiKey('valid-key')).resolves.toBe(true);
     await expect(access.acceptsApiKey('mistyped-key')).resolves.toBe(false);
@@ -72,7 +67,7 @@ describe('RawgMetadataProviderAccess', () => {
 
   it('rejects when RAWG cannot be reached', async () => {
     rawgAnswer.respond = () => 'unreachable';
-    const access = new RawgMetadataProviderAccess(undefined, undefined);
+    const access = new RawgMetadataProviderAccess(undefined);
 
     await expect(access.acceptsApiKey('valid-key')).rejects.toThrow('ENOTFOUND');
   });

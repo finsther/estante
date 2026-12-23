@@ -56,11 +56,13 @@ export function MetadataProviderCard() {
           <span className={styles.rowTitle}>{providerMessages.apiKeyTitle}</span>
           {settings.data && (
             <span className={styles.rowSupportingText}>
-              {providerMessages.apiKeySources[settings.data.apiKeySource]}
+              {settings.data.hasApiKey
+                ? providerMessages.usingApiKey
+                : providerMessages.withoutApiKey}
             </span>
           )}
         </div>
-        {settings.data?.apiKeySource === 'user' && (
+        {settings.data?.hasApiKey && (
           <Button
             variant="text"
             isDisabled={removeApiKey.isPending}

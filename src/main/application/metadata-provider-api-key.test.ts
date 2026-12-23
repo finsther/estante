@@ -18,7 +18,6 @@ const libraryChanged = vi.fn();
 const dependencies = {
   metadataProviders: {
     current: () => undefined,
-    apiKeySource: () => 'none' as const,
     acceptsApiKey,
     useApiKey,
   },
@@ -73,7 +72,7 @@ describe('the provider key chosen in Ajustes', () => {
     expect(useApiKey).not.toHaveBeenCalled();
   });
 
-  it('forgets the key and goes back to the one built into Estante', async () => {
+  it('forgets the key and stops using it', async () => {
     await removeMetadataProviderApiKey(dependencies, 'rawg');
 
     expect(remove).toHaveBeenCalledWith('rawg');

@@ -326,7 +326,7 @@ export const spanishMexicoMessages = {
       `${metadataProviders[provider]} no tiene juegos con ese nombre.`,
     errors: {
       providerUnavailable: (provider: MetadataProviderId) =>
-        `Esta versión de Estante no tiene clave de ${metadataProviders[provider]}, así que no puede buscar ahí.`,
+        `Para buscar en ${metadataProviders[provider]}, guarda tu clave en Ajustes.`,
       providerUnreachable: (provider: MetadataProviderId) =>
         `No se pudo conectar con ${metadataProviders[provider]}. Revisa tu conexión e inténtalo de nuevo.`,
       unknownGame: () => 'Ese juego ya no está en tu biblioteca.',
@@ -362,7 +362,7 @@ export const spanishMexicoMessages = {
         iconName: 'auto_awesome',
         title: 'Completa los datos',
         description:
-          'Portadas, descripciones y géneros llegan de RAWG cuando hay conexión. Sin internet, todo sigue funcionando.',
+          'Guarda tu clave de RAWG en Ajustes y Estante traerá descripciones, géneros y banners. Sin internet, todo sigue funcionando.',
       },
       {
         iconName: 'timer',
@@ -534,14 +534,10 @@ export const spanishMexicoMessages = {
     metadataProvider: {
       heading: 'Datos de juegos',
       apiKeyTitle: 'Clave de RAWG',
-      apiKeySources: {
-        user: 'Usando tu clave.',
-        bundled: 'Usando la clave incluida en Estante.',
-        none: 'Sin clave: los juegos se muestran con el nombre de su carpeta.',
-      },
+      usingApiKey: 'Usando tu clave.',
+      withoutApiKey: 'Sin clave, tus juegos no reciben descripciones, géneros ni banners.',
       apiKeyLabel: 'Tu clave de RAWG',
-      apiKeyDescription:
-        'Se guarda cifrada en este equipo y se usa en lugar de la clave incluida en Estante.',
+      apiKeyDescription: 'Se guarda cifrada en este equipo.',
       saveApiKey: 'Guardar clave',
       getApiKey: 'Conseguir una clave',
       removeApiKey: 'Quitar mi clave',
