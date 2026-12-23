@@ -313,7 +313,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
   );
 
   handle(requestChannels.getMetadataProviderSettings, () => ({
-    apiKeySource: metadataProviders.apiKeySource(),
+    hasApiKey: metadataProviders.current() !== undefined,
   }));
 
   handle(requestChannels.saveMetadataProviderApiKey, ({provider, apiKey}) =>

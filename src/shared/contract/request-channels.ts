@@ -9,7 +9,6 @@ import {
 } from '../model/game';
 import {writtenGameInformationSchema} from '../model/game-information';
 import {libraryFolderSchema} from '../model/library-folder';
-import {apiKeySourceSchema} from '../model/metadata-provider-settings';
 import {systemSettingsChangeSchema, systemSettingsSchema} from '../model/system-settings';
 import {requestChannelNames} from './channel-names';
 import type {RequestChannel} from './request-channel';
@@ -170,7 +169,7 @@ export const requestChannels = {
   getMetadataProviderSettings: {
     name: requestChannelNames.getMetadataProviderSettings,
     request: providerRequestSchema,
-    response: z.object({apiKeySource: apiKeySourceSchema}),
+    response: z.object({hasApiKey: z.boolean()}),
   },
   saveMetadataProviderApiKey: {
     name: requestChannelNames.saveMetadataProviderApiKey,

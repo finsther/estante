@@ -45,9 +45,7 @@ test('adds a single executable and manages it from Detalles', async () => {
     'Celeste',
   );
   await expect(
-    searchAgain.getByText(
-      'Esta versión de Estante no tiene clave de RAWG, así que no puede buscar ahí.',
-    ),
+    searchAgain.getByText('Para buscar en RAWG, guarda tu clave en Ajustes.'),
   ).toBeVisible();
   await mainWindow.screenshot({path: 'test-results/search-again.png', animations: 'disabled'});
   await searchAgain.getByRole('button', {name: 'Cancelar'}).click();

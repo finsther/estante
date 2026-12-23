@@ -108,10 +108,7 @@ async function start(): Promise<void> {
   const loginItem = new ElectronLoginItem();
 
   const apiKeys = new SafeStorageApiKeyStore(join(userDataPath, 'keys'));
-  const metadataProviders = new RawgMetadataProviderAccess(
-    import.meta.env.MAIN_VITE_RAWG_API_KEY,
-    await apiKeys.read('rawg'),
-  );
+  const metadataProviders = new RawgMetadataProviderAccess(await apiKeys.read('rawg'));
   const syncGameMetadata = createSyncGameMetadata({
     metadata,
     metadataProviders,
