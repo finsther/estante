@@ -13,7 +13,11 @@ import {changeGameExecutable} from '../application/change-game-executable';
 import {chooseProviderGame} from '../application/choose-provider-game';
 import {chooseGameImage, removeChosenGameImage} from '../application/chosen-game-image';
 import {editGameInformation} from '../application/edit-game-information';
-import {listGameAchievements, markAchievement} from '../application/game-achievements';
+import {
+  listGameAchievements,
+  markAchievement,
+  revealAchievement,
+} from '../application/game-achievements';
 import {launchGame} from '../application/launch-game';
 import type {PlaytimeTracker} from '../application/playtime-tracker';
 import {openGameSourcePage} from '../application/open-game-source-page';
@@ -298,6 +302,10 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
 
   handle(requestChannels.listAchievements, ({gameId}) =>
     listGameAchievements(dependencies, gameId),
+  );
+
+  handle(requestChannels.revealAchievement, ({gameId, achievementId, isRevealed}) =>
+    revealAchievement(dependencies, gameId, achievementId, isRevealed),
   );
 
   handle(requestChannels.markAchievement, ({gameId, achievementId, isMarked}) =>

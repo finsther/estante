@@ -1,4 +1,12 @@
-import {index, integer, primaryKey, sqliteTable, text, uniqueIndex} from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 import type {GameInformationEdits} from '../../../shared/model/game-information';
 import {gameStores, metadataProviders, type GameMetadata} from '../../../shared/model/game';
 
@@ -103,6 +111,8 @@ export const achievementLists = sqliteTable('achievement_lists', {
   steamAppId: text('steam_app_id'),
   searchedName: text('searched_name').notNull(),
   searchedAt: integer('searched_at', {mode: 'timestamp_ms'}).notNull(),
+  // Apart from the search, because the lists in Steam's files do not tell how rare anything is.
+  rarityCheckedAt: integer('rarity_checked_at', {mode: 'timestamp_ms'}),
 });
 
 // The user's mark and Steam's unlock are kept apart, so one is never taken for the other.
@@ -121,6 +131,9 @@ export const achievements = sqliteTable(
     isUnlockedInSteam: integer('is_unlocked_in_steam', {mode: 'boolean'}).notNull().default(false),
     // Null when Steam does not tell the date.
     steamUnlockedAt: integer('steam_unlocked_at', {mode: 'timestamp_ms'}),
+    isRevealed: integer('is_revealed', {mode: 'boolean'}).notNull().default(false),
+    // Null until Steam tells which percentage of the players has it.
+    playerPercentage: real('player_percentage'),
   },
   table => [primaryKey({columns: [table.gameId, table.achievementId]})],
 );

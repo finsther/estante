@@ -31,6 +31,12 @@
   --md-sys-color-error-container: #93000a;
   --md-sys-color-on-error-container: #ffdad6;
   --md-sys-color-scrim: #000000;
+  --estante-color-rare: #f6c84c;
+  --estante-color-rare-light: #ffe69a;
+  --estante-color-rare-shade: #c98f1b;
+  --estante-color-on-rare: #3b2c00;
+  --estante-color-rare-container: #4a3a10;
+  --estante-color-rare-shine: #fffbe6;
   --md-ref-typeface-brand: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   --md-ref-typeface-plain: 'Manrope Variable', system-ui, sans-serif;
   --md-ref-typeface-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
@@ -136,7 +142,6 @@
   --md-sys-motion-duration-medium2: 300ms;
   --md-sys-motion-duration-medium4: 400ms;
   --md-sys-motion-duration-long2: 500ms;
-  --md-sys-motion-duration-extra-long1: 700ms;
   --md-sys-motion-spring-fast-duration: 350ms;
   --md-sys-motion-spring-default-duration: 500ms;
   --md-sys-motion-spring-effects-duration: 200ms;
@@ -305,6 +310,12 @@
   --md-sys-color-error-container: #ff5449;
   --md-sys-color-on-error-container: #000000;
   --md-sys-color-scrim: #000000;
+  --estante-color-rare: #ffd86b;
+  --estante-color-rare-light: #fff0c2;
+  --estante-color-rare-shade: #dba32c;
+  --estante-color-on-rare: #241a00;
+  --estante-color-rare-container: #5a4714;
+  --estante-color-rare-shine: #ffffff;
 }
 
 :root[data-contrast='high'] {
@@ -338,4 +349,10 @@
   --md-sys-color-error-container: #ffaea4;
   --md-sys-color-on-error-container: #220001;
   --md-sys-color-scrim: #000000;
+  --estante-color-rare: #ffe9a8;
+  --estante-color-rare-light: #fff8e1;
+  --estante-color-rare-shade: #f6c84c;
+  --estante-color-on-rare: #000000;
+  --estante-color-rare-container: #5a4714;
+  --estante-color-rare-shine: #ffffff;
 }

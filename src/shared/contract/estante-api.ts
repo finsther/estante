@@ -55,6 +55,9 @@ export interface EstanteApi {
   listAchievements(
     request: RequestOf<RequestChannels['listAchievements']>,
   ): Promise<ResponseOf<RequestChannels['listAchievements']>>;
+  revealAchievement(
+    request: RequestOf<RequestChannels['revealAchievement']>,
+  ): Promise<ResponseOf<RequestChannels['revealAchievement']>>;
   markAchievement(
     request: RequestOf<RequestChannels['markAchievement']>,
   ): Promise<ResponseOf<RequestChannels['markAchievement']>>;

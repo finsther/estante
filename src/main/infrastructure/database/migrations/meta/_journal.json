@@ -78,6 +78,13 @@
       "when": 1797966541270,
       "tag": "0010_add_game_edits",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797976596251,
+      "tag": "0011_add_achievement_rarity_and_reveals",
+      "breakpoints": true
     }
   ]
 }

@@ -20,7 +20,9 @@ Every time it starts, Estante adds the games installed in Steam. It only reads S
 
 ## Achievements
 
-Detalles shows the achievements of every game, with a checklist to mark them by hand. A mark made by the user and an unlock recorded by Steam are stored apart and never mixed.
+Detalles shows the achievements of every game as a wall of medals, with the details of the chosen one and a checkbox to mark it by hand. A mark made by the user and an unlock recorded by Steam are stored apart and never mixed. Hidden achievements are revealed one by one, and stay revealed until the user hides them again.
+
+An achievement that 10% of the players or fewer have is rare and wears gold. Steam's files do not tell that percentage, so Estante asks `IPlayerService/GetGameAchievements` for it once a week, also for the games installed from Steam. Without a connection the last known percentages stay.
 
 - Steam games: the list and the real unlocks come from the files Steam keeps in `appcache/stats`, with no account and no network. A game Steam has not opened on this computer yet gets its list from Steam's web service.
 - Local games: Estante looks for the game's name in Steam's store and reads its list from `IPlayerService/GetGameAchievements`. Neither request needs a key. Steam does not document these two addresses, so they may change without notice; the lists already saved keep working.

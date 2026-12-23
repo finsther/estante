@@ -1,7 +1,8 @@
-import {and, asc, eq, isNull, notInArray, or} from 'drizzle-orm';
+import {and, asc, eq, isNull, ne, notInArray, or} from 'drizzle-orm';
 import type {Achievement} from '../../../shared/model/achievement';
-import type {ListedAchievement} from '../../ports/achievement-catalog';
+import type {AchievementRarity, ListedAchievement} from '../../ports/achievement-catalog';
 import type {
+  AchievementRarityCheck,
   AchievementRepository,
   AchievementSearch,
   FoundAchievementSearch,
@@ -25,6 +26,20 @@ export class SqliteAchievementRepository implements AchievementRepository {
       .get();
   }
 
+  findRarityCheck(gameId: number): AchievementRarityCheck | undefined {
+    const list = this.database
+      .select({
+        steamAppId: achievementLists.steamAppId,
+        checkedAt: achievementLists.rarityCheckedAt,
+      })
+      .from(achievementLists)
+      .where(eq(achievementLists.gameId, gameId))
+      .get();
+    return list === undefined || list.steamAppId === null
+      ? undefined
+      : {steamAppId: list.steamAppId, checkedAt: list.checkedAt};
+  }
+
   list(gameId: number): Achievement[] {
     return this.database
       .select()
@@ -41,13 +56,17 @@ export class SqliteAchievementRepository implements AchievementRepository {
           markedAt,
           isUnlockedInSteam,
           steamUnlockedAt,
+          isRevealed,
+          playerPercentage,
         }) => ({
           id: achievementId,
           name,
           description,
           isHidden,
+          isRevealed,
           markedAt,
           steamUnlock: isUnlockedInSteam ? {unlockedAt: steamUnlockedAt} : null,
+          playerPercentage,
         }),
       );
   }
@@ -113,6 +132,44 @@ export class SqliteAchievementRepository implements AchievementRepository {
     });
   }
 
+  saveRarities(gameId: number, rarities: readonly AchievementRarity[], checkedAt: Date): boolean {
+    return this.database.transaction(transaction => {
+      transaction
+        .update(achievementLists)
+        .set({rarityCheckedAt: checkedAt})
+        .where(eq(achievementLists.gameId, gameId))
+        .run();
+      let changedCount = 0;
+      for (const {achievementId, playerPercentage} of rarities) {
+        const {changes} = transaction
+          .update(achievements)
+          .set({playerPercentage})
+          .where(
+            and(
+              eq(achievements.gameId, gameId),
+              eq(achievements.achievementId, achievementId),
+              or(
+                isNull(achievements.playerPercentage),
+                ne(achievements.playerPercentage, playerPercentage),
+              ),
+            ),
+          )
+          .run();
+        changedCount += changes;
+      }
+      return changedCount > 0;
+    });
+  }
+
+  setRevealed(gameId: number, achievementId: string, isRevealed: boolean): boolean {
+    const {changes} = this.database
+      .update(achievements)
+      .set({isRevealed})
+      .where(and(eq(achievements.gameId, gameId), eq(achievements.achievementId, achievementId)))
+      .run();
+    return changes > 0;
+  }
+
   setMarkedAt(gameId: number, achievementId: string, markedAt: Date | null): boolean {
     const {changes} = this.database
       .update(achievements)
@@ -128,7 +185,8 @@ function saveSearch(
   gameId: number,
   {steamAppId, searchedName, searchedAt}: AchievementSearch,
 ): void {
-  const values = {steamAppId, searchedName, searchedAt};
+  // A list saved again may bring achievements whose rarity is not known yet.
+  const values = {steamAppId, searchedName, searchedAt, rarityCheckedAt: null};
   transaction
     .insert(achievementLists)
     .values({gameId, ...values})

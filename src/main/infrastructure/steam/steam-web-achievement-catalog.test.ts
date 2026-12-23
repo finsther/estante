@@ -80,6 +80,27 @@ describe('SteamWebAchievementCatalog', () => {
     ]);
   });
 
+  it('tells which percentage of the players has each achievement, when Steam knows it', async () => {
+    const {catalog} = catalogAnswering({
+      [GAME_ACHIEVEMENTS_URL]: () => ({
+        response: {
+          achievements: [
+            {internal_name: 'COMMON', player_percent_unlocked: '76.6'},
+            {internal_name: 'NOBODY', player_percent_unlocked: '0.0'},
+            {internal_name: 'NOT_TOLD'},
+            {internal_name: 'EMPTY', player_percent_unlocked: ''},
+            {internal_name: 'NOT_A_NUMBER', player_percent_unlocked: 'n/a'},
+          ],
+        },
+      }),
+    });
+
+    await expect(catalog.listRarities('302')).resolves.toEqual([
+      {achievementId: 'COMMON', playerPercentage: 76.6},
+      {achievementId: 'NOBODY', playerPercentage: 0},
+    ]);
+  });
+
   it('lists nothing for a game without achievements', async () => {
     const {catalog} = catalogAnswering({[GAME_ACHIEVEMENTS_URL]: () => ({response: {}})});
 

@@ -6,7 +6,13 @@ export interface ListedAchievement {
   readonly isHidden: boolean;
 }
 
+export interface AchievementRarity {
+  readonly achievementId: string;
+  readonly playerPercentage: number;
+}
+
 export interface AchievementCatalog {
   findAppId(gameName: string): Promise<string | undefined>;
   listAchievements(appId: string): Promise<ListedAchievement[]>;
+  listRarities(appId: string): Promise<AchievementRarity[]>;
 }

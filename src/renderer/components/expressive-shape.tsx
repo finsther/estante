@@ -1,19 +1,21 @@
-const shapePaths = {
+export const expressiveShapePaths = {
   pentagon:
     'M67.75 94.27C60.14 97.72 56.34 99.45 52.38 99.84C50.76 100 49.13 100 47.52 99.83C43.56 99.42 39.77 97.68 32.17 94.2C26.01 91.38 19.85 88.55 13.69 85.73C5.29 81.88 .44 72.95 1.77 63.81C3.16 54.34 4.54 44.87 5.92 35.4C6.82 29.27 10.17 23.77 15.2 20.16C22.74 14.76 30.28 9.36 37.81 3.96C41.41 1.38 45.72 0 50.14 .01C54.56 .02 58.87 1.41 62.45 4C69.97 9.43 77.48 14.86 85 20.29C90.02 23.92 93.35 29.44 94.22 35.57C95.57 45.05 96.92 54.52 98.26 63.99C99.56 73.14 94.67 82.05 86.26 85.87C80.09 88.67 73.92 91.47 67.75 94.27Z',
   nineSidedCookie:
     'M39.81 6C45.59.76 54.41.76 60.19 6C63.13 8.67 67 10.08 70.96 9.92C78.76 9.62 85.51 15.29 86.57 23.02C87.11 26.95 89.16 30.52 92.3 32.95C98.47 37.73 100 46.41 95.84 53.02C93.72 56.37 93.01 60.43 93.85 64.31C95.5 71.93 91.09 79.57 83.66 81.95C79.88 83.16 76.73 85.81 74.88 89.32C71.24 96.23 62.96 99.24 55.73 96.29C52.06 94.79 47.94 94.79 44.27 96.29C37.04 99.24 28.76 96.23 25.12 89.32C23.27 85.81 20.12 83.16 16.34 81.95C8.91 79.57 4.5 71.93 6.15 64.31C6.99 60.43 6.28 56.37 4.16 53.02C0 46.41 1.53 37.73 7.7 32.95C10.84 30.52 12.89 26.95 13.43 23.02C14.49 15.29 21.24 9.62 29.04 9.92C33 10.08 36.87 8.67 39.81 6Z',
 } as const;
 
+export type ExpressiveShapeName = keyof typeof expressiveShapePaths;
+
 interface ExpressiveShapeProperties {
-  shape: keyof typeof shapePaths;
+  shape: ExpressiveShapeName;
   className?: string;
 }
 
 export function ExpressiveShape({shape, className}: ExpressiveShapeProperties) {
   return (
     <svg className={className} viewBox="0 0 100 100" aria-hidden="true">
-      <path d={shapePaths[shape]} />
+      <path d={expressiveShapePaths[shape]} />
     </svg>
   );
 }

@@ -151,6 +151,14 @@ export const requestChannels = {
     request: gameRequestSchema,
     response: achievementListSchema,
   },
+  revealAchievement: {
+    name: requestChannelNames.revealAchievement,
+    request: gameRequestSchema.extend({
+      achievementId: z.string().min(1).max(256),
+      isRevealed: z.boolean(),
+    }),
+    response: resultSchema(z.undefined(), ['unknownAchievement']),
+  },
   markAchievement: {
     name: requestChannelNames.markAchievement,
     request: gameRequestSchema.extend({

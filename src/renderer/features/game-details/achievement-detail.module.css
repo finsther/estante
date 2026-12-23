@@ -1,0 +1,119 @@
+/* Stays in view, so choosing an achievement at the end of a long list still shows it. */
+.detail {
+  position: sticky;
+  z-index: 1;
+
+  /* Over the padding of the page, so no medal shows above it. */
+  top: calc(-1 * var(--spacing-4));
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--spacing-4);
+  min-height: 168px;
+  margin-top: var(--spacing-4);
+  padding: 20px var(--spacing-3) 20px 20px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.detail:focus-visible {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.detail:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.detail[data-rare] {
+  background: linear-gradient(
+    120deg,
+    var(--estante-color-rare-container),
+    var(--md-sys-color-surface-container-high) 55%
+  );
+}
+
+.detail[data-just-revealed] {
+  animation: turn-over var(--md-sys-motion-duration-long2)
+    var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.medal {
+  --medal-icon-size: 36px;
+
+  width: 88px;
+  height: 88px;
+}
+
+.name {
+  margin: 0;
+  font: var(--md-sys-typescale-title-large);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.description {
+  margin: var(--spacing-1) 0 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-sys-typescale-body-medium);
+  overflow-wrap: anywhere;
+}
+
+.reveal {
+  margin-top: var(--spacing-3);
+}
+
+.facts {
+  display: grid;
+  gap: var(--spacing-1);
+  margin: var(--spacing-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fact {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  font: var(--md-sys-typescale-body-small);
+}
+
+.fact-icon {
+  font-size: 16px;
+}
+
+.achieved {
+  color: var(--md-sys-color-primary);
+}
+
+.hidden {
+  color: var(--md-sys-color-tertiary);
+}
+
+.rare {
+  color: var(--estante-color-rare);
+  font: var(--md-sys-typescale-label-medium);
+}
+
+.plain {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  margin-top: -6px;
+}
+
+/* The box is small, so the area that can be pressed goes past it. */
+.mark {
+  display: block;
+  padding: 11px;
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+@keyframes turn-over {
+  from {
+    transform: perspective(900px) rotateY(120deg);
+  }
+}

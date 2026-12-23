@@ -9,7 +9,7 @@ import {classNames} from './class-names';
 import {Icon} from './icon';
 
 interface CheckboxProperties extends Omit<AriaCheckboxFieldProperties, 'children' | 'className'> {
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
 }
 
