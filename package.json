@@ -1,7 +1,7 @@
 {
   "name": "estante",
   "productName": "Estante",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
   "private": true,
   "description": "Desktop library for your games",
