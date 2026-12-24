@@ -62,14 +62,14 @@ async function scanLibraryFolder(
   }
 
   const knownGameFolderPaths = new Set(games.listLocalGames().map(game => game.gameFolderPath));
-  const steamGames = games.listSteamGames();
+  const storeGames = games.listStoreGames();
   const newGames = listing.gameFolders
     .filter(gameFolder => !knownGameFolderPaths.has(gameFolder.path))
     .flatMap((gameFolder): NewLocalGame[] => {
       const mainExecutable = chooseMainExecutable(gameFolder.name, gameFolder.executables);
       if (
         mainExecutable === undefined ||
-        steamGames.some(game => isInsideFolder(mainExecutable.absolutePath, game.gameFolderPath))
+        storeGames.some(game => isInsideFolder(mainExecutable.absolutePath, game.gameFolderPath))
       ) {
         return [];
       }

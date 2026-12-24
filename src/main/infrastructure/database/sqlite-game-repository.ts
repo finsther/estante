@@ -3,8 +3,10 @@ import {alias} from 'drizzle-orm/sqlite-core';
 import {basename} from 'node:path';
 import {
   gameMetadataSchema,
+  onlineStores,
   type GameSummary,
   type MetadataProviderId,
+  type OnlineStore,
   type Playtime,
 } from '../../../shared/model/game';
 import type {AchievementProgress} from '../../../shared/model/achievement';
@@ -17,12 +19,12 @@ import {savedImageUrl} from '../../../shared/contract/saved-image-url';
 import type {GameLaunchDetails} from '../../ports/game-launcher';
 import type {
   GameRepository,
-  KnownSteamGame,
+  KnownStoreGame,
   LocalGameEntry,
   NewLocalGame,
-  SteamGameChanges,
+  StoreGameChanges,
 } from '../../ports/game-repository';
-import type {InstalledSteamGame} from '../../ports/steam-library';
+import type {InstalledStoreGame} from '../../ports/store-library';
 import type {EstanteDatabase, EstanteTransaction} from './open-database';
 import {
   achievements,
@@ -43,7 +45,6 @@ function savedImageUrlOf(fileName: string | null): string | null {
 }
 
 const LOCAL_STORE = 'local';
-const STEAM_STORE = 'steam';
 const SHOWN_METADATA_PROVIDER: MetadataProviderId = 'rawg';
 const NOT_PLAYED_YET: Playtime = {
   totalMilliseconds: 0,
@@ -202,8 +203,8 @@ export class SqliteGameRepository implements GameRepository {
       return undefined;
     }
     const {store, storeGameId, executablePath, gameFolderPath} = launch;
-    if (store === STEAM_STORE) {
-      return {store, appId: storeGameId, gameFolderPath};
+    if (store !== LOCAL_STORE) {
+      return {store, storeGameId, gameFolderPath};
     }
     return executablePath === null ? undefined : {store, executablePath, gameFolderPath};
   }
@@ -224,11 +225,12 @@ export class SqliteGameRepository implements GameRepository {
       .all();
   }
 
-  listSteamGames(): KnownSteamGame[] {
+  listStoreGames(): KnownStoreGame[] {
     return this.database
       .select({
         id: games.id,
-        appId: games.storeGameId,
+        store: games.store,
+        storeGameId: games.storeGameId,
         storeName: games.storeName,
         gameFolderPath: gameLaunch.gameFolderPath,
         isHidden: games.isHidden,
@@ -236,9 +238,13 @@ export class SqliteGameRepository implements GameRepository {
       })
       .from(games)
       .innerJoin(gameLaunch, eq(gameLaunch.gameId, games.id))
-      .where(eq(games.store, STEAM_STORE))
+      .where(inArray(games.store, onlineStores))
       .all()
-      .map(({storeName, ...game}) => ({...game, name: storeName ?? basename(game.gameFolderPath)}));
+      .flatMap(({store, storeName, ...game}) =>
+        store === LOCAL_STORE
+          ? []
+          : [{...game, store, name: storeName ?? basename(game.gameFolderPath)}],
+      );
   }
 
   addLocalGame(newGame: NewLocalGame): number {
@@ -253,19 +259,25 @@ export class SqliteGameRepository implements GameRepository {
     });
   }
 
-  saveSteamGames({newGames, updatedGames, uninstalledGameIds, addedAt}: SteamGameChanges): void {
+  saveStoreGames({
+    store,
+    newGames,
+    updatedGames,
+    uninstalledGameIds,
+    addedAt,
+  }: StoreGameChanges): void {
     this.database.transaction(transaction => {
       for (const newGame of newGames) {
-        insertSteamGame(transaction, newGame, addedAt);
+        insertStoreGame(transaction, store, newGame, addedAt);
       }
-      for (const {gameId, appId, name, gameFolderPath} of updatedGames) {
+      for (const {gameId, storeGameId, name, gameFolderPath} of updatedGames) {
         transaction
           .update(games)
           .set({
-            store: STEAM_STORE,
-            storeGameId: appId,
+            store,
+            storeGameId,
             storeName: name,
-            // Removing the scanned folder must not take a Steam game with it.
+            // Removing the scanned folder must not take a store game with it.
             libraryFolderId: null,
             isInstalled: true,
           })
@@ -276,7 +288,7 @@ export class SqliteGameRepository implements GameRepository {
           .set({gameFolderPath, executablePath: null})
           .where(eq(gameLaunch.gameId, gameId))
           .run();
-        // Steam's name may find the game where the name of its folder did not.
+        // The store's name may find the game where the name of its folder did not.
         transaction
           .delete(providerData)
           .where(and(eq(providerData.gameId, gameId), isNull(providerData.providerGameId)))
@@ -327,14 +339,15 @@ function insertLocalGame(transaction: EstanteTransaction, newGame: NewLocalGame)
   return id;
 }
 
-function insertSteamGame(
+function insertStoreGame(
   transaction: EstanteTransaction,
-  {appId, name, gameFolderPath}: InstalledSteamGame,
+  store: OnlineStore,
+  {storeGameId, name, gameFolderPath}: InstalledStoreGame,
   addedAt: Date,
 ): void {
   const {id} = transaction
     .insert(games)
-    .values({store: STEAM_STORE, storeGameId: appId, storeName: name, addedAt})
+    .values({store, storeGameId, storeName: name, addedAt})
     .returning({id: games.id})
     .get();
   transaction.insert(gameLaunch).values({gameId: id, gameFolderPath}).run();

@@ -26,9 +26,17 @@ pnpm install
 pnpm dev
 ```
 
-## Steam games
+## Store games
 
-Every time it starts, Estante adds the games installed in Steam. It only reads Steam's own library files (`steamapps/libraryfolders.vdf` and `appmanifest_*.acf`), with no account and no network. In development, `ESTANTE_STEAM_FOLDER` points it at another Steam folder.
+Every time it starts, Estante adds the games installed in Steam, Epic Games and GOG. It only reads what each store writes on the computer, with no account and no network:
+
+| Store      | What Estante reads                                           | How it opens a game                        |
+| ---------- | ------------------------------------------------------------ | ------------------------------------------ |
+| Steam      | `steamapps/libraryfolders.vdf` and `appmanifest_*.acf`       | Through Steam                              |
+| Epic Games | `%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests\*.item` | Through the Epic Games Launcher            |
+| GOG        | `HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\GOG.com`            | Through GOG Galaxy, or directly without it |
+
+Epic Games and GOG do not document these places, so they may change without notice. In development, `ESTANTE_STEAM_FOLDER`, `ESTANTE_EPIC_MANIFESTS_FOLDER` and `ESTANTE_GOG_GAMES_KEY` point Estante at other ones.
 
 ## Achievements
 
@@ -37,7 +45,7 @@ Detalles shows the achievements of every game as a wall of medals, with the deta
 An achievement that 10% of the players or fewer have is rare and wears gold. Steam's files do not tell that percentage, so Estante asks `IPlayerService/GetGameAchievements` for it once a week, also for the games installed from Steam. Without a connection the last known percentages stay.
 
 - Steam games: the list and the real unlocks come from the files Steam keeps in `appcache/stats`, with no account and no network. A game Steam has not opened on this computer yet gets its list from Steam's web service.
-- Local games: Estante looks for the game's name in Steam's store and reads its list from `IPlayerService/GetGameAchievements`. Neither request needs a key. Steam does not document these two addresses, so they may change without notice; the lists already saved keep working.
+- Every other game: Estante looks for the game's name in Steam's store and reads its list from `IPlayerService/GetGameAchievements`. Neither request needs a key. Steam does not document these two addresses, so they may change without notice; the lists already saved keep working.
 
 Lists are saved, so they work offline, and are refreshed once a week.
 
@@ -45,7 +53,7 @@ Lists are saved, so they work offline, and are refreshed once a week.
 
 Genres, developers, release year, description and rating come from [RAWG](https://rawg.io). Once the user saves a RAWG key, Estante looks up every game it does not know yet when it starts and whenever games are added, and saves what it finds, so the library keeps working offline.
 
-Estante ships without a RAWG key: each user gets their own at [rawg.io/apidocs](https://rawg.io/apidocs) and saves it in **Ajustes → Datos de juegos**, where it is kept encrypted. Without a key, games keep the name of their folder or the one Steam gives them.
+Estante ships without a RAWG key: each user gets their own at [rawg.io/apidocs](https://rawg.io/apidocs) and saves it in **Ajustes → Datos de juegos**, where it is kept encrypted. Without a key, games keep the name of their folder or the one their store gives them.
 
 RAWG's terms ask for a link to RAWG wherever its data is shown; Inicio and Detalles show "Datos de RAWG" next to it.
 

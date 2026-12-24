@@ -129,7 +129,7 @@ let libraryChangedListeners: (() => void)[];
 let games: GameSummary[];
 let libraryFolders: LibraryFolder[];
 let addLibraryFolderResult: Awaited<ReturnType<EstanteApi['addLibraryFolder']>>;
-let syncSteamLibraryResult: Awaited<ReturnType<EstanteApi['syncSteamLibrary']>>;
+const syncStoreLibrary = vi.fn<EstanteApi['syncStoreLibrary']>();
 let scanProgressListeners: ((progress: LibraryScanProgress) => void)[];
 let runningGameIds: number[];
 let runningGamesListeners: ((runningGameIds: number[]) => void)[];
@@ -207,7 +207,7 @@ const estanteApi: EstanteApi = {
   listLibraryFolders: () => Promise.resolve(libraryFolders),
   scanLibraryFolder: () => Promise.resolve({ok: true, value: {addedGameCount: 0}}),
   removeLibraryFolder,
-  syncSteamLibrary: () => Promise.resolve(syncSteamLibraryResult),
+  syncStoreLibrary,
   listGames: () => Promise.resolve(games),
   launchGame,
   addGameExecutable,
@@ -295,7 +295,7 @@ describe('Application', () => {
       {id: 1, path: 'D:\\Juegos', addedAt, lastScannedAt: null, isFound: true, gameCount: 0},
     ];
     addLibraryFolderResult = {ok: false, error: {code: 'selectionCancelled'}};
-    syncSteamLibraryResult = {ok: true, value: {addedGameCount: 0}};
+    syncStoreLibrary.mockReset().mockResolvedValue({ok: true, value: {addedGameCount: 0}});
     scanProgressListeners = [];
     runningGameIds = [];
     runningGamesListeners = [];
@@ -840,17 +840,23 @@ describe('Application', () => {
     expect(removeLibraryFolder).toHaveBeenCalledWith({libraryFolderId: 1});
   });
 
-  it('looks for Steam games again from Ajustes', async () => {
+  it('looks for the games of each store again from Ajustes', async () => {
     renderApplication('/settings');
-    const findGames = await screen.findByRole('button', {name: 'Buscar juegos'});
 
-    syncSteamLibraryResult = {ok: true, value: {addedGameCount: 2}};
-    await userEvent.click(findGames);
+    syncStoreLibrary.mockResolvedValue({ok: true, value: {addedGameCount: 2}});
+    await userEvent.click(await screen.findByRole('button', {name: 'Buscar juegos de Steam'}));
     expect(await screen.findByText('Se añadieron 2 juegos de Steam.')).toBeDefined();
+    expect(syncStoreLibrary).toHaveBeenLastCalledWith({store: 'steam'});
 
-    syncSteamLibraryResult = {ok: false, error: {code: 'steamNotFound'}};
-    await userEvent.click(findGames);
-    expect(await screen.findByText('No se encontró Steam en este equipo.')).toBeDefined();
+    syncStoreLibrary.mockResolvedValue({ok: true, value: {addedGameCount: 0}});
+    await userEvent.click(screen.getByRole('button', {name: 'Buscar juegos de GOG'}));
+    expect(await screen.findByText('No hay juegos nuevos de GOG.')).toBeDefined();
+    expect(syncStoreLibrary).toHaveBeenLastCalledWith({store: 'gog'});
+
+    syncStoreLibrary.mockResolvedValue({ok: false, error: {code: 'storeNotFound'}});
+    await userEvent.click(screen.getByRole('button', {name: 'Buscar juegos de Epic Games'}));
+    expect(await screen.findByText('No se encontró Epic Games en este equipo.')).toBeDefined();
+    expect(syncStoreLibrary).toHaveBeenLastCalledWith({store: 'epic'});
   });
 
   it('lets Estante quit when its window closes and start with Windows', async () => {

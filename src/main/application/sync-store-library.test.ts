@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, it} from 'vitest';
-import type {InstalledSteamGame, SteamLibraryListing} from '../ports/steam-library';
+import type {InstalledStoreGame, StoreLibrary, StoreLibraryListing} from '../ports/store-library';
 import {createInMemoryLibrary} from '../testing/in-memory-library';
 import {addGameExecutable} from './add-game-executable';
 import {addLibraryFolder} from './add-library-folder';
@@ -7,21 +7,23 @@ import {changeGameExecutable} from './change-game-executable';
 import {removeLibraryFolder} from './remove-library-folder';
 import {createScanLibraryFolder} from './scan-library-folder';
 import {setGameInLibrary} from './set-game-in-library';
-import {createSyncSteamLibrary, type SyncSteamLibrary} from './sync-steam-library';
+import {createSyncStoreLibrary, type SyncStoreLibrary} from './sync-store-library';
 
 const addedAt = new Date('2026-12-22T10:00:00Z');
 const minute = 60_000;
 
-const hollowKnight: InstalledSteamGame = {
-  appId: '100',
+const hollowKnight: InstalledStoreGame = {
+  storeGameId: '100',
   name: 'Hollow Knight',
   gameFolderPath: 'D:\\SteamLibrary\\steamapps\\common\\HollowKnight',
 };
 const hollowKnightExecutable = `${hollowKnight.gameFolderPath}\\hollow_knight.exe`;
 
 let library: Awaited<ReturnType<typeof createInMemoryLibrary>>;
-let listing: SteamLibraryListing | undefined;
-let syncSteamLibrary: SyncSteamLibrary;
+let listing: StoreLibraryListing | undefined;
+let epicListing: StoreLibraryListing | undefined;
+let syncSteamLibrary: () => ReturnType<SyncStoreLibrary>;
+let syncEpicLibrary: () => ReturnType<SyncStoreLibrary>;
 
 function onlyGameId(): number {
   const [game] = library.games.list();
@@ -35,19 +37,27 @@ function addPlaytime(gameId: number): void {
   library.sessions.start(gameId, addedAt, new Date(addedAt.getTime() + 10 * minute));
 }
 
-function installed(...installedGames: InstalledSteamGame[]): SteamLibraryListing {
-  return {installedGames, undecidedAppIds: []};
+function installed(...installedGames: InstalledStoreGame[]): StoreLibraryListing {
+  return {installedGames, undecidedGameIds: []};
 }
 
-describe('syncSteamLibrary', () => {
+describe('syncStoreLibrary', () => {
   beforeEach(async () => {
     library = await createInMemoryLibrary();
     listing = installed(hollowKnight);
-    syncSteamLibrary = createSyncSteamLibrary({
+    epicListing = installed();
+    const missingStore: StoreLibrary = {list: () => Promise.resolve(undefined)};
+    const syncStoreLibrary = createSyncStoreLibrary({
       ...library,
-      steamLibrary: {list: () => Promise.resolve(listing)},
+      storeLibraries: {
+        steam: {list: () => Promise.resolve(listing)},
+        epic: {list: () => Promise.resolve(epicListing)},
+        gog: missingStore,
+      },
       clock: () => addedAt,
     });
+    syncSteamLibrary = () => syncStoreLibrary('steam');
+    syncEpicLibrary = () => syncStoreLibrary('epic');
   });
 
   it('adds the installed games once, however many times it runs', async () => {
@@ -71,6 +81,21 @@ describe('syncSteamLibrary', () => {
 
     expect(first).toBe(second);
     expect(library.games.list()).toHaveLength(1);
+  });
+
+  it('keeps the games of each store apart, even when two stores use the same id', async () => {
+    const celeste = {storeGameId: '100', name: 'Celeste', gameFolderPath: 'D:\\Epic\\Celeste'};
+    epicListing = installed(celeste);
+    const [steamSync, epicSync] = await Promise.all([syncSteamLibrary(), syncEpicLibrary()]);
+    expect([steamSync, epicSync]).toEqual([
+      {ok: true, value: {addedGameCount: 1}},
+      {ok: true, value: {addedGameCount: 1}},
+    ]);
+
+    listing = installed();
+    await syncSteamLibrary();
+
+    expect(library.games.list()).toMatchObject([{name: 'Celeste', store: 'epic'}]);
   });
 
   it('does not bring back a game the user removed', async () => {
@@ -105,14 +130,14 @@ describe('syncSteamLibrary', () => {
   it('keeps a game Steam cannot tell about and every game when Steam is not found', async () => {
     await syncSteamLibrary();
 
-    listing = {installedGames: [], undecidedAppIds: ['100']};
+    listing = {installedGames: [], undecidedGameIds: ['100']};
     await syncSteamLibrary();
     expect(library.games.list()).toHaveLength(1);
 
     listing = undefined;
     await expect(syncSteamLibrary()).resolves.toEqual({
       ok: false,
-      error: {code: 'steamNotFound'},
+      error: {code: 'storeNotFound'},
     });
     expect(library.games.list()).toHaveLength(1);
   });

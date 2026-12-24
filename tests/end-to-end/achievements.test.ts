@@ -60,7 +60,7 @@ test('shows what Steam unlocked and keeps the marks of the user, offline', async
     ...otherAchievements,
   ]);
 
-  const firstRun = await launchEstante(userDataPath, steamFolderPath);
+  const firstRun = await launchEstante(userDataPath, {steamFolderPath});
   const achievements = await openAchievements(await firstRun.firstWindow());
   const progress = achievements.getByRole('progressbar', {name: 'Progreso'});
   await expect(progress).toHaveAttribute('aria-valuetext', '1 de 7 · 14%');
@@ -82,7 +82,7 @@ test('shows what Steam unlocked and keeps the marks of the user, offline', async
         : achievement,
     ),
   ]);
-  const secondRun = await launchEstante(userDataPath, steamFolderPath);
+  const secondRun = await launchEstante(userDataPath, {steamFolderPath});
   const secondWindow = await secondRun.firstWindow();
   await expect(secondWindow.getByRole('listbox', {name: 'Juegos recientes'})).toBeVisible();
   await secondWindow.screenshot({
@@ -106,7 +106,7 @@ test('reveals hidden achievements one by one, remembers it and shows the rare on
     {...firstSteps, unlockedAt: new Date('2025-03-04T18:00:00Z')},
     ...otherAchievements,
   ]);
-  const firstRun = await launchEstante(userDataPath, steamFolderPath);
+  const firstRun = await launchEstante(userDataPath, {steamFolderPath});
   await expect(
     (await openAchievements(await firstRun.firstWindow())).getByRole('option'),
   ).toHaveCount(7);
@@ -117,7 +117,7 @@ test('reveals hidden achievements one by one, remembers it and shows the rare on
     'El final': 7.9,
   });
 
-  const secondRun = await launchEstante(userDataPath, steamFolderPath);
+  const secondRun = await launchEstante(userDataPath, {steamFolderPath});
   const secondWindow = await secondRun.firstWindow();
   const achievements = await openAchievements(secondWindow);
   await achievements.getByRole('option', {name: 'Primeros pasos, conseguido, raro'}).click();
@@ -139,7 +139,7 @@ test('reveals hidden achievements one by one, remembers it and shows the rare on
   await takeScreenshot(secondRun, achievements, 'achievements-revealed-narrow', 900);
   await secondRun.close();
 
-  const thirdRun = await launchEstante(userDataPath, steamFolderPath);
+  const thirdRun = await launchEstante(userDataPath, {steamFolderPath});
   const achievementsLater = await openAchievements(await thirdRun.firstWindow());
   await achievementsLater.getByRole('option', {name: 'El final, raro'}).click();
   await expect(achievementsLater.getByText('Descubre qué había debajo.')).toBeVisible();

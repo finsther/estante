@@ -18,7 +18,7 @@ const hades = {
 } as const;
 const hadesInSteam = {
   store: 'steam',
-  appId: '1145360',
+  storeGameId: '1145360',
   gameFolderPath: 'D:\\Juegos\\Hades',
 } as const;
 
@@ -259,7 +259,7 @@ describe('gameProcessMatcher', () => {
   it("never counts Steam's own programs or the installers a game brings", () => {
     const isSteamGame = gameProcessMatcher({
       store: 'steam',
-      appId: '1145360',
+      storeGameId: '1145360',
       gameFolderPath: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Hades',
     });
     const steamFolder = 'C:\\Program Files (x86)\\Steam';

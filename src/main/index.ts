@@ -1,13 +1,14 @@
 import {app, dialog, type BrowserWindow} from 'electron';
 import log from 'electron-log/main';
 import {join} from 'node:path';
+import {onlineStores} from '../shared/model/game';
 import {ApplicationUpdates} from './application/application-updates';
 import {createDownloadGameBanners} from './application/download-game-banners';
 import {PlaytimeTracker} from './application/playtime-tracker';
 import {createScanLibraryFolder} from './application/scan-library-folder';
 import {createSyncAchievements} from './application/sync-achievements';
 import {createSyncGameMetadata} from './application/sync-game-metadata';
-import {createSyncSteamLibrary} from './application/sync-steam-library';
+import {createSyncStoreLibrary} from './application/sync-store-library';
 import {keepsRunningInTray} from './application/system-settings';
 import {configureLogging} from './infrastructure/configure-logging';
 import {openDatabase, type EstanteDatabase} from './infrastructure/database/open-database';
@@ -19,6 +20,12 @@ import {SqliteGameRepository} from './infrastructure/database/sqlite-game-reposi
 import {SqliteLibraryFolderRepository} from './infrastructure/database/sqlite-library-folder-repository';
 import {SqlitePlaySessionRepository} from './infrastructure/database/sqlite-play-session-repository';
 import {SqliteSettingRepository} from './infrastructure/database/sqlite-setting-repository';
+import {EpicProtocolGameLauncher} from './infrastructure/epic/epic-protocol-game-launcher';
+import {FileSystemEpicLibrary} from './infrastructure/epic/file-system-epic-library';
+import {findEpicManifestsFolder} from './infrastructure/epic/find-epic-manifests-folder';
+import {GogGameLauncher} from './infrastructure/gog/gog-game-launcher';
+import {GOG_GAMES_KEY, GogRegistry} from './infrastructure/gog/gog-registry';
+import {RegistryGogLibrary} from './infrastructure/gog/registry-gog-library';
 import {createImageDownloader} from './infrastructure/images/create-image-downloader';
 import {FileSystemImageFileStore} from './infrastructure/images/file-system-image-file-store';
 import {NativeImageChosenImageReader} from './infrastructure/images/native-image-chosen-image-reader';
@@ -41,6 +48,7 @@ import {
   ElectronLoginItem,
   START_IN_TRAY_ARGUMENT,
 } from './infrastructure/system/electron-login-item';
+import {openWindowsRegistry} from './infrastructure/system/open-windows-registry';
 import {WorkerLibraryFolderScanner} from './infrastructure/worker/worker-library-folder-scanner';
 import {registerRequestHandlers} from './ipc/register-request-handlers';
 import {
@@ -55,8 +63,14 @@ import {createSystemTray} from './system-tray';
 
 const developmentServerUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
 
-// The end-to-end tests point this at a Steam folder of their own, or at none.
-const developmentSteamFolder = app.isPackaged ? undefined : process.env.ESTANTE_STEAM_FOLDER;
+// The end-to-end tests point these at stores of their own, or at none.
+const developmentStores = app.isPackaged
+  ? {}
+  : {
+      steamFolder: process.env.ESTANTE_STEAM_FOLDER,
+      epicManifestsFolder: process.env.ESTANTE_EPIC_MANIFESTS_FOLDER,
+      gogGamesKey: process.env.ESTANTE_GOG_GAMES_KEY,
+    };
 
 // electron-builder copies the migrations next to the app as an extra resource; src/ is not shipped.
 const migrationsFolder = app.isPackaged
@@ -68,6 +82,20 @@ const UPDATE_CHECK_INTERVAL_IN_MILLISECONDS = 4 * 60 * 60 * 1000;
 
 function messageOf(error: unknown): unknown {
   return error instanceof Error ? error.message : error;
+}
+
+// Without the registry there are no GOG games to find, but the rest of Estante works.
+async function openGogRegistry(): Promise<GogRegistry | undefined> {
+  try {
+    const windowsRegistry = await openWindowsRegistry();
+    return (
+      windowsRegistry &&
+      new GogRegistry(windowsRegistry, developmentStores.gogGamesKey ?? GOG_GAMES_KEY)
+    );
+  } catch (error) {
+    log.error('The registry cannot be read', error);
+    return undefined;
+  }
 }
 
 // Reading processes needs Windows and koffi's native module; without either, Estante still runs, only without playtime.
@@ -133,9 +161,9 @@ async function start(): Promise<void> {
     clock,
   });
   const findCurrentSteamFolder = (): Promise<string | undefined> =>
-    developmentSteamFolder === undefined
+    developmentStores.steamFolder === undefined
       ? findSteamFolder()
-      : Promise.resolve(developmentSteamFolder);
+      : Promise.resolve(developmentStores.steamFolder);
   const achievements = new SqliteAchievementRepository(database);
   const steamAchievementFiles = new FileSystemSteamAchievementFiles(findCurrentSteamFolder);
   const syncAchievements = createSyncAchievements({
@@ -176,8 +204,15 @@ async function start(): Promise<void> {
 
   const playtime = await createPlaytimeTracker(database);
 
-  const syncSteamLibrary = createSyncSteamLibrary({
-    steamLibrary: new FileSystemSteamLibrary(findCurrentSteamFolder),
+  const gogRegistry = await openGogRegistry();
+  const syncStoreLibrary = createSyncStoreLibrary({
+    storeLibraries: {
+      steam: new FileSystemSteamLibrary(findCurrentSteamFolder),
+      epic: new FileSystemEpicLibrary(
+        developmentStores.epicManifestsFolder ?? findEpicManifestsFolder(),
+      ),
+      gog: new RegistryGogLibrary(gogRegistry),
+    },
     games,
     events,
     clock,
@@ -203,6 +238,8 @@ async function start(): Promise<void> {
     launchers: {
       local: new DetachedProcessGameLauncher(),
       steam: new SteamProtocolGameLauncher(),
+      epic: new EpicProtocolGameLauncher(),
+      gog: new GogGameLauncher(gogRegistry),
     },
     playtime,
     achievements,
@@ -216,7 +253,7 @@ async function start(): Promise<void> {
     events,
     clock,
     developmentServerUrl,
-    syncSteamLibrary,
+    syncStoreLibrary,
     scanLibraryFolder: createScanLibraryFolder({
       libraryFolders,
       games,
@@ -254,9 +291,11 @@ async function start(): Promise<void> {
   });
   app.on('second-instance', showMainWindow);
   app.on('activate', showMainWindow);
-  syncSteamLibrary().catch((error: unknown) => {
-    log.warn('The Steam library could not be synced', messageOf(error));
-  });
+  for (const store of onlineStores) {
+    syncStoreLibrary(store).catch((error: unknown) => {
+      log.warn(`The ${store} library could not be synced`, messageOf(error));
+    });
+  }
   syncProviderDataInBackground();
   void applicationUpdates.check();
   setInterval(() => {

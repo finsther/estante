@@ -16,6 +16,7 @@ let launchers: GameLaunchers;
 const launchInSteam = vi.fn<GameLaunchers['steam']['launch']>(() =>
   Promise.resolve(success(undefined)),
 );
+const unusedLauncher: GameLaunchers['epic'] = {launch: () => Promise.resolve(success(undefined))};
 const watch = vi.fn<PlaytimeTracker['watch']>();
 let runningGameIds: number[];
 const playtime = {watch, runningGameIds: () => runningGameIds};
@@ -38,7 +39,12 @@ describe('launchGame', () => {
       },
     ]);
     launch = vi.fn(() => Promise.resolve(success(undefined)));
-    launchers = {local: {launch}, steam: {launch: launchInSteam}};
+    launchers = {
+      local: {launch},
+      steam: {launch: launchInSteam},
+      epic: unusedLauncher,
+      gog: unusedLauncher,
+    };
     launchInSteam.mockClear();
     watch.mockClear();
     runningGameIds = [];
@@ -65,15 +71,21 @@ describe('launchGame', () => {
 
   it('opens a Steam game through Steam and follows its playtime', async () => {
     const hades = {
-      appId: '1145360',
+      storeGameId: '1145360',
       name: 'Hades',
       gameFolderPath: 'D:\\SteamLibrary\\steamapps\\common\\Hades',
     };
-    games.saveSteamGames({newGames: [hades], updatedGames: [], uninstalledGameIds: [], addedAt});
+    games.saveStoreGames({
+      store: 'steam',
+      newGames: [hades],
+      updatedGames: [],
+      uninstalledGameIds: [],
+      addedAt,
+    });
     const gameId = games.list().find(game => game.store === 'steam')?.id ?? 0;
     const launchDetails = {
       store: 'steam',
-      appId: '1145360',
+      storeGameId: '1145360',
       gameFolderPath: hades.gameFolderPath,
     };
 
@@ -87,7 +99,12 @@ describe('launchGame', () => {
   it('follows no playtime when the game could not be opened', async () => {
     const [celeste] = games.list();
     launch = vi.fn(() => Promise.resolve(failure('launchFailed')));
-    launchers = {local: {launch}, steam: {launch: launchInSteam}};
+    launchers = {
+      local: {launch},
+      steam: {launch: launchInSteam},
+      epic: unusedLauncher,
+      gog: unusedLauncher,
+    };
 
     await launchGame({games, launchers, playtime}, celeste?.id ?? 0);
 

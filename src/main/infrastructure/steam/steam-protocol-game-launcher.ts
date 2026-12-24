@@ -1,9 +1,8 @@
-import {app, shell} from 'electron';
 import log from 'electron-log/main';
-import {failure, success, type Result} from '../../../shared/result';
-import type {GameLauncher, SteamGameLaunchDetails} from '../../ports/game-launcher';
+import {failure, type Result} from '../../../shared/result';
+import type {StoreGameLaunchDetails, StoreGameLauncher} from '../../ports/game-launcher';
+import {openStoreAddress} from '../shell/open-store-address';
 
-const STEAM_PROTOCOL = 'steam://';
 const APP_ID = /^[1-9]\d{0,9}$/u;
 const MAXIMUM_APP_ID = 2 ** 32 - 1;
 
@@ -12,24 +11,13 @@ function isAppId(appId: string): boolean {
 }
 
 // Steam opens itself when it is closed, updates the game when needed and then starts it.
-export class SteamProtocolGameLauncher implements GameLauncher<SteamGameLaunchDetails> {
-  async launch({appId}: SteamGameLaunchDetails): Promise<Result<undefined, 'launchFailed'>> {
+export class SteamProtocolGameLauncher implements StoreGameLauncher {
+  async launch({storeGameId}: StoreGameLaunchDetails): Promise<Result<undefined, 'launchFailed'>> {
     // The address goes to the operating system, so nothing but a number may be part of it.
-    if (!isAppId(appId)) {
+    if (!isAppId(storeGameId)) {
       log.warn('Refused to open a Steam game whose app id is not a number');
       return failure('launchFailed');
     }
-    // Without Steam, Windows would offer to look for an app in its store instead of failing.
-    if (app.getApplicationNameForProtocol(STEAM_PROTOCOL) === '') {
-      log.warn('No program opens Steam addresses');
-      return failure('launchFailed');
-    }
-    try {
-      await shell.openExternal(`${STEAM_PROTOCOL}rungameid/${appId}`);
-      return success(undefined);
-    } catch (error) {
-      log.warn(`Steam could not open app ${appId}`, error instanceof Error ? error.message : error);
-      return failure('launchFailed');
-    }
+    return openStoreAddress('steam://', `rungameid/${storeGameId}`);
   }
 }

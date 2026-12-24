@@ -11,16 +11,16 @@ export interface AddGameExecutableDependencies {
   readonly clock: Clock;
 }
 
-// An executable inside an installed Steam game is that game. Any other's folder names the game, as a scanned game folder would.
+// An executable inside an installed store game is that game. Any other's folder names the game, as a scanned game folder would.
 export function addGameExecutable(
   {games, events, clock}: AddGameExecutableDependencies,
   executablePath: string,
 ): Result<{gameId: number}, 'gameAlreadyInLibrary'> {
   const gameFolderPath = dirname(executablePath);
-  const steamGame = games
-    .listSteamGames()
+  const storeGame = games
+    .listStoreGames()
     .find(game => game.isInstalled && isInsideFolder(executablePath, game.gameFolderPath));
-  const knownGame = steamGame ?? games.findLocalGameByFolder(gameFolderPath);
+  const knownGame = storeGame ?? games.findLocalGameByFolder(gameFolderPath);
   if (knownGame !== undefined && !knownGame.isHidden) {
     return failure('gameAlreadyInLibrary');
   }
@@ -35,7 +35,7 @@ export function addGameExecutable(
     });
   } else {
     gameId = knownGame.id;
-    // Steam opens its own games, so this leaves a Steam game as it was.
+    // Stores open their own games, so this leaves a store game as it was.
     games.changeExecutable(gameId, executablePath);
     games.setHidden(gameId, false);
   }

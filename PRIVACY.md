@@ -6,21 +6,21 @@ Estante has no accounts, no advertising, no analytics and no telemetry. Its auth
 
 Your library, playtime, edits, marked achievements, images and settings are stored in `%APPDATA%\Estante`. Its log file is there too and is never sent. Your RAWG key is saved encrypted with the protection Windows offers.
 
-To know what is installed and what you have unlocked, Estante reads the folders you add and Steam's library and achievement files. To count playtime, it checks which programs are running while a game opened from Estante is being played. None of this leaves your computer, except for the game names described below.
+To know what is installed and what you have unlocked, Estante reads the folders you add, what Steam, Epic Games and GOG write on your computer about the games they installed, and Steam's achievement files. To count playtime, it checks which programs are running while a game opened from Estante is being played. None of this leaves your computer, except for the game names described below.
 
 ## What Estante sends
 
 When it starts and when your library changes, Estante looks up the games it does not know yet. It asks RAWG only if you have saved a key. About once a week it also asks Steam again about the achievements of each game. The installed app looks for new versions of itself when it starts and every four hours. These services receive the request and, like any website, your IP address:
 
-| Service                                                                                            | What it receives                                                        | What for                                                    |
-| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------- |
-| [RAWG](https://rawg.io/privacy_policy)                                                             | The game's name, taken from its folder or from Steam, and your RAWG key | Genres, release year, description and banners               |
-| [Steam](https://store.steampowered.com/privacy_agreement/), run by Valve                           | The game's name or its Steam app id, without your Steam account         | The list of achievements and how many players have each one |
-| [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) | Only the request, with no id of you or your computer                    | New versions of Estante                                     |
+| Service                                                                                            | What it receives                                                            | What for                                                    |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [RAWG](https://rawg.io/privacy_policy)                                                             | The game's name, taken from its folder or from its store, and your RAWG key | Genres, release year, description and banners               |
+| [Steam](https://store.steampowered.com/privacy_agreement/), run by Valve                           | The game's name or its Steam app id, without your Steam account             | The list of achievements and how many players have each one |
+| [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) | Only the request, with no id of you or your computer                        | New versions of Estante                                     |
 
 If you search for a game by hand, RAWG also receives what you type.
 
-Estante keeps working without a connection. Links and Steam games open in your browser and in Steam, which follow their own policies.
+Estante keeps working without a connection. Links open in your browser and store games in their store, which follow their own policies.
 
 ## Deleting your data
 

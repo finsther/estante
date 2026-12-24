@@ -31,7 +31,7 @@ import type {ScanLibraryFolder} from '../application/scan-library-folder';
 import {searchProviderGames} from '../application/search-provider-games';
 import {setGameInLibrary} from '../application/set-game-in-library';
 import {showGameInFolder} from '../application/show-game-in-folder';
-import type {SyncSteamLibrary} from '../application/sync-steam-library';
+import type {SyncStoreLibrary} from '../application/sync-store-library';
 import {changeSystemSettings, readSystemSettings} from '../application/system-settings';
 import {mainProcessMessages} from '../messages/es-MX';
 import type {AchievementRepository} from '../ports/achievement-repository';
@@ -73,7 +73,7 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly webBrowser: WebBrowser;
   readonly events: LibraryEvents;
   readonly scanLibraryFolder: ScanLibraryFolder;
-  readonly syncSteamLibrary: SyncSteamLibrary;
+  readonly syncStoreLibrary: SyncStoreLibrary;
   readonly developmentServerUrl: string | undefined;
 }
 
@@ -161,7 +161,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     events,
     clock,
     scanLibraryFolder,
-    syncSteamLibrary,
+    syncStoreLibrary,
     developmentServerUrl,
   } = dependencies;
 
@@ -208,7 +208,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     removeLibraryFolder({libraryFolders, events}, libraryFolderId),
   );
 
-  handle(requestChannels.syncSteamLibrary, () => syncSteamLibrary());
+  handle(requestChannels.syncStoreLibrary, ({store}) => syncStoreLibrary(store));
 
   handle(requestChannels.listGames, () => games.list());
 

@@ -9,10 +9,12 @@ export const PROCESS_CHECK_INTERVAL_IN_MILLISECONDS = 5000;
 // A game that restarts itself, or a launcher handing over to the game, keeps the same session.
 export const SESSION_GRACE_IN_MILLISECONDS = 30_000;
 // Launchers can take a while to start the game, but one that never does is not playtime.
-// Steam may first open itself, update the game or ask something, all of which can take minutes.
+// A store may first open itself, update the game or ask something, all of which can take minutes.
 export const STARTUP_WINDOWS_IN_MILLISECONDS: Record<GameStore, number> = {
   local: 120_000,
   steam: 30 * 60_000,
+  epic: 30 * 60_000,
+  gog: 30 * 60_000,
 };
 export const SESSION_SAVE_INTERVAL_IN_MILLISECONDS = 60_000;
 

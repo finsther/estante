@@ -1,3 +1,4 @@
+import type {OnlineStore} from '../../shared/model/game';
 import type {Result} from '../../shared/result';
 
 export interface LocalGameLaunchDetails {
@@ -6,20 +7,21 @@ export interface LocalGameLaunchDetails {
   readonly gameFolderPath: string;
 }
 
-export interface SteamGameLaunchDetails {
-  readonly store: 'steam';
-  readonly appId: string;
+export interface StoreGameLaunchDetails {
+  readonly store: OnlineStore;
+  readonly storeGameId: string;
   readonly gameFolderPath: string;
 }
 
-export type GameLaunchDetails = LocalGameLaunchDetails | SteamGameLaunchDetails;
+export type GameLaunchDetails = LocalGameLaunchDetails | StoreGameLaunchDetails;
 
 export interface GameLauncher<Details extends GameLaunchDetails> {
   launch(details: Details): Promise<Result<undefined, 'launchFailed'>>;
 }
 
+export type StoreGameLauncher = GameLauncher<StoreGameLaunchDetails>;
+
 // Each store opens its games in its own way.
-export interface GameLaunchers {
+export interface GameLaunchers extends Readonly<Record<OnlineStore, StoreGameLauncher>> {
   readonly local: GameLauncher<LocalGameLaunchDetails>;
-  readonly steam: GameLauncher<SteamGameLaunchDetails>;
 }

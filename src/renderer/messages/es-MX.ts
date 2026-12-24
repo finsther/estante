@@ -1,5 +1,5 @@
 import type {AchievementProgress} from '../../shared/model/achievement';
-import type {GameStore, MetadataProviderId, Playtime} from '../../shared/model/game';
+import type {GameStore, MetadataProviderId, OnlineStore, Playtime} from '../../shared/model/game';
 import {
   GAME_NAME_MAXIMUM_LENGTH,
   type GameInformation,
@@ -129,7 +129,12 @@ function clockTime(now: Date): {time: string; dayPeriod: string | undefined} {
   };
 }
 
-const stores: Record<GameStore, string> = {local: 'Local', steam: 'Steam'};
+const stores: Record<GameStore, string> = {
+  local: 'Local',
+  steam: 'Steam',
+  epic: 'Epic Games',
+  gog: 'GOG',
+};
 
 const metadataProviders: Record<MetadataProviderId, string> = {rawg: 'RAWG'};
 
@@ -510,18 +515,21 @@ export const spanishMexicoMessages = {
       folderRemoved: 'Se quitó la carpeta y sus juegos de tu biblioteca.',
       undo: 'Deshacer',
     },
-    steamLibrary: {
-      heading: 'Steam',
-      title: 'Juegos instalados en Steam',
-      description: 'Estante los añade cada vez que se abre, sin usar tu cuenta.',
+    storeLibraries: {
+      heading: 'Tiendas',
+      description:
+        'Estante añade los juegos que tienes instalados cada vez que se abre, sin usar tus cuentas.',
       sync: 'Buscar juegos',
-      gamesAdded: (count: number) =>
+      syncStore: (store: OnlineStore) => `Buscar juegos de ${stores[store]}`,
+      gamesAdded: (count: number, store: OnlineStore) =>
         count === 0
-          ? 'Tu biblioteca ya tiene tus juegos de Steam.'
+          ? `No hay juegos nuevos de ${stores[store]}.`
           : pluralRules.select(count) === 'one'
-            ? 'Se añadió 1 juego de Steam.'
-            : `Se añadieron ${gameCount(count)} de Steam.`,
-      errors: {steamNotFound: 'No se encontró Steam en este equipo.'},
+            ? `Se añadió 1 juego de ${stores[store]}.`
+            : `Se añadieron ${gameCount(count)} de ${stores[store]}.`,
+      errors: {
+        storeNotFound: (store: OnlineStore) => `No se encontró ${stores[store]} en este equipo.`,
+      },
     },
     system: {
       heading: 'Sistema',

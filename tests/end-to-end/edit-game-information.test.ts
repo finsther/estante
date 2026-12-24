@@ -63,7 +63,7 @@ test('renames a Steam game and keeps its name after Steam is read again', async 
     {name: 'Conexión', description: 'Encuentra a Hornet'},
   ]);
 
-  const application = await launchEstante(userDataPath, steamFolderPath);
+  const application = await launchEstante(userDataPath, {steamFolderPath});
   const mainWindow = await application.firstWindow();
   await mainWindow.getByRole('button', {name: 'Detalles', exact: true}).click();
   await mainWindow.getByRole('button', {name: 'Editar', exact: true}).click();
@@ -72,7 +72,7 @@ test('renames a Steam game and keeps its name after Steam is read again', async 
   await expect(mainWindow.getByRole('heading', {level: 3, name: 'Mi caballero'})).toBeVisible();
   await application.close();
 
-  const reopenedApplication = await launchEstante(userDataPath, steamFolderPath);
+  const reopenedApplication = await launchEstante(userDataPath, {steamFolderPath});
   const reopenedWindow = await reopenedApplication.firstWindow();
   await expect(reopenedWindow.getByRole('heading', {level: 1, name: 'Mi caballero'})).toBeVisible();
   await reopenedWindow.getByRole('button', {name: 'Detalles', exact: true}).click();

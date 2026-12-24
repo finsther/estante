@@ -4,10 +4,10 @@ import {join} from 'node:path';
 import {z} from 'zod';
 import {isSteamTool} from '../../domain/is-steam-tool';
 import type {
-  InstalledSteamGame,
-  SteamLibrary,
-  SteamLibraryListing,
-} from '../../ports/steam-library';
+  InstalledStoreGame,
+  StoreLibrary,
+  StoreLibraryListing,
+} from '../../ports/store-library';
 import {parseKeyValues} from './parse-key-values';
 
 const APPS_FOLDER = 'steamapps';
@@ -50,10 +50,10 @@ async function folderNamesIn(folderPath: string): Promise<Set<string>> {
   }
 }
 
-export class FileSystemSteamLibrary implements SteamLibrary {
+export class FileSystemSteamLibrary implements StoreLibrary {
   constructor(private readonly findSteamFolder: () => Promise<string | undefined>) {}
 
-  async list(): Promise<SteamLibraryListing | undefined> {
+  async list(): Promise<StoreLibraryListing | undefined> {
     const steamFolderPath = await this.findSteamFolder();
     if (steamFolderPath === undefined) {
       return undefined;
@@ -67,7 +67,7 @@ export class FileSystemSteamLibrary implements SteamLibrary {
     );
     return {
       installedGames: listings.flatMap(listing => listing.installedGames),
-      undecidedAppIds: listings.flatMap(listing => listing.undecidedAppIds),
+      undecidedGameIds: listings.flatMap(listing => listing.undecidedGameIds),
     };
   }
 
@@ -95,19 +95,19 @@ export class FileSystemSteamLibrary implements SteamLibrary {
   private async listLibraryFolder({
     path,
     appIds,
-  }: SteamLibraryFolder): Promise<SteamLibraryListing> {
+  }: SteamLibraryFolder): Promise<StoreLibraryListing> {
     const appsFolderPath = join(path, APPS_FOLDER);
     let fileNames: string[];
     try {
       fileNames = await readdir(appsFolderPath);
     } catch {
-      return {installedGames: [], undecidedAppIds: appIds};
+      return {installedGames: [], undecidedGameIds: appIds};
     }
 
     const gamesFolderPath = join(appsFolderPath, 'common');
     const gameFolderNames = await folderNamesIn(gamesFolderPath);
-    const installedGames: InstalledSteamGame[] = [];
-    const undecidedAppIds: string[] = [];
+    const installedGames: InstalledStoreGame[] = [];
+    const undecidedGameIds: string[] = [];
     for (const fileName of fileNames) {
       const appId = MANIFEST_FILE_NAME.exec(fileName)?.groups?.appId;
       if (appId === undefined) {
@@ -115,19 +115,19 @@ export class FileSystemSteamLibrary implements SteamLibrary {
       }
       const manifest = await this.readManifest(join(appsFolderPath, fileName), appId);
       if (manifest === undefined || (manifest.stateflags & FULLY_INSTALLED_FLAG) === 0) {
-        undecidedAppIds.push(appId);
+        undecidedGameIds.push(appId);
       } else if (
         !isSteamTool(appId, manifest.name) &&
         gameFolderNames.has(manifest.installdir.toLowerCase())
       ) {
         installedGames.push({
-          appId,
+          storeGameId: appId,
           name: manifest.name,
           gameFolderPath: join(gamesFolderPath, manifest.installdir),
         });
       }
     }
-    return {installedGames, undecidedAppIds};
+    return {installedGames, undecidedGameIds};
   }
 
   private async readManifest(
