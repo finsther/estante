@@ -63,6 +63,25 @@ RAWG's terms ask for a link to RAWG wherever its data is shown; Inicio and Detal
 | `pnpm package:directory` | Packages the app for the current system into `release/`, without an installer   |
 | `pnpm package:windows`   | Builds the Windows installer into `release/` (run it on Windows)                |
 
+## Branches and releases
+
+- `main` holds the published version. It only moves forward to a version that is ready in `develop`.
+- `develop` gathers what goes into the next version.
+- Each feature or fix has its own short branch, created from `develop`, and returns to it through a pull request with **Rebase and merge**.
+
+To release a version, raise it in `package.json` through a pull request to `develop`. Then move `main` to `develop` and push the tag, which starts the installer:
+
+```
+git switch develop
+git pull
+git switch main
+git pull
+git merge --ff-only develop
+git push origin main
+git tag v0.8.0
+git push origin v0.8.0
+```
+
 ## Windows installer
 
 Pushing a tag such as `v0.6.0` runs the [Windows installer](.github/workflows/windows-installer.yml) workflow: it checks that the tag matches the version in `package.json`, builds the installer on GitHub and leaves it in a draft release. It can also be run by hand to get an installer without a release.
