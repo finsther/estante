@@ -1,31 +1,28 @@
 import log from 'electron-log/main';
 import {win32} from 'node:path';
+import {openWindowsRegistry} from '../system/open-windows-registry';
 
 const STEAM_REGISTRY_KEY = String.raw`Software\Valve\Steam`;
 const STEAM_FOLDER_VALUE = 'SteamPath';
 
-type ReadRegistryText = (subKeyPath: string, valueName: string) => string | undefined;
-
-async function readWindowsRegistryText(
-  subKeyPath: string,
+async function readCurrentUserText(
+  keyPath: string,
   valueName: string,
 ): Promise<string | undefined> {
-  const windowsRegistry = await import('./windows-registry');
-  return windowsRegistry.readCurrentUserRegistryText(subKeyPath, valueName);
+  const windowsRegistry = await openWindowsRegistry();
+  return windowsRegistry?.readText('currentUser', keyPath, valueName);
 }
 
 export interface SteamFolderSearch {
   readonly platform: NodeJS.Platform;
   readonly programFilesPath: string | undefined;
-  readonly readRegistryText: (
-    ...parameters: Parameters<ReadRegistryText>
-  ) => Promise<string | undefined>;
+  readonly readRegistryText: (keyPath: string, valueName: string) => Promise<string | undefined>;
 }
 
 const defaultSearch: SteamFolderSearch = {
   platform: process.platform,
   programFilesPath: process.env['ProgramFiles(x86)'],
-  readRegistryText: readWindowsRegistryText,
+  readRegistryText: readCurrentUserText,
 };
 
 // Steam writes where it is installed in the registry; without it, the folder its installer proposes is tried.

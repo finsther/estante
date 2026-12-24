@@ -36,8 +36,9 @@ function addLocalGame(name: string): number {
 }
 
 function addSteamGame(appId: string, name: string): number {
-  library.games.saveSteamGames({
-    newGames: [{appId, name, gameFolderPath: `/steam/${name}`}],
+  library.games.saveStoreGames({
+    store: 'steam',
+    newGames: [{storeGameId: appId, name, gameFolderPath: `/steam/${name}`}],
     updatedGames: [],
     uninstalledGameIds: [],
     addedAt: start,

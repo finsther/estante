@@ -83,10 +83,10 @@ describe('FileSystemSteamLibrary', () => {
 
     await expect(list()).resolves.toEqual({
       installedGames: [
-        {appId: '100', name: 'Hollow Knight', gameFolderPath: firstFolder},
-        {appId: '200', name: 'Juego 200', gameFolderPath: secondFolder},
+        {storeGameId: '100', name: 'Hollow Knight', gameFolderPath: firstFolder},
+        {storeGameId: '200', name: 'Juego 200', gameFolderPath: secondFolder},
       ],
-      undecidedAppIds: [],
+      undecidedGameIds: [],
     });
   });
 
@@ -98,14 +98,14 @@ describe('FileSystemSteamLibrary', () => {
     });
     await writeManifest(steamFolder, '100');
 
-    await expect(list()).resolves.toEqual({installedGames: [], undecidedAppIds: []});
+    await expect(list()).resolves.toEqual({installedGames: [], undecidedGameIds: []});
   });
 
   it('keeps an installed game that has an update waiting', async () => {
     await writeLibraryFolders({[steamFolder]: ['100']});
     await installGame(steamFolder, '100', {stateFlags: FULLY_INSTALLED + UPDATE_REQUIRED});
 
-    await expect(list()).resolves.toMatchObject({installedGames: [{appId: '100'}]});
+    await expect(list()).resolves.toMatchObject({installedGames: [{storeGameId: '100'}]});
   });
 
   it('does not decide on what is downloading, unreadable or in a drive that is not connected', async () => {
@@ -117,8 +117,8 @@ describe('FileSystemSteamLibrary', () => {
 
     const listing = await list();
 
-    expect(listing?.installedGames.map(game => game.appId)).toEqual(['102']);
-    expect(listing?.undecidedAppIds.toSorted()).toEqual(['100', '101', '200']);
+    expect(listing?.installedGames.map(game => game.storeGameId)).toEqual(['102']);
+    expect(listing?.undecidedGameIds.toSorted()).toEqual(['100', '101', '200']);
     expect(logWarning).toHaveBeenCalledOnce();
   });
 
@@ -129,7 +129,7 @@ describe('FileSystemSteamLibrary', () => {
       await mkdir(join(steamFolder, 'steamapps', 'common'));
       await writeManifest(steamFolder, '100', {folderName: folderName.replaceAll('\\', '\\\\')});
 
-      await expect(list()).resolves.toEqual({installedGames: [], undecidedAppIds: ['100']});
+      await expect(list()).resolves.toEqual({installedGames: [], undecidedGameIds: ['100']});
     },
   );
 

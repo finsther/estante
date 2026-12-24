@@ -9,7 +9,7 @@ vi.mock('electron', () => ({shell: {openExternal}, app: {getApplicationNameForPr
 function launch(appId: string) {
   return new SteamProtocolGameLauncher().launch({
     store: 'steam',
-    appId,
+    storeGameId: appId,
     gameFolderPath: 'D:\\SteamLibrary\\steamapps\\common\\Hollow Knight',
   });
 }

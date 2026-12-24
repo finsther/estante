@@ -1,6 +1,6 @@
-import type {GameSummary} from '../../shared/model/game';
+import type {GameSummary, OnlineStore} from '../../shared/model/game';
 import type {GameLaunchDetails} from './game-launcher';
-import type {InstalledSteamGame} from './steam-library';
+import type {InstalledStoreGame} from './store-library';
 
 export interface NewLocalGame {
   readonly libraryFolderId: number | null;
@@ -15,20 +15,22 @@ export interface LocalGameEntry {
   readonly isHidden: boolean;
 }
 
-export interface KnownSteamGame extends InstalledSteamGame {
+export interface KnownStoreGame extends InstalledStoreGame {
+  readonly store: OnlineStore;
   readonly id: number;
   readonly isHidden: boolean;
   readonly isInstalled: boolean;
 }
 
-export interface SteamGameUpdate extends InstalledSteamGame {
+export interface StoreGameUpdate extends InstalledStoreGame {
   readonly gameId: number;
 }
 
-export interface SteamGameChanges {
-  readonly newGames: readonly InstalledSteamGame[];
-  // A local game named here becomes a Steam game and keeps everything saved about it.
-  readonly updatedGames: readonly SteamGameUpdate[];
+export interface StoreGameChanges {
+  readonly store: OnlineStore;
+  readonly newGames: readonly InstalledStoreGame[];
+  // A local game named here becomes a game of the store and keeps everything saved about it.
+  readonly updatedGames: readonly StoreGameUpdate[];
   readonly uninstalledGameIds: readonly number[];
   readonly addedAt: Date;
 }
@@ -38,10 +40,10 @@ export interface GameRepository {
   findLaunchDetails(gameId: number): GameLaunchDetails | undefined;
   findLocalGameByFolder(gameFolderPath: string): LocalGameEntry | undefined;
   listLocalGames(): LocalGameEntry[];
-  listSteamGames(): KnownSteamGame[];
+  listStoreGames(): KnownStoreGame[];
   addLocalGame(newGame: NewLocalGame): number;
   addLocalGames(newGames: readonly NewLocalGame[]): void;
-  saveSteamGames(changes: SteamGameChanges): void;
+  saveStoreGames(changes: StoreGameChanges): void;
   // False for a game that Estante does not open by its executable.
   changeExecutable(gameId: number, executablePath: string): boolean;
   setHidden(gameId: number, isHidden: boolean): boolean;

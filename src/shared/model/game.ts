@@ -2,7 +2,13 @@ import {z} from 'zod';
 import {achievementProgressSchema} from './achievement';
 import {gameInformationSchema} from './game-information';
 
-export const gameStores = ['local', 'steam'] as const;
+export const onlineStores = ['steam', 'epic', 'gog'] as const;
+
+export const onlineStoreSchema = z.enum(onlineStores);
+
+export type OnlineStore = z.infer<typeof onlineStoreSchema>;
+
+export const gameStores = ['local', ...onlineStores] as const;
 
 export const gameStoreSchema = z.enum(gameStores);
 
