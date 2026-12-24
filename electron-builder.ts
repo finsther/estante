@@ -12,6 +12,7 @@ const configuration: Configuration = {
   // better-sqlite3 ships Node-API binaries for every platform, so rebuilding it would only demand a C++ toolchain.
   npmRebuild: false,
   extraResources: [{from: 'src/main/infrastructure/database/migrations', to: 'migrations'}],
+  publish: {provider: 'github', owner: 'finsther', repo: 'estante'},
   win: {
     target: [{target: 'nsis', arch: ['x64']}],
   },

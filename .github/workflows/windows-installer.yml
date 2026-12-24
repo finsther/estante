@@ -48,7 +48,11 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-installer
-          path: release/*/Estante-*-instalador.exe
+          # Installed copies read latest.yml to find the new version, and the blockmap to download only what changed.
+          path: |
+            release/*/Estante-*-instalador.exe
+            release/*/Estante-*-instalador.exe.blockmap
+            release/*/latest.yml
           if-no-files-found: error
           retention-days: 7
 
@@ -70,6 +74,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          installer=$(find installer -name "*.exe")
-          gh release create "$GITHUB_REF_NAME" "$installer" \
-            --draft --verify-tag --title "Estante ${GITHUB_REF_NAME#v}" --notes ''
+          version="${GITHUB_REF_NAME#v}"
+          cd "$(dirname "$(find installer -name latest.yml)")"
+          gh release create "$GITHUB_REF_NAME" \
+            "Estante-$version-instalador.exe" \
+            "Estante-$version-instalador.exe.blockmap" \
+            latest.yml \
+            --draft --verify-tag --title "Estante $version" --notes ''

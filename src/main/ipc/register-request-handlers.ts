@@ -8,6 +8,7 @@ import {
   addLibraryFolder,
   type AddLibraryFolderDependencies,
 } from '../application/add-library-folder';
+import type {ApplicationUpdates} from '../application/application-updates';
 import {addGameExecutable} from '../application/add-game-executable';
 import {changeGameExecutable} from '../application/change-game-executable';
 import {chooseProviderGame} from '../application/choose-provider-game';
@@ -68,6 +69,7 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly apiKeys: ApiKeyStore;
   readonly settings: SettingRepository;
   readonly loginItem: LoginItem;
+  readonly applicationUpdates: ApplicationUpdates;
   readonly webBrowser: WebBrowser;
   readonly events: LibraryEvents;
   readonly scanLibraryFolder: ScanLibraryFolder;
@@ -154,6 +156,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     apiKeys,
     settings,
     loginItem,
+    applicationUpdates,
     webBrowser,
     events,
     clock,
@@ -220,6 +223,18 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
   handle(requestChannels.changeSystemSettings, settingsChange =>
     changeSystemSettings({settings, loginItem}, settingsChange),
   );
+
+  handle(requestChannels.getApplicationUpdate, () => applicationUpdates.current());
+
+  handle(requestChannels.checkForApplicationUpdate, () => {
+    void applicationUpdates.check();
+    return undefined;
+  });
+
+  handle(requestChannels.installApplicationUpdate, () => {
+    applicationUpdates.install();
+    return undefined;
+  });
 
   handle(requestChannels.addGameExecutable, async (request, event) => {
     const executablePath = await chooseExecutable(event, {

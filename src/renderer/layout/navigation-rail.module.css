@@ -118,6 +118,16 @@
   border-radius: var(--md-sys-shape-corner-full);
 }
 
+.badge {
+  position: absolute;
+  top: 4px;
+  right: 16px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-error);
+}
+
 .destination[data-hovered] .destination-icon {
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
 }

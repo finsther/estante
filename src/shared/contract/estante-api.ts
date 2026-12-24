@@ -78,11 +78,17 @@ export interface EstanteApi {
   changeSystemSettings(
     request: RequestOf<RequestChannels['changeSystemSettings']>,
   ): Promise<ResponseOf<RequestChannels['changeSystemSettings']>>;
+  getApplicationUpdate(): Promise<ResponseOf<RequestChannels['getApplicationUpdate']>>;
+  checkForApplicationUpdate(): Promise<ResponseOf<RequestChannels['checkForApplicationUpdate']>>;
+  installApplicationUpdate(): Promise<ResponseOf<RequestChannels['installApplicationUpdate']>>;
   onLibraryChanged(listener: () => void): Unsubscribe;
   onScanProgressed(
     listener: (progress: PayloadOf<typeof eventChannels.scanProgressed>) => void,
   ): Unsubscribe;
   onRunningGamesChanged(
     listener: (runningGameIds: PayloadOf<typeof eventChannels.runningGamesChanged>) => void,
+  ): Unsubscribe;
+  onApplicationUpdateChanged(
+    listener: (update: PayloadOf<typeof eventChannels.applicationUpdateChanged>) => void,
   ): Unsubscribe;
 }
