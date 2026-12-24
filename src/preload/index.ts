@@ -1,6 +1,7 @@
 import {contextBridge, ipcRenderer} from 'electron';
 import {eventChannelNames, requestChannelNames} from '../shared/contract/channel-names';
 import type {EstanteApi} from '../shared/contract/estante-api';
+import type {ApplicationUpdate} from '../shared/model/application-update';
 import type {LibraryScanProgress} from '../shared/model/library-folder';
 
 function request<Response>(channelName: string, payload?: unknown): Promise<Response> {
@@ -58,6 +59,9 @@ const estanteApi: EstanteApi = {
   getSystemSettings: () => request(requestChannelNames.getSystemSettings),
   changeSystemSettings: settingsChange =>
     request(requestChannelNames.changeSystemSettings, settingsChange),
+  getApplicationUpdate: () => request(requestChannelNames.getApplicationUpdate),
+  checkForApplicationUpdate: () => request(requestChannelNames.checkForApplicationUpdate),
+  installApplicationUpdate: () => request(requestChannelNames.installApplicationUpdate),
   onLibraryChanged: listener =>
     subscribe(eventChannelNames.libraryChanged, () => {
       listener();
@@ -70,6 +74,10 @@ const estanteApi: EstanteApi = {
   onRunningGamesChanged: listener =>
     subscribe(eventChannelNames.runningGamesChanged, payload => {
       listener(payload as number[]);
+    }),
+  onApplicationUpdateChanged: listener =>
+    subscribe(eventChannelNames.applicationUpdateChanged, payload => {
+      listener(payload as ApplicationUpdate);
     }),
 };
 

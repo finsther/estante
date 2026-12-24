@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {applicationUpdateSchema} from '../model/application-update';
 import {runningGameIdsSchema} from '../model/game';
 import {libraryScanProgressSchema} from '../model/library-folder';
 import {eventChannelNames} from './channel-names';
@@ -16,5 +17,9 @@ export const eventChannels = {
   runningGamesChanged: {
     name: eventChannelNames.runningGamesChanged,
     payload: runningGameIdsSchema,
+  },
+  applicationUpdateChanged: {
+    name: eventChannelNames.applicationUpdateChanged,
+    payload: applicationUpdateSchema,
   },
 } satisfies Record<keyof typeof eventChannelNames, EventChannel>;

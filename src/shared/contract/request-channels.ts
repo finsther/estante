@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {achievementListSchema} from '../model/achievement';
+import {applicationUpdateSchema} from '../model/application-update';
 import {
   chosenImageKindSchema,
   gameSummarySchema,
@@ -204,5 +205,20 @@ export const requestChannels = {
     name: requestChannelNames.changeSystemSettings,
     request: systemSettingsChangeSchema,
     response: systemSettingsSchema,
+  },
+  getApplicationUpdate: {
+    name: requestChannelNames.getApplicationUpdate,
+    request: z.undefined(),
+    response: applicationUpdateSchema,
+  },
+  checkForApplicationUpdate: {
+    name: requestChannelNames.checkForApplicationUpdate,
+    request: z.undefined(),
+    response: z.undefined(),
+  },
+  installApplicationUpdate: {
+    name: requestChannelNames.installApplicationUpdate,
+    request: z.undefined(),
+    response: z.undefined(),
   },
 } satisfies Record<keyof typeof requestChannelNames, RequestChannel>;

@@ -341,6 +341,7 @@ export const spanishMexicoMessages = {
     home: 'Inicio',
     library: 'Biblioteca',
     settings: 'Ajustes',
+    settingsWithUpdateReady: 'Ajustes, actualización lista',
     addGameFolder: 'Añadir carpeta de juegos',
   },
   home: {
@@ -555,6 +556,22 @@ export const spanishMexicoMessages = {
       heading: 'Acerca de',
       applicationName: 'Estante',
       version: (version: string) => `Versión ${version}`,
+      update: {
+        title: 'Actualizaciones',
+        statuses: {
+          unavailable: 'Disponibles en la versión instalada.',
+          checking: 'Buscando una versión nueva…',
+          upToDate: 'Tienes la versión más reciente.',
+          failed: 'No se pudo actualizar. Revisa tu conexión e inténtalo de nuevo.',
+        },
+        downloading: (version: string, percentage: number) =>
+          `Descargando la versión ${version}: ${percentFormat.format(percentage / 100)}`,
+        ready: (version: string) =>
+          `La versión ${version} está lista. Se instala al salir de Estante, o reinicia para usarla ya.`,
+        readyAnnouncement: (version: string) => `La versión ${version} de Estante está lista.`,
+        check: 'Buscar',
+        restart: 'Reiniciar',
+      },
     },
   },
 };

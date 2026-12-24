@@ -3,6 +3,7 @@ import {createMemoryHistory} from '@tanstack/react-router';
 import {act, render, screen, waitFor, within} from '@testing-library/react';
 import {userEvent} from '@testing-library/user-event';
 import {beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
+import type {ApplicationUpdate} from '../shared/model/application-update';
 import type {EstanteApi} from '../shared/contract/estante-api';
 import type {Achievement, AchievementList} from '../shared/model/achievement';
 import type {GameSummary} from '../shared/model/game';
@@ -186,6 +187,14 @@ const removeMetadataProviderApiKey = vi.fn<EstanteApi['removeMetadataProviderApi
   hasApiKey = false;
   return Promise.resolve(undefined);
 });
+let applicationUpdate: ApplicationUpdate;
+let applicationUpdateListeners: ((update: ApplicationUpdate) => void)[];
+const checkForApplicationUpdate = vi.fn<EstanteApi['checkForApplicationUpdate']>(() =>
+  Promise.resolve(undefined),
+);
+const installApplicationUpdate = vi.fn<EstanteApi['installApplicationUpdate']>(() =>
+  Promise.resolve(undefined),
+);
 let systemSettings: SystemSettings;
 const changeSystemSettings = vi.fn<EstanteApi['changeSystemSettings']>(settingsChange => {
   systemSettings = {...systemSettings, ...settingsChange};
@@ -221,6 +230,13 @@ const estanteApi: EstanteApi = {
   openMetadataProviderApiKeyPage: () => Promise.resolve(undefined),
   getSystemSettings: () => Promise.resolve(systemSettings),
   changeSystemSettings,
+  getApplicationUpdate: () => Promise.resolve(applicationUpdate),
+  checkForApplicationUpdate,
+  installApplicationUpdate,
+  onApplicationUpdateChanged: listener => {
+    applicationUpdateListeners.push(listener);
+    return () => undefined;
+  },
   onLibraryChanged: listener => {
     libraryChangedListeners.push(listener);
     return () => undefined;
@@ -289,6 +305,10 @@ describe('Application', () => {
     hasApiKey = false;
     systemSettings = {keepRunningInTray: true, openAtLogin: false, canOpenAtLogin: true};
     changeSystemSettings.mockClear();
+    applicationUpdate = {status: 'upToDate'};
+    applicationUpdateListeners = [];
+    checkForApplicationUpdate.mockClear();
+    installApplicationUpdate.mockClear();
     launchGame.mockClear();
     removeLibraryFolder.mockClear();
     addGameExecutableResult = {ok: false, error: {code: 'selectionCancelled'}};
@@ -864,6 +884,54 @@ describe('Application', () => {
     expect(
       screen.getByRole('switch', {description: 'Disponible en la versión instalada.'}),
     ).toBeDefined();
+  });
+
+  function showApplicationUpdate(update: ApplicationUpdate): void {
+    act(() => {
+      for (const listener of applicationUpdateListeners) {
+        listener(update);
+      }
+    });
+  }
+
+  it('looks for a new version and follows its download until it can restart', async () => {
+    renderApplication('/settings');
+    expect(await screen.findByText('Tienes la versión más reciente.')).toBeDefined();
+
+    await userEvent.click(screen.getByRole('button', {name: 'Buscar'}));
+    expect(checkForApplicationUpdate).toHaveBeenCalledOnce();
+
+    showApplicationUpdate({status: 'downloading', version: '0.8.0', percentage: 42});
+    expect(await screen.findByText(/^Descargando la versión 0\.8\.0: 42\s?%$/)).toBeDefined();
+    expect(screen.getByRole('button', {name: 'Buscar'})).toHaveProperty('disabled', true);
+
+    showApplicationUpdate({status: 'ready', version: '0.8.0'});
+    const about = screen.getByRole('region', {name: 'Acerca de'});
+    await userEvent.click(await within(about).findByRole('button', {name: 'Reiniciar'}));
+    expect(installApplicationUpdate).toHaveBeenCalledOnce();
+  });
+
+  it('announces a version that is ready anywhere and marks Ajustes', async () => {
+    renderApplication();
+    await screen.findByRole('heading', {name: 'Empieza tu biblioteca'});
+    expect(within(navigationRail()).getByRole('link', {name: 'Ajustes'})).toBeDefined();
+
+    showApplicationUpdate({status: 'ready', version: '0.8.0'});
+
+    expect(screen.getByText('La versión 0.8.0 de Estante está lista.')).toBeDefined();
+    expect(
+      await within(navigationRail()).findByRole('link', {name: 'Ajustes, actualización lista'}),
+    ).toBeDefined();
+    await userEvent.click(screen.getByRole('button', {name: 'Reiniciar'}));
+    expect(installApplicationUpdate).toHaveBeenCalledOnce();
+  });
+
+  it('offers no updates outside the installed app', async () => {
+    applicationUpdate = {status: 'unavailable'};
+    renderApplication('/settings');
+
+    expect(await screen.findByText('Disponibles en la versión instalada.')).toBeDefined();
+    expect(screen.queryByRole('button', {name: 'Buscar'})).toBeNull();
   });
 
   it('keeps the RAWG key only once RAWG accepts it, and can forget it', async () => {

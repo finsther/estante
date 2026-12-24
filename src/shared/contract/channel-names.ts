@@ -28,10 +28,14 @@ export const requestChannelNames = {
   listRunningGames: 'games.listRunning',
   getSystemSettings: 'settings.getSystem',
   changeSystemSettings: 'settings.changeSystem',
+  getApplicationUpdate: 'application.getUpdate',
+  checkForApplicationUpdate: 'application.checkForUpdate',
+  installApplicationUpdate: 'application.installUpdate',
 } as const;
 
 export const eventChannelNames = {
   libraryChanged: 'library.changed',
   scanProgressed: 'scan.progress',
   runningGamesChanged: 'games.runningChanged',
+  applicationUpdateChanged: 'application.updateChanged',
 } as const;

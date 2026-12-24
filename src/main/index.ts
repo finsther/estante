@@ -1,6 +1,7 @@
 import {app, dialog, type BrowserWindow} from 'electron';
 import log from 'electron-log/main';
 import {join} from 'node:path';
+import {ApplicationUpdates} from './application/application-updates';
 import {createDownloadGameBanners} from './application/download-game-banners';
 import {PlaytimeTracker} from './application/playtime-tracker';
 import {createScanLibraryFolder} from './application/scan-library-folder';
@@ -35,13 +36,18 @@ import {FileSystemSteamLibrary} from './infrastructure/steam/file-system-steam-l
 import {findSteamFolder} from './infrastructure/steam/find-steam-folder';
 import {SteamProtocolGameLauncher} from './infrastructure/steam/steam-protocol-game-launcher';
 import {createSteamWebAchievementCatalog} from './infrastructure/steam/steam-web-achievement-catalog';
+import {ElectronApplicationUpdater} from './infrastructure/system/electron-application-updater';
 import {
   ElectronLoginItem,
   START_IN_TRAY_ARGUMENT,
 } from './infrastructure/system/electron-login-item';
 import {WorkerLibraryFolderScanner} from './infrastructure/worker/worker-library-folder-scanner';
 import {registerRequestHandlers} from './ipc/register-request-handlers';
-import {rendererLibraryEvents, rendererPlaytimeEvents} from './ipc/renderer-library-events';
+import {
+  rendererApplicationUpdateEvents,
+  rendererLibraryEvents,
+  rendererPlaytimeEvents,
+} from './ipc/renderer-library-events';
 import {bringToFront, createMainWindow, hideOnClose} from './main-window';
 import {mainProcessMessages} from './messages/es-MX';
 import type {LibraryEvents} from './ports/library-events';
@@ -56,6 +62,9 @@ const developmentSteamFolder = app.isPackaged ? undefined : process.env.ESTANTE_
 const migrationsFolder = app.isPackaged
   ? join(process.resourcesPath, 'migrations')
   : join(app.getAppPath(), 'src/main/infrastructure/database/migrations');
+
+// Estante can stay in the tray for days, and may start with Windows before there is a connection.
+const UPDATE_CHECK_INTERVAL_IN_MILLISECONDS = 4 * 60 * 60 * 1000;
 
 function messageOf(error: unknown): unknown {
   return error instanceof Error ? error.message : error;
@@ -174,7 +183,16 @@ async function start(): Promise<void> {
     clock,
   });
 
+  const applicationUpdates = new ApplicationUpdates({
+    updater: new ElectronApplicationUpdater(),
+    events: rendererApplicationUpdateEvents,
+    updateFailed: error => {
+      log.warn('Estante could not be updated', messageOf(error));
+    },
+  });
+
   registerRequestHandlers({
+    applicationUpdates,
     libraryFolders,
     games,
     metadata,
@@ -240,6 +258,10 @@ async function start(): Promise<void> {
     log.warn('The Steam library could not be synced', messageOf(error));
   });
   syncProviderDataInBackground();
+  void applicationUpdates.check();
+  setInterval(() => {
+    void applicationUpdates.check();
+  }, UPDATE_CHECK_INTERVAL_IN_MILLISECONDS);
 }
 
 function stopWithError(error: unknown): void {

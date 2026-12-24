@@ -10,7 +10,7 @@ The interface is in Spanish.
 
 ## Download
 
-Get the installer from [Releases](https://github.com/finsther/estante/releases/latest). It installs Estante for your Windows user, without administrator rights. To uninstall it, go to **Settings → Apps → Installed apps** in Windows.
+Get the installer from [Releases](https://github.com/finsther/estante/releases/latest). It installs Estante for your Windows user, without administrator rights. From 0.7.0 on, Estante downloads new versions by itself and installs them when you quit it, or right away if you choose **Reiniciar**. To uninstall it, go to **Settings → Apps → Installed apps** in Windows.
 
 See the [privacy policy](PRIVACY.md) for what Estante stores and what it sends to other services.
 
@@ -68,6 +68,12 @@ RAWG's terms ask for a link to RAWG wherever its data is shown; Inicio and Detal
 Pushing a tag such as `v0.6.0` runs the [Windows installer](.github/workflows/windows-installer.yml) workflow: it checks that the tag matches the version in `package.json`, builds the installer on GitHub and leaves it in a draft release. It can also be run by hand to get an installer without a release.
 
 To build it on your own computer, run `pnpm package:windows` on Windows. The installer is written to `release/<version>/Estante-<version>-instalador.exe`.
+
+## Automatic updates
+
+The installed app looks for a newer release on GitHub when it starts and every four hours, with [electron-updater](https://www.electron.build/). A release reaches the installed copies once its draft is published, and it must keep the three files the workflow uploads: the installer, its `.blockmap` and `latest.yml`. Drafts and prereleases are ignored. `pnpm dev` never updates itself.
+
+Without a signature, an update is only checked against the SHA-512 in `latest.yml`, which comes from the same release.
 
 ## Code signing
 

@@ -4,6 +4,7 @@ import {
   type EventChannel,
   type PayloadOf,
 } from '../../shared/contract/event-channels';
+import type {ApplicationUpdateEvents} from '../application/application-updates';
 import type {PlaytimeEvents} from '../application/playtime-tracker';
 import type {LibraryEvents} from '../ports/library-events';
 
@@ -23,6 +24,12 @@ export const rendererLibraryEvents: LibraryEvents = {
   },
   libraryChanged: () => {
     broadcast(eventChannels.libraryChanged, undefined);
+  },
+};
+
+export const rendererApplicationUpdateEvents: ApplicationUpdateEvents = {
+  applicationUpdateChanged: update => {
+    broadcast(eventChannels.applicationUpdateChanged, update);
   },
 };
 

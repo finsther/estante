@@ -3,6 +3,7 @@ import type {MetadataProviderId} from '../../shared/model/game';
 
 export const queryKeys = {
   applicationInformation: [requestChannelNames.getApplicationInformation],
+  applicationUpdate: [requestChannelNames.getApplicationUpdate],
   libraryFolders: [requestChannelNames.listLibraryFolders],
   games: [requestChannelNames.listGames],
   achievements: [requestChannelNames.listAchievements],

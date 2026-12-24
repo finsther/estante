@@ -1,6 +1,7 @@
 import {Outlet, useRouter} from '@tanstack/react-router';
 import {useRef, type KeyboardEvent} from 'react';
 import {RouterProvider} from 'react-aria-components';
+import {useApplicationUpdateChanges} from '../api/application-update';
 import {useLibraryChanges, useRunningGamesChanges} from '../api/use-library-events';
 import {Snackbar} from '../components/snackbar';
 import {GameDetailsDialog} from '../features/game-details/game-details-dialog';
@@ -14,6 +15,7 @@ export function ApplicationLayout() {
   const router = useRouter();
   useLibraryChanges();
   useRunningGamesChanges();
+  useApplicationUpdateChanges();
   useDynamicColorScheme(useGameColorSource());
   const applicationReference = useRef<HTMLDivElement>(null);
   const navigationRailReference = useRef<HTMLElement>(null);
