@@ -65,6 +65,9 @@ const estanteApi: EstanteApi = {
   getSystemSettings: () => request(requestChannelNames.getSystemSettings),
   changeSystemSettings: settingsChange =>
     request(requestChannelNames.changeSystemSettings, settingsChange),
+  saveLibraryBackup: () => request(requestChannelNames.saveLibraryBackup),
+  chooseLibraryBackup: () => request(requestChannelNames.chooseLibraryBackup),
+  restoreLibraryBackup: () => request(requestChannelNames.restoreLibraryBackup),
   getApplicationUpdate: () => request(requestChannelNames.getApplicationUpdate),
   checkForApplicationUpdate: () => request(requestChannelNames.checkForApplicationUpdate),
   installApplicationUpdate: () => request(requestChannelNames.installApplicationUpdate),

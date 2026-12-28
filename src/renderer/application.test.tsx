@@ -222,6 +222,9 @@ const changeSystemSettings = vi.fn<EstanteApi['changeSystemSettings']>(settingsC
   return Promise.resolve(systemSettings);
 });
 
+const saveLibraryBackup = vi.fn<EstanteApi['saveLibraryBackup']>();
+const chooseLibraryBackup = vi.fn<EstanteApi['chooseLibraryBackup']>();
+const restoreLibraryBackup = vi.fn<EstanteApi['restoreLibraryBackup']>();
 const estanteApi: EstanteApi = {
   getApplicationInformation: () => Promise.resolve({version: '0.1.0'}),
   addLibraryFolder: () => Promise.resolve(addLibraryFolderResult),
@@ -255,6 +258,9 @@ const estanteApi: EstanteApi = {
   openCoverProviderCredentialsPage: () => Promise.resolve(undefined),
   getSystemSettings: () => Promise.resolve(systemSettings),
   changeSystemSettings,
+  saveLibraryBackup,
+  chooseLibraryBackup,
+  restoreLibraryBackup,
   getApplicationUpdate: () => Promise.resolve(applicationUpdate),
   checkForApplicationUpdate,
   installApplicationUpdate,
@@ -890,6 +896,50 @@ describe('Application', () => {
     await userEvent.click(screen.getByRole('button', {name: 'Buscar juegos de Epic Games'}));
     expect(await screen.findByText('No se encontró Epic Games en este equipo.')).toBeDefined();
     expect(syncStoreLibrary).toHaveBeenLastCalledWith({store: 'epic'});
+  });
+
+  it('saves a backup and says why it could not', async () => {
+    saveLibraryBackup.mockResolvedValueOnce({ok: true, value: undefined});
+    renderApplication('/settings');
+    const save = await screen.findByRole('button', {name: 'Guardar copia'});
+
+    await userEvent.click(save);
+    expect(await screen.findByText('Se guardó la copia de tu biblioteca.')).toBeDefined();
+
+    saveLibraryBackup.mockResolvedValueOnce({ok: false, error: {code: 'backupNotSaved'}});
+    await userEvent.click(save);
+    expect(await screen.findByText(/^No se pudo guardar la copia/)).toBeDefined();
+  });
+
+  it('restores a backup only after showing what it holds', async () => {
+    restoreLibraryBackup.mockReset().mockResolvedValue({ok: true, value: undefined});
+    chooseLibraryBackup.mockReset().mockResolvedValue({
+      ok: true,
+      value: {savedAt: new Date(2026, 11, 28, 11, 6), gameCount: 45},
+    });
+    renderApplication('/settings');
+    const restore = await screen.findByRole('button', {name: 'Restaurar copia'});
+
+    await userEvent.click(restore);
+    const confirmation = await screen.findByRole('alertdialog', {name: '¿Restaurar esta copia?'});
+    expect(within(confirmation).getByText(/28 dic 2026.* con 45 juegos\.$/)).toBeDefined();
+    await userEvent.click(within(confirmation).getByRole('button', {name: 'Cancelar'}));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(restoreLibraryBackup).not.toHaveBeenCalled();
+
+    await userEvent.click(restore);
+    await userEvent.click(await screen.findByRole('button', {name: 'Restaurar'}));
+    expect(await screen.findByText('Se restauró tu biblioteca.')).toBeDefined();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('says why a backup cannot be used', async () => {
+    chooseLibraryBackup.mockReset().mockResolvedValue({ok: false, error: {code: 'newerBackup'}});
+    renderApplication('/settings');
+
+    await userEvent.click(await screen.findByRole('button', {name: 'Restaurar copia'}));
+    expect(await screen.findByText(/^Esa copia es de una versión más nueva/)).toBeDefined();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it('changes the language of the interface', async () => {

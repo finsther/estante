@@ -1,9 +1,10 @@
 import {app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent} from 'electron';
 import log from 'electron-log/main';
+import {join} from 'node:path';
 import type {ChosenImageKind} from '../../shared/model/game';
 import type {RequestChannel} from '../../shared/contract/request-channel';
 import {requestChannels} from '../../shared/contract/request-channels';
-import {failure, type Result} from '../../shared/result';
+import {failure, success, type Result} from '../../shared/result';
 import {
   addLibraryFolder,
   type AddLibraryFolderDependencies,
@@ -27,6 +28,7 @@ import {launchGame} from '../application/launch-game';
 import type {PlaytimeTracker} from '../application/playtime-tracker';
 import {openGameSourcePage} from '../application/open-game-source-page';
 import {removeLibraryFolder} from '../application/remove-library-folder';
+import {restoreLibraryBackup} from '../application/restore-library-backup';
 import {
   removeMetadataProviderApiKey,
   saveMetadataProviderApiKey,
@@ -50,6 +52,7 @@ import type {GameMetadataRepository} from '../ports/game-metadata-repository';
 import type {GameLaunchers} from '../ports/game-launcher';
 import type {GameRepository} from '../ports/game-repository';
 import type {ImageFileStore} from '../ports/image-file-store';
+import type {LibraryBackups} from '../ports/library-backups';
 import type {LibraryEvents} from '../ports/library-events';
 import type {LoginItem} from '../ports/login-item';
 import type {MetadataProviderAccess} from '../ports/metadata-provider-access';
@@ -85,6 +88,8 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly developmentServerUrl: string | undefined;
   readonly currentMessages: () => MainProcessMessages;
   readonly languageChosen: () => void;
+  readonly backups: LibraryBackups;
+  readonly libraryRestored: () => void;
 }
 
 async function showOpenDialog(
@@ -141,6 +146,41 @@ function chooseExecutable(
   });
 }
 
+const BACKUP_FILE_EXTENSION = 'estante';
+
+function chooseBackupFile(
+  event: IpcMainInvokeEvent,
+  {backupPicker}: MainProcessMessages,
+): Promise<string | undefined> {
+  return showOpenDialog(event, {
+    title: backupPicker.openTitle,
+    buttonLabel: backupPicker.openConfirm,
+    properties: ['openFile'],
+    filters: [{name: backupPicker.fileTypeName, extensions: [BACKUP_FILE_EXTENSION]}],
+  });
+}
+
+async function chooseNewBackupFile(
+  event: IpcMainInvokeEvent,
+  {backupPicker}: MainProcessMessages,
+  now: Date,
+): Promise<string | undefined> {
+  // Swedish writes dates as 2026-12-28, which sorts by name and is valid in a file name.
+  const day = new Intl.DateTimeFormat('sv-SE').format(now);
+  const options: Electron.SaveDialogOptions = {
+    title: backupPicker.saveTitle,
+    buttonLabel: backupPicker.saveConfirm,
+    defaultPath: join(app.getPath('documents'), `Estante ${day}.${BACKUP_FILE_EXTENSION}`),
+    filters: [{name: backupPicker.fileTypeName, extensions: [BACKUP_FILE_EXTENSION]}],
+  };
+  const ownerWindow = BrowserWindow.fromWebContents(event.sender);
+  const selection =
+    ownerWindow === null
+      ? await dialog.showSaveDialog(options)
+      : await dialog.showSaveDialog(ownerWindow, options);
+  return selection.canceled ? undefined : selection.filePath;
+}
+
 const API_KEY_PAGES = {rawg: 'https://rawg.io/apidocs'} as const;
 const COVER_PROVIDER_CREDENTIALS_PAGE = 'https://dev.twitch.tv/console/apps/create';
 
@@ -183,6 +223,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     developmentServerUrl,
     currentMessages,
     languageChosen,
+    backups,
   } = dependencies;
 
   function scanInBackground(libraryFolderId: number): void {
@@ -246,6 +287,43 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
       languageChosen();
     }
     return systemSettings;
+  });
+
+  handle(requestChannels.saveLibraryBackup, async (request, event) => {
+    const now = clock();
+    const filePath = await chooseNewBackupFile(event, currentMessages(), now);
+    if (filePath === undefined) {
+      return failure('selectionCancelled');
+    }
+    try {
+      await backups.save(filePath, now);
+      return success(undefined);
+    } catch (error) {
+      log.error('The backup could not be saved', error);
+      return failure('backupNotSaved');
+    }
+  });
+
+  // Kept here, so the window can only restore a file the user chose.
+  let chosenBackupPath: string | undefined;
+
+  handle(requestChannels.chooseLibraryBackup, async (request, event) => {
+    chosenBackupPath = await chooseBackupFile(event, currentMessages());
+    return chosenBackupPath === undefined
+      ? failure('selectionCancelled')
+      : backups.read(chosenBackupPath);
+  });
+
+  handle(requestChannels.restoreLibraryBackup, async () => {
+    if (chosenBackupPath === undefined) {
+      return failure('backupNotRestored');
+    }
+    try {
+      return await restoreLibraryBackup(dependencies, chosenBackupPath);
+    } catch (error) {
+      log.error('The backup could not be restored', error);
+      return failure('backupNotRestored');
+    }
   });
 
   handle(requestChannels.getApplicationUpdate, () => applicationUpdates.current());

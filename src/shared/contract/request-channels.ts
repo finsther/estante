@@ -11,6 +11,7 @@ import {
   runningGameIdsSchema,
 } from '../model/game';
 import {writtenGameInformationSchema} from '../model/game-information';
+import {libraryBackupSchema} from '../model/library-backup';
 import {libraryFolderSchema} from '../model/library-folder';
 import {systemSettingsChangeSchema, systemSettingsSchema} from '../model/system-settings';
 import {requestChannelNames} from './channel-names';
@@ -231,6 +232,30 @@ export const requestChannels = {
     name: requestChannelNames.changeSystemSettings,
     request: systemSettingsChangeSchema,
     response: systemSettingsSchema,
+  },
+  saveLibraryBackup: {
+    name: requestChannelNames.saveLibraryBackup,
+    request: z.undefined(),
+    response: resultSchema(z.undefined(), ['selectionCancelled', 'backupNotSaved']),
+  },
+  chooseLibraryBackup: {
+    name: requestChannelNames.chooseLibraryBackup,
+    request: z.undefined(),
+    response: resultSchema(libraryBackupSchema, [
+      'selectionCancelled',
+      'invalidBackup',
+      'newerBackup',
+    ]),
+  },
+  restoreLibraryBackup: {
+    name: requestChannelNames.restoreLibraryBackup,
+    request: z.undefined(),
+    response: resultSchema(z.undefined(), [
+      'invalidBackup',
+      'newerBackup',
+      'gameRunning',
+      'backupNotRestored',
+    ]),
   },
   getApplicationUpdate: {
     name: requestChannelNames.getApplicationUpdate,

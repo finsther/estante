@@ -540,6 +540,31 @@ export const spanishMexicoMessages = {
           'No se pudo conectar con IGDB. Revisa tu conexión e inténtalo de nuevo.',
       },
     },
+    backup: {
+      heading: 'Copia de seguridad',
+      description:
+        'Guarda en un archivo tus juegos, tiempo jugado, logros marcados, ediciones, imágenes y ajustes. Tus claves de RAWG e IGDB no se incluyen.',
+      save: 'Guardar copia',
+      restore: 'Restaurar copia',
+      saved: 'Se guardó la copia de tu biblioteca.',
+      restored: 'Se restauró tu biblioteca.',
+      confirmation: {
+        title: '¿Restaurar esta copia?',
+        contents: (savedAt: Date, count: number) =>
+          `Copia del ${dateTimeFormat.format(savedAt)} con ${gameCount(count)}.`,
+        warning: 'Todo lo que tienes ahora en Estante se reemplazará por lo que hay en la copia.',
+        cancel: 'Cancelar',
+        restore: 'Restaurar',
+      },
+      errors: {
+        backupNotSaved:
+          'No se pudo guardar la copia. Revisa que haya espacio o elige otra carpeta.',
+        invalidBackup: 'Ese archivo no es una copia de Estante o está dañado.',
+        newerBackup: 'Esa copia es de una versión más nueva. Actualiza Estante para restaurarla.',
+        gameRunning: 'Cierra el juego que tienes abierto antes de restaurar la copia.',
+        backupNotRestored: 'No se pudo restaurar la copia. Tu biblioteca quedó como estaba.',
+      },
+    },
     about: {
       heading: 'Acerca de',
       applicationName: 'Estante',

@@ -90,6 +90,9 @@ export interface EstanteApi {
   changeSystemSettings(
     request: RequestOf<RequestChannels['changeSystemSettings']>,
   ): Promise<ResponseOf<RequestChannels['changeSystemSettings']>>;
+  saveLibraryBackup(): Promise<ResponseOf<RequestChannels['saveLibraryBackup']>>;
+  chooseLibraryBackup(): Promise<ResponseOf<RequestChannels['chooseLibraryBackup']>>;
+  restoreLibraryBackup(): Promise<ResponseOf<RequestChannels['restoreLibraryBackup']>>;
   getApplicationUpdate(): Promise<ResponseOf<RequestChannels['getApplicationUpdate']>>;
   checkForApplicationUpdate(): Promise<ResponseOf<RequestChannels['checkForApplicationUpdate']>>;
   installApplicationUpdate(): Promise<ResponseOf<RequestChannels['installApplicationUpdate']>>;
