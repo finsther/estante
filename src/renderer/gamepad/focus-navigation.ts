@@ -1,11 +1,12 @@
-import {closestInDirection, type Direction} from './spatial-navigation';
+import {closestInDirection, type Bounds, type Direction} from './spatial-navigation';
 
-// Rows, options and menu items take focus from code even when Tab skips them.
+// Rows, options, menu items and radio buttons take focus from code even when Tab skips them.
 const collectionItemSelector = [
   '[role="row"][tabindex]',
   '[role="option"][tabindex]',
   '[role^="menuitem"][tabindex]',
   '[role="columnheader"][aria-sort]',
+  'input[type="radio"]',
 ].join(', ');
 const controlSelector = 'a[href], button, input, textarea';
 const activeDestinationSelector = '[aria-current="page"]';
@@ -58,16 +59,21 @@ function focusWithVisibleRing(element: HTMLElement): void {
   element.focus();
 }
 
+// The input of a switch, checkbox or radio button is hidden: its label is what the user sees.
+function visibleBoundsOf(element: Element): Bounds {
+  return (element.closest('label') ?? element).getBoundingClientRect();
+}
+
 function closestTo(
   origin: Element,
   direction: Direction,
   candidates: readonly HTMLElement[],
 ): HTMLElement | undefined {
   return closestInDirection(
-    origin.getBoundingClientRect(),
+    visibleBoundsOf(origin),
     direction,
     candidates.filter(candidate => candidate !== origin),
-    candidate => candidate.getBoundingClientRect(),
+    visibleBoundsOf,
   );
 }
 
@@ -126,7 +132,7 @@ export function pressFocusedElement(): void {
     return;
   }
   // The browser only turns Enter into a click when the key comes from a real keyboard.
-  if (focusedElement.matches('a[href], button, input[type="checkbox"]')) {
+  if (focusedElement.matches('a[href], button, input[type="checkbox"], input[type="radio"]')) {
     focusedElement.click();
   } else {
     pressKey(focusedElement, 'Enter');
@@ -139,7 +145,12 @@ export function isLayerOpen(): boolean {
 }
 
 function pressEscape(): void {
-  pressKey(document.activeElement ?? document.body, 'Escape');
+  const focusedElement = document.activeElement ?? document.body;
+  // A search field would keep Escape for itself, to clear a text that a controller cannot type again.
+  const searchDialog = focusedElement.matches('input[type="search"]')
+    ? focusedElement.closest('[role="dialog"]')
+    : null;
+  pressKey(searchDialog ?? focusedElement, 'Escape');
 }
 
 export function closeTopLayer(): void {
