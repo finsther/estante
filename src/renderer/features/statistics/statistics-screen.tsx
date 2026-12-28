@@ -32,7 +32,7 @@ import {
   sessionsWithin,
   totalPlayed,
 } from './play-statistics';
-import {PlaytimeChart, type ChartWave} from './playtime-chart';
+import {PlaytimeChart} from './playtime-chart';
 import styles from './statistics-screen.module.css';
 import {StatisticsToolbar} from './statistics-toolbar';
 
@@ -112,7 +112,6 @@ interface StatisticsView {
   readonly selectedDayIndex: number | undefined;
   readonly highlightedGameId: number | undefined;
   readonly areAllGamesShown: boolean;
-  readonly wave: ChartWave;
 }
 
 const currentWeek: StatisticsView = {
@@ -121,7 +120,6 @@ const currentWeek: StatisticsView = {
   selectedDayIndex: undefined,
   highlightedGameId: undefined,
   areAllGamesShown: false,
-  wave: {count: 0, isStaggered: true},
 };
 
 function useStatisticsView() {
@@ -130,12 +128,7 @@ function useStatisticsView() {
   return {
     view,
     showPeriod: (kind: PeriodKind, date: Date | undefined) => {
-      setView(({wave}) => ({
-        ...currentWeek,
-        kind,
-        date,
-        wave: {count: wave.count + 1, isStaggered: true},
-      }));
+      setView({...currentWeek, kind, date});
     },
     selectDay: (selectedDayIndex: number | undefined) => {
       setView(previous => ({...previous, selectedDayIndex, areAllGamesShown: false}));
@@ -144,15 +137,7 @@ function useStatisticsView() {
       setView(previous => ({...previous, areAllGamesShown}));
     },
     highlightGame: (highlightedGameId: number | undefined) => {
-      setView(previous =>
-        previous.highlightedGameId === highlightedGameId
-          ? previous
-          : {
-              ...previous,
-              highlightedGameId,
-              wave: {count: previous.wave.count + 1, isStaggered: false},
-            },
-      );
+      setView(previous => ({...previous, highlightedGameId}));
     },
   };
 }
@@ -302,7 +287,6 @@ function Statistics({history: {sessions, games}, firstPlayedAt}: StatisticsPrope
               kind={period.kind}
               days={days}
               selectedDayIndex={selectedDay === undefined ? undefined : selectedDayIndex}
-              wave={view.wave}
               onSelectDay={selectDay}
             />
           </section>

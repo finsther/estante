@@ -1842,7 +1842,9 @@ describe('Application', () => {
       ]);
 
       expect(screen.getByRole('heading', {level: 2, name: /21.27 de dic de 2026/})).toBeDefined();
-      expect(await within(playtime()).findAllByText('3 h y 15 min')).toHaveLength(2);
+      await waitFor(() => {
+        expect(within(playtime()).getAllByText('3 h y 15 min')).toHaveLength(2);
+      });
       expect(
         within(playtime()).getByText('2 h y 15 min más que a estas alturas de la semana anterior'),
       ).toBeDefined();
