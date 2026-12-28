@@ -21,6 +21,7 @@ export default defineConfig({
           setupFiles: [
             'src/renderer/testing/clean-up-after-each-test.ts',
             'src/renderer/testing/stub-layout-apis.ts',
+            'src/renderer/testing/stub-gamepad-api.ts',
           ],
           // material-color-utilities 0.4.0 has one import without a file extension, which only a bundler resolves.
           server: {deps: {inline: ['@material/material-color-utilities']}},

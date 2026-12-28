@@ -67,6 +67,18 @@ Estante ships without credentials. IGDB is free for non-commercial use and takes
 2. Register an app in the [Twitch developer console](https://dev.twitch.tv/console/apps/create) with `http://localhost` as its OAuth redirect URL and **Confidential** as its client type.
 3. Press **New Secret** and save the client ID and the secret in **Ajustes → Carátulas**, where they are kept encrypted.
 
+## Controller
+
+Inicio, Biblioteca and Detalles can be used with a controller that reports the [standard layout](https://w3c.github.io/gamepad/#remapping), such as an Xbox one:
+
+| Control             | What it does                                             |
+| ------------------- | -------------------------------------------------------- |
+| D-pad or left stick | Moves the focus to the closest element in that direction |
+| A                   | Presses the focused element                              |
+| B                   | Closes the open dialog or menu, or goes back to Inicio   |
+
+Estante only listens to the controller while its window is in front, so it never moves behind a game.
+
 ## Scripts
 
 | Script                   | What it does                                                                    |
@@ -133,6 +145,7 @@ src/
     layout/      Application shell and navigation rail
     features/    One folder per screen or feature
     components/  Shared React Aria components
+    gamepad/     Focus movement with a controller
     api/         Queries and main-process events
     messages/    Interface text, one file per language
     theme/       Generated tokens, global styles and the dynamic color scheme
