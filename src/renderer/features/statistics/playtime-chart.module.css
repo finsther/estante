@@ -1,0 +1,236 @@
+.chart {
+  --bubble-space: 44px;
+  --label-space: 28px;
+  --liquid-duration: 700ms;
+  --wave-height: 14px;
+
+  position: relative;
+  height: clamp(232px, calc(100vh - 372px), 640px);
+  margin-top: var(--spacing-4);
+}
+
+.chart[data-period='month'] {
+  --wave-height: 8px;
+}
+
+.mark {
+  position: absolute;
+  right: 0;
+  bottom: calc(
+    (100% - var(--bubble-space) - var(--label-space)) * var(--share) + var(--label-space)
+  );
+  left: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
+  transition: bottom var(--liquid-duration) var(--md-sys-motion-spring-default);
+}
+
+.mark-label {
+  position: absolute;
+  bottom: var(--spacing-1);
+  left: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font: 500 12px/16px var(--md-ref-typeface-mono);
+}
+
+.days {
+  position: absolute;
+  inset: 0 0 0 48px;
+  display: flex;
+}
+
+.day {
+  position: relative;
+  flex: var(--growth) 1 0;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  transition: flex-grow var(--md-sys-motion-spring-fast-duration) var(--md-sys-motion-spring-fast);
+}
+
+.day[data-disabled] {
+  cursor: default;
+}
+
+.day[data-selected],
+.day[data-today] {
+  color: var(--md-sys-color-on-surface);
+}
+
+.tank {
+  position: absolute;
+  top: var(--bubble-space);
+  bottom: var(--label-space);
+  left: 50%;
+  overflow: hidden;
+  width: min(76px, 100% - 12px);
+  border-radius: var(--md-sys-shape-corner-large-increased);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 7%, transparent);
+  translate: -50% 0;
+  transition:
+    width var(--md-sys-motion-spring-fast-duration) var(--md-sys-motion-spring-fast),
+    scale var(--md-sys-motion-spring-fast-duration) var(--md-sys-motion-spring-fast);
+}
+
+.day[data-pointed] .tank {
+  width: min(100px, 100% - 8px);
+}
+
+.chart[data-period='month'] .tank {
+  width: calc(100% - 4px);
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+.day[data-future] .tank {
+  opacity: 0.4;
+}
+
+.day[data-pressed] .tank {
+  scale: 0.96;
+}
+
+.day[data-focus-visible] .tank {
+  outline: 2px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+.day-total,
+.shown-time {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc((1 - var(--share)) * 100%));
+  transition:
+    transform var(--liquid-duration) var(--md-sys-motion-spring-default) var(--level-delay),
+    opacity var(--md-sys-motion-duration-medium2);
+  animation: liquid-rise 900ms var(--md-sys-motion-spring-default) var(--entrance-delay) backwards;
+}
+
+.day-total {
+  color: color-mix(
+    in srgb,
+    var(--md-sys-color-primary-container) 55%,
+    var(--md-sys-color-surface-container-high)
+  );
+}
+
+.shown-time {
+  color: var(--md-sys-color-primary);
+}
+
+/* Far enough down to take its wave out of sight. */
+.day-total[data-empty],
+.shown-time[data-empty] {
+  transform: translateY(112%);
+}
+
+.day[data-dimmed] .day-total,
+.day[data-dimmed] .shown-time {
+  opacity: 0.3;
+}
+
+/* Reaches below the tank, so the spring can overshoot without showing the end of the liquid. */
+.liquid-body {
+  position: absolute;
+  inset: 9px 0 -40%;
+  background: currentcolor;
+}
+
+.wave {
+  position: absolute;
+  top: calc(var(--wave-height) / -2);
+  left: 0;
+  overflow: visible;
+  width: 200%;
+  height: var(--wave-height);
+  fill: currentcolor;
+  transform: scaleY(0.8);
+  animation: slosh 1700ms cubic-bezier(0.25, 0.6, 0.35, 1) var(--wave-delay) backwards;
+}
+
+.day-total .wave {
+  transform: translateX(-25%) scaleY(0.8);
+  animation-name: slosh-behind;
+  animation-duration: 2100ms;
+}
+
+.day-label {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  font: var(--md-sys-typescale-label-medium);
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+.bubble {
+  position: absolute;
+  bottom: calc(
+    (100% - var(--bubble-space) - var(--label-space)) * var(--share) + var(--label-space) +
+      var(--spacing-4)
+  );
+  left: var(--center);
+  z-index: 2;
+  padding: var(--spacing-1) 10px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  font: 500 13px/20px var(--md-ref-typeface-mono);
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% 0;
+  transition:
+    left var(--md-sys-motion-spring-default-duration) var(--md-sys-motion-spring-default),
+    bottom var(--md-sys-motion-spring-default-duration) var(--md-sys-motion-spring-default),
+    opacity var(--md-sys-motion-duration-short4);
+}
+
+.bubble[data-hidden] {
+  opacity: 0;
+}
+
+@keyframes liquid-rise {
+  from {
+    transform: translateY(112%);
+  }
+}
+
+@keyframes slosh {
+  0% {
+    transform: translateX(0) scaleY(0.8);
+  }
+
+  22% {
+    transform: translateX(-14%) scaleY(2.1);
+  }
+
+  55% {
+    transform: translateX(-34%) scaleY(1.3);
+  }
+
+  100% {
+    transform: translateX(-50%) scaleY(0.8);
+  }
+}
+
+@keyframes slosh-behind {
+  0% {
+    transform: translateX(-25%) scaleY(0.8);
+  }
+
+  25% {
+    transform: translateX(-14%) scaleY(2.6);
+  }
+
+  60% {
+    transform: translateX(0) scaleY(1.4);
+  }
+
+  100% {
+    transform: translateX(-25%) scaleY(0.8);
+  }
+}

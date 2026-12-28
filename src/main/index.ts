@@ -284,6 +284,7 @@ async function start(): Promise<void> {
     coverProviderCredentials,
     settings,
     loginItem,
+    playSessions: new SqlitePlaySessionRepository(database),
     launchers: {
       local: new DetachedProcessGameLauncher(),
       steam: new SteamProtocolGameLauncher(),

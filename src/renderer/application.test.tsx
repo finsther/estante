@@ -8,6 +8,7 @@ import type {EstanteApi} from '../shared/contract/estante-api';
 import type {Achievement, AchievementList} from '../shared/model/achievement';
 import type {GameSummary} from '../shared/model/game';
 import type {GameCollection} from '../shared/model/game-collection';
+import type {PlayHistory} from '../shared/model/play-history';
 import type {LibraryFolder, LibraryScanProgress} from '../shared/model/library-folder';
 import type {SystemSettings} from '../shared/model/system-settings';
 import {Application} from './application';
@@ -137,6 +138,7 @@ const revealAchievement = vi.fn<EstanteApi['revealAchievement']>(({achievementId
 });
 let libraryChangedListeners: (() => void)[];
 let games: GameSummary[];
+let playHistory: PlayHistory;
 let libraryFolders: LibraryFolder[];
 let addLibraryFolderResult: Awaited<ReturnType<EstanteApi['addLibraryFolder']>>;
 const syncStoreLibrary = vi.fn<EstanteApi['syncStoreLibrary']>();
@@ -243,6 +245,7 @@ const estanteApi: EstanteApi = {
   removeLibraryFolder,
   syncStoreLibrary,
   listGames: () => Promise.resolve(games),
+  getPlayHistory: () => Promise.resolve(playHistory),
   launchGame,
   addGameExecutable,
   changeGameExecutable,
@@ -334,6 +337,7 @@ function navigationRail(): HTMLElement {
 describe('Application', () => {
   beforeEach(() => {
     games = [];
+    playHistory = {sessions: [], games: []};
     collections = [];
     achievementList = {status: 'pending', achievements: []};
     markAchievement.mockClear();
@@ -1788,5 +1792,156 @@ describe('Application', () => {
     expect(screen.queryByRole('region', {name: 'Información'})).toBeNull();
     expect(screen.queryByRole('link', {name: /RAWG/})).toBeNull();
     expect(document.querySelector('img[src^="estante-image:"]')).toBeNull();
+  });
+
+  describe('Estadísticas', () => {
+    // A Saturday.
+    const now = new Date(2026, 11, 26, 18, 0);
+
+    function playSession(game: GameSummary, day: number, hour: number, minutes: number) {
+      const startedAt = new Date(2026, 11, day, hour);
+      return {
+        gameId: game.id,
+        startedAt,
+        endedAt: new Date(startedAt.getTime() + minutes * 60_000),
+      };
+    }
+
+    async function openStatistics(sessions: PlayHistory['sessions']): Promise<void> {
+      games = [celeste, hades];
+      playHistory = {sessions, games: [celeste, hades, hollowKnight]};
+      renderApplication();
+      await userEvent.click(await screen.findByRole('link', {name: 'Estadísticas'}));
+      await screen.findByRole('heading', {level: 2});
+    }
+
+    function rankedGames(): (string | null)[] {
+      const ranking = screen.getByRole('region', {name: 'Más jugados'});
+      return within(ranking)
+        .queryAllByRole('listitem')
+        .map(row => within(row).getByRole('button').getAttribute('aria-label'));
+    }
+
+    function playtime(): HTMLElement {
+      return screen.getByRole('region', {name: 'Tiempo jugado'});
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers({now, toFake: ['Date']});
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+    });
+
+    it('adds up the week, compares it with the last one and ranks its games', async () => {
+      await openStatistics([
+        playSession(celeste, 15, 20, 60),
+        playSession(celeste, 21, 20, 45),
+        playSession(hades, 25, 20, 120),
+        playSession(celeste, 25, 23, 30),
+      ]);
+
+      expect(screen.getByRole('heading', {level: 2, name: /21.27 de dic de 2026/})).toBeDefined();
+      expect(await within(playtime()).findAllByText('3 h y 15 min')).toHaveLength(2);
+      expect(
+        within(playtime()).getByText('2 h y 15 min más que a estas alturas de la semana anterior'),
+      ).toBeDefined();
+      expect(within(playtime()).getByText('2 de 7')).toBeDefined();
+      expect(rankedGames()).toEqual(['Hades: 2 h, 1 sesión', 'Celeste: 1 h y 15 min, 2 sesiones']);
+      expect(screen.getByText('El más jugado de la semana')).toBeDefined();
+    });
+
+    it('shows one day of the week and the whole week again', async () => {
+      await openStatistics([playSession(celeste, 21, 20, 60), playSession(hades, 25, 20, 180)]);
+      const monday = screen.getByRole('button', {name: 'Lunes, 21 de diciembre: 1 h'});
+      const emptyDay = screen.getByRole('button', {name: 'Martes, 22 de diciembre: sin juego'});
+      expect(emptyDay.hasAttribute('disabled')).toBe(true);
+
+      await userEvent.click(monday);
+      expect(monday.getAttribute('aria-pressed')).toBe('true');
+      expect(screen.getByRole('heading', {level: 3, name: 'Lunes, 21 de diciembre'})).toBeDefined();
+      expect(screen.getByText('25% de la semana')).toBeDefined();
+      expect(rankedGames()).toEqual(['Celeste: 1 h, 1 sesión']);
+
+      await userEvent.click(screen.getByRole('button', {name: 'Ver toda la semana'}));
+      expect(monday.getAttribute('aria-pressed')).toBe('false');
+      expect(rankedGames()).toHaveLength(2);
+    });
+
+    it('goes back to the first week with games and by months', async () => {
+      await openStatistics([playSession(celeste, 8, 20, 60), playSession(hades, 25, 20, 180)]);
+      expect(screen.getByRole('button', {name: 'Semana siguiente'})).toHaveProperty(
+        'disabled',
+        true,
+      );
+
+      await userEvent.click(screen.getByRole('button', {name: 'Semana anterior'}));
+      expect(rankedGames()).toEqual([]);
+      expect(screen.getByText('Esta semana no abriste ningún juego desde Estante.')).toBeDefined();
+
+      await userEvent.click(screen.getByRole('button', {name: 'Semana anterior'}));
+      expect(rankedGames()).toEqual(['Celeste: 1 h, 1 sesión']);
+      expect(screen.getByRole('button', {name: 'Semana anterior'})).toHaveProperty(
+        'disabled',
+        true,
+      );
+
+      await userEvent.click(screen.getByRole('radio', {name: 'Mes'}));
+      expect(screen.getByRole('heading', {level: 2, name: 'Diciembre de 2026'})).toBeDefined();
+      expect(rankedGames()).toHaveLength(2);
+
+      await userEvent.click(screen.getByRole('radio', {name: 'Semana'}));
+      expect(screen.getByRole('heading', {level: 2, name: /21.27 de dic de 2026/})).toBeDefined();
+    });
+
+    it('opens the details of a game and tells when it left the library', async () => {
+      await openStatistics([
+        playSession(celeste, 21, 20, 60),
+        playSession(hollowKnight, 25, 20, 180),
+      ]);
+
+      await userEvent.click(screen.getByRole('button', {name: /^Hollow Knight/}));
+      expect(await screen.findByText('Hollow Knight ya no está en tu biblioteca.')).toBeDefined();
+      await userEvent.click(screen.getByRole('button', {name: /^Celeste/}));
+      expect(await screen.findByRole('dialog', {name: 'Detalles del juego'})).toBeDefined();
+    });
+
+    it('wears the colors of the most played game', async () => {
+      const {seedColor} = defaultColorSource;
+      const primaryColorOf = (color: string) =>
+        createColorScheme({kind: 'gameImage', seedColor: color}, 'standard')[
+          '--md-sys-color-primary'
+        ];
+      const shownPrimaryColor = () =>
+        document.documentElement.style.getPropertyValue('--md-sys-color-primary');
+      await openStatistics([playSession(celeste, 21, 20, 60)]);
+      expect(shownPrimaryColor()).toBe(primaryColorOf(seedColor));
+
+      playHistory = {
+        sessions: [playSession(celeste, 21, 20, 60), playSession(hades, 25, 20, 180)],
+        games: [celeste, {...hades, bannerUrl: 'estante-image://saved/banner-9-1766318400000.jpg'}],
+      };
+      act(() => {
+        for (const listener of runningGamesListeners) {
+          listener([]);
+        }
+      });
+      await waitFor(() => {
+        expect(shownPrimaryColor()).toBe(primaryColorOf(bannerSeedColor));
+      });
+
+      await userEvent.click(screen.getByRole('link', {name: 'Biblioteca'}));
+      await waitFor(() => {
+        expect(shownPrimaryColor()).toBe(primaryColorOf(seedColor));
+      });
+    });
+
+    it('invites to play when there is no history yet', async () => {
+      await openStatistics([]);
+
+      expect(screen.getByRole('heading', {name: 'Aún no hay nada que contar'})).toBeDefined();
+      await userEvent.click(screen.getByRole('button', {name: 'Ir a la Biblioteca'}));
+      expect(await screen.findByRole('heading', {level: 1, name: 'Biblioteca'})).toBeDefined();
+    });
   });
 });

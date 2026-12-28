@@ -3,6 +3,7 @@ import {Link, ListBox, ListBoxItem} from 'react-aria-components';
 import type {GameSummary} from '../../../shared/model/game';
 import {Icon} from '../../components/icon';
 import {IconButton} from '../../components/icon-button';
+import {prefersReducedMotion} from '../../components/prefers-reduced-motion';
 import {messages} from '../../messages';
 import {AchievementProgressBar} from '../games/achievement-progress-bar';
 import {GameCover} from '../games/game-cover';
@@ -59,10 +60,9 @@ function useShelfScrolling() {
 
   function scrollByPage(direction: 1 | -1): void {
     const shelf = shelfReference.current;
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     shelf?.scrollBy({
       left: direction * shelf.clientWidth * 0.8,
-      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
     });
   }
 

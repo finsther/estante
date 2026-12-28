@@ -14,6 +14,7 @@ import {collectionNameSchema, gameCollectionSchema} from '../model/game-collecti
 import {writtenGameInformationSchema} from '../model/game-information';
 import {libraryBackupSchema} from '../model/library-backup';
 import {libraryFolderSchema} from '../model/library-folder';
+import {playHistorySchema} from '../model/play-history';
 import {systemSettingsChangeSchema, systemSettingsSchema} from '../model/system-settings';
 import {requestChannelNames} from './channel-names';
 import type {RequestChannel} from './request-channel';
@@ -75,6 +76,11 @@ export const requestChannels = {
     name: requestChannelNames.listGames,
     request: z.undefined(),
     response: z.array(gameSummarySchema),
+  },
+  getPlayHistory: {
+    name: requestChannelNames.getPlayHistory,
+    request: z.undefined(),
+    response: playHistorySchema,
   },
   launchGame: {
     name: requestChannelNames.launchGame,

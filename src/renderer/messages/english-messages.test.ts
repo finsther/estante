@@ -28,4 +28,20 @@ describe('englishMessages', () => {
       'Action, RPG, and Indie',
     );
   });
+
+  it('names the periods and compares them', () => {
+    const {statistics} = englishMessages;
+    const monday = new Date(2026, 11, 21);
+
+    expect(statistics.dates('week', monday, new Date(2026, 11, 27))).toMatch(
+      /^Dec 21\s–\s27, 2026$/,
+    );
+    expect(statistics.dates('month', monday, monday)).toBe('December 2026');
+    expect(statistics.morePlayed(2 * hourInMilliseconds, 'week', true)).toBe(
+      '2 hr more than by this point last week',
+    );
+    expect(statistics.lessPlayed(hourInMilliseconds, 'month', false)).toBe(
+      '1 hr less than the previous month',
+    );
+  });
 });

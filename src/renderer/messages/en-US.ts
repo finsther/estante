@@ -13,6 +13,10 @@ const {
   listFormat,
   dateTimeFormat,
   dateFormat,
+  longDayFormat,
+  weekdayFormat,
+  monthFormat,
+  hourFormat,
   relativeDay,
   isOne,
   capitalized,
@@ -57,6 +61,22 @@ function lastPlayedLine(playtime: Playtime, now: Date): string {
 
 function sessionCount(count: number): string {
   return numberFormat.format(count);
+}
+
+function playedTime(milliseconds: number): string {
+  return milliseconds === 0 ? '0 min' : playDuration(milliseconds);
+}
+
+function playedSessions(count: number): string {
+  return isOne(count)
+    ? `${numberFormat.format(count)} session`
+    : `${numberFormat.format(count)} sessions`;
+}
+
+type StatisticsPeriod = 'week' | 'month';
+
+function comparedPeriod(period: StatisticsPeriod, isCurrent: boolean): string {
+  return isCurrent ? `by this point last ${period}` : `the previous ${period}`;
 }
 
 function achievementProgressText(progress: AchievementProgress): string {
@@ -276,6 +296,7 @@ export const englishMessages: Messages = {
     label: 'Main navigation',
     home: 'Home',
     library: 'Library',
+    statistics: 'Statistics',
     settings: 'Settings',
     settingsWithUpdateReady: 'Settings, update ready',
     addGameFolder: 'Add game folder',
@@ -420,6 +441,67 @@ export const englishMessages: Messages = {
       actions: 'Actions',
     },
     addedOn: (addedAt: Date) => dateFormat.format(addedAt),
+  },
+  statistics: {
+    title: 'Statistics',
+    description: 'Counts the games you open from Estante',
+    period: 'Period',
+    periods: {week: 'Week', month: 'Month'},
+    dates: (period: StatisticsPeriod, firstDay: Date, lastDay: Date) =>
+      period === 'week'
+        ? dateFormat.formatRange(firstDay, lastDay)
+        : capitalized(monthFormat.format(firstDay)),
+    previous: {week: 'Previous week', month: 'Previous month'},
+    next: {week: 'Next week', month: 'Next month'},
+    goToCurrent: {week: 'Go to this week', month: 'Go to this month'},
+    showWhole: {week: 'See the whole week', month: 'See the whole month'},
+    playtime: 'Playtime',
+    playtimeByDay: 'Playtime by day',
+    playedTime,
+    dayName: (day: Date) => capitalized(longDayFormat.format(day)),
+    dayOfWeek: (day: Date) => `${weekdayFormat.format(day)} ${numberFormat.format(day.getDate())}`,
+    dayOfMonth: (day: Date) => numberFormat.format(day.getDate()),
+    today: 'Today',
+    playedOn: (day: Date, milliseconds: number) =>
+      `${capitalized(longDayFormat.format(day))}: ${milliseconds === 0 ? 'not played' : playDuration(milliseconds)}`,
+    notPlayed: 'Not played',
+    hours: (hours: number) => hourFormat.format(hours),
+    morePlayed: (difference: number, period: StatisticsPeriod, isCurrent: boolean) =>
+      `${playDuration(difference)} more than ${comparedPeriod(period, isCurrent)}`,
+    lessPlayed: (difference: number, period: StatisticsPeriod, isCurrent: boolean) =>
+      `${playDuration(difference)} less than ${comparedPeriod(period, isCurrent)}`,
+    samePlayed: (period: StatisticsPeriod, isCurrent: boolean) =>
+      `Same as ${comparedPeriod(period, isCurrent)}`,
+    shareOf: {
+      week: (share: number) => `${percentFormat.format(share)} of the week`,
+      month: (share: number) => `${percentFormat.format(share)} of the month`,
+    },
+    sessions: 'Sessions',
+    daysPlayed: 'Days played',
+    dayCount: (playedCount: number, totalCount: number) =>
+      `${numberFormat.format(playedCount)} of ${numberFormat.format(totalCount)}`,
+    longestSession: 'Longest session',
+    sessionCount,
+    mostPlayed: 'Most played',
+    mostPlayedOf: {
+      day: 'Most played of the day',
+      week: 'Most played of the week',
+      month: 'Most played of the month',
+    },
+    playedSessions,
+    gameSummary: (gameName: string, milliseconds: number, count: number) =>
+      `${gameName}: ${playDuration(milliseconds)}, ${playedSessions(count)}`,
+    nothingPlayed: {
+      week: 'You opened no games from Estante this week.',
+      month: 'You opened no games from Estante this month.',
+    },
+    showAllGames: (count: number) => `Show all ${gameCount(count)}`,
+    showFewerGames: 'Show less',
+    gameNotInLibrary: (gameName: string) => `${gameName} is no longer in your library.`,
+    noHistoryTitle: 'Nothing to count yet',
+    noHistoryDescription:
+      'Open a game from Estante to see here how much you play each day and which games you play most.',
+    goToLibrary: 'Go to Library',
   },
   gameImages: {
     heading: 'Images',

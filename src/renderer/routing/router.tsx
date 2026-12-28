@@ -10,6 +10,7 @@ import {
 import {HomeScreen} from '../features/home/home-screen';
 import {LibraryScreen} from '../features/library/library-screen';
 import {SettingsScreen} from '../features/settings/settings-screen';
+import {StatisticsScreen} from '../features/statistics/statistics-screen';
 import {ApplicationLayout} from '../layout/application-layout';
 
 const rootRoute = createRootRoute({component: ApplicationLayout});
@@ -26,13 +27,19 @@ const libraryRoute = createRoute({
   component: LibraryScreen,
 });
 
+const statisticsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/statistics',
+  component: StatisticsScreen,
+});
+
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings',
   component: SettingsScreen,
 });
 
-const routeTree = rootRoute.addChildren([homeRoute, libraryRoute, settingsRoute]);
+const routeTree = rootRoute.addChildren([homeRoute, libraryRoute, statisticsRoute, settingsRoute]);
 
 // The packaged renderer loads from file://, where only the hash part of the URL can change.
 export function createApplicationRouter(history: RouterHistory = createHashHistory()) {

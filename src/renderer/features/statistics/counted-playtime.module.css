@@ -1,0 +1,15 @@
+.playtime {
+  position: relative;
+  margin: 0;
+  font: 500 45px/52px var(--md-ref-typeface-mono);
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

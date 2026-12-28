@@ -14,6 +14,7 @@ import styles from './navigation-rail.module.css';
 const destinations = [
   {to: '/', iconName: 'home', label: messages.navigation.home},
   {to: '/library', iconName: 'video_library', label: messages.navigation.library},
+  {to: '/statistics', iconName: 'bar_chart', label: messages.navigation.statistics},
   {to: '/settings', iconName: 'settings', label: messages.navigation.settings},
 ] as const;
 
