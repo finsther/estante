@@ -37,7 +37,7 @@ import {setGameInLibrary} from '../application/set-game-in-library';
 import {showGameInFolder} from '../application/show-game-in-folder';
 import type {SyncStoreLibrary} from '../application/sync-store-library';
 import {changeSystemSettings, readSystemSettings} from '../application/system-settings';
-import {mainProcessMessages} from '../messages/es-MX';
+import type {MainProcessMessages} from '../messages';
 import type {AchievementRepository} from '../ports/achievement-repository';
 import type {ApiKeyStore} from '../ports/api-key-store';
 import type {CoverProviderAccess} from '../ports/cover-provider-access';
@@ -83,6 +83,8 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly scanLibraryFolder: ScanLibraryFolder;
   readonly syncStoreLibrary: SyncStoreLibrary;
   readonly developmentServerUrl: string | undefined;
+  readonly currentMessages: () => MainProcessMessages;
+  readonly languageChosen: () => void;
 }
 
 async function showOpenDialog(
@@ -97,10 +99,13 @@ async function showOpenDialog(
   return selection.canceled ? undefined : selection.filePaths[0];
 }
 
-function chooseFolder(event: IpcMainInvokeEvent): Promise<string | undefined> {
+function chooseFolder(
+  event: IpcMainInvokeEvent,
+  {folderPicker}: MainProcessMessages,
+): Promise<string | undefined> {
   return showOpenDialog(event, {
-    title: mainProcessMessages.folderPicker.title,
-    buttonLabel: mainProcessMessages.folderPicker.confirm,
+    title: folderPicker.title,
+    buttonLabel: folderPicker.confirm,
     properties: ['openDirectory'],
   });
 }
@@ -108,8 +113,8 @@ function chooseFolder(event: IpcMainInvokeEvent): Promise<string | undefined> {
 function chooseImageFile(
   event: IpcMainInvokeEvent,
   kind: ChosenImageKind,
+  {imagePicker}: MainProcessMessages,
 ): Promise<string | undefined> {
-  const imagePicker = mainProcessMessages.imagePicker;
   return showOpenDialog(event, {
     title: imagePicker.titles[kind],
     buttonLabel: imagePicker.confirm,
@@ -120,14 +125,19 @@ function chooseImageFile(
 
 function chooseExecutable(
   event: IpcMainInvokeEvent,
-  {title, buttonLabel, defaultPath}: {title: string; buttonLabel: string; defaultPath?: string},
+  {
+    title,
+    buttonLabel,
+    fileTypeName,
+    defaultPath,
+  }: {title: string; buttonLabel: string; fileTypeName: string; defaultPath?: string},
 ): Promise<string | undefined> {
   return showOpenDialog(event, {
     title,
     buttonLabel,
     ...(defaultPath === undefined ? {} : {defaultPath}),
     properties: ['openFile'],
-    filters: [{name: mainProcessMessages.executablePicker.fileTypeName, extensions: ['exe']}],
+    filters: [{name: fileTypeName, extensions: ['exe']}],
   });
 }
 
@@ -171,6 +181,8 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     scanLibraryFolder,
     syncStoreLibrary,
     developmentServerUrl,
+    currentMessages,
+    languageChosen,
   } = dependencies;
 
   function scanInBackground(libraryFolderId: number): void {
@@ -195,7 +207,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
   handle(requestChannels.getApplicationInformation, () => ({version: app.getVersion()}));
 
   handle(requestChannels.addLibraryFolder, async (request, event) => {
-    const folderPath = await chooseFolder(event);
+    const folderPath = await chooseFolder(event, currentMessages());
     if (folderPath === undefined) {
       return failure('selectionCancelled');
     }
@@ -228,9 +240,13 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
 
   handle(requestChannels.getSystemSettings, () => readSystemSettings({settings, loginItem}));
 
-  handle(requestChannels.changeSystemSettings, settingsChange =>
-    changeSystemSettings({settings, loginItem}, settingsChange),
-  );
+  handle(requestChannels.changeSystemSettings, settingsChange => {
+    const systemSettings = changeSystemSettings({settings, loginItem}, settingsChange);
+    if (settingsChange.language !== undefined) {
+      languageChosen();
+    }
+    return systemSettings;
+  });
 
   handle(requestChannels.getApplicationUpdate, () => applicationUpdates.current());
 
@@ -245,9 +261,11 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
   });
 
   handle(requestChannels.addGameExecutable, async (request, event) => {
+    const {executablePicker} = currentMessages();
     const executablePath = await chooseExecutable(event, {
-      title: mainProcessMessages.executablePicker.title,
-      buttonLabel: mainProcessMessages.executablePicker.confirm,
+      title: executablePicker.title,
+      buttonLabel: executablePicker.confirm,
+      fileTypeName: executablePicker.fileTypeName,
     });
     if (executablePath === undefined) {
       return failure('selectionCancelled');
@@ -260,9 +278,11 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     if (launchDetails?.store !== 'local') {
       return failure('unknownGame');
     }
+    const {executablePicker} = currentMessages();
     const executablePath = await chooseExecutable(event, {
-      title: mainProcessMessages.executablePicker.changeTitle,
-      buttonLabel: mainProcessMessages.executablePicker.changeConfirm,
+      title: executablePicker.changeTitle,
+      buttonLabel: executablePicker.changeConfirm,
+      fileTypeName: executablePicker.fileTypeName,
       defaultPath: launchDetails.executablePath,
     });
     if (executablePath === undefined) {
@@ -276,7 +296,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
   );
 
   handle(requestChannels.chooseGameImage, async ({gameId, kind}, event) => {
-    const imagePath = await chooseImageFile(event, kind);
+    const imagePath = await chooseImageFile(event, kind, currentMessages());
     if (imagePath === undefined) {
       return failure('selectionCancelled');
     }

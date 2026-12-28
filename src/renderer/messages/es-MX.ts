@@ -5,71 +5,44 @@ import {
   type GameInformation,
   type KnownGenre,
 } from '../../shared/model/game-information';
+import {createMessageFormats} from './message-formats';
 
 const locale = 'es-MX';
-const pluralRules = new Intl.PluralRules(locale);
-const numberFormat = new Intl.NumberFormat(locale);
-const ratingFormat = new Intl.NumberFormat(locale, {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-const percentFormat = new Intl.NumberFormat(locale, {style: 'percent', maximumFractionDigits: 0});
-const playerPercentFormat = new Intl.NumberFormat(locale, {
-  style: 'percent',
-  maximumFractionDigits: 1,
-});
-const listFormat = new Intl.ListFormat(locale, {style: 'long', type: 'conjunction'});
-const dateTimeFormat = new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeStyle: 'short'});
-const dateFormat = new Intl.DateTimeFormat(locale, {dateStyle: 'medium'});
-const timeFormat = new Intl.DateTimeFormat(locale, {hour: 'numeric', minute: '2-digit'});
-const relativeTimeFormat = new Intl.RelativeTimeFormat(locale, {numeric: 'auto'});
-const durationFormat = new Intl.DurationFormat(locale, {style: 'short'});
-const millisecondsPerMinute = 60 * 1000;
-const millisecondsPerDay = 24 * 60 * 60 * 1000;
-const daysShownAsRelative = 6;
+const {
+  numberFormat,
+  ratingFormat,
+  percentFormat,
+  playerPercentFormat,
+  listFormat,
+  dateTimeFormat,
+  dateFormat,
+  relativeDay,
+  isOne,
+  capitalized,
+  isShownAsRelative,
+  duration,
+  achievementPercentage,
+  clockTime,
+} = createMessageFormats(locale);
 
 function gameCount(count: number): string {
-  return pluralRules.select(count) === 'one'
+  return isOne(count)
     ? `${numberFormat.format(count)} juego`
     : `${numberFormat.format(count)} juegos`;
 }
 
-function startOfDay(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-}
-
-function relativeDay(date: Date, now: Date): string {
-  const dayDifference = Math.round((startOfDay(date) - startOfDay(now)) / millisecondsPerDay);
-  return relativeTimeFormat.format(dayDifference, 'day');
-}
-
-function capitalized(text: string): string {
-  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
-}
-
 function playDuration(milliseconds: number): string {
-  const minutes = Math.floor(milliseconds / millisecondsPerMinute);
-  if (minutes === 0) {
-    return 'Menos de 1 min';
-  }
-  return durationFormat.format({hours: Math.floor(minutes / 60), minutes: minutes % 60});
+  return duration(milliseconds) ?? 'Menos de 1 min';
 }
 
-// Past a week, a date reads better than “hace 23 días”.
 function lastPlayedDay(lastPlayedAt: Date, now: Date): string {
-  const dayDifference = Math.round(
-    (startOfDay(now) - startOfDay(lastPlayedAt)) / millisecondsPerDay,
-  );
-  return dayDifference <= daysShownAsRelative
+  return isShownAsRelative(lastPlayedAt, now)
     ? capitalized(relativeDay(lastPlayedAt, now))
     : dateFormat.format(lastPlayedAt);
 }
 
 function lastPlayedPhrase(lastPlayedAt: Date, now: Date): string {
-  const dayDifference = Math.round(
-    (startOfDay(now) - startOfDay(lastPlayedAt)) / millisecondsPerDay,
-  );
-  return dayDifference <= daysShownAsRelative
+  return isShownAsRelative(lastPlayedAt, now)
     ? relativeDay(lastPlayedAt, now)
     : `el ${dateFormat.format(lastPlayedAt)}`;
 }
@@ -89,18 +62,9 @@ function sessionCount(count: number): string {
   return numberFormat.format(count);
 }
 
-// Rounded down, so only a game with every achievement reads 100%.
-function achievementPercentage({achievedCount, totalCount}: AchievementProgress): number {
-  return Math.floor((achievedCount / totalCount) * 100);
-}
-
-function achievementPercentageText(progress: AchievementProgress): string {
-  return percentFormat.format(achievementPercentage(progress) / 100);
-}
-
 function achievementProgressText(progress: AchievementProgress): string {
   const {achievedCount, totalCount} = progress;
-  return `${numberFormat.format(achievedCount)} de ${numberFormat.format(totalCount)} · ${achievementPercentageText(progress)}`;
+  return `${numberFormat.format(achievedCount)} de ${numberFormat.format(totalCount)} · ${achievementPercentage(progress)}`;
 }
 
 interface ListedAchievementState {
@@ -115,18 +79,6 @@ function greeting(now: Date): string {
     return 'Buenos días';
   }
   return hour >= 12 && hour < 19 ? 'Buenas tardes' : 'Buenas noches';
-}
-
-function clockTime(now: Date): {time: string; dayPeriod: string | undefined} {
-  const parts = timeFormat.formatToParts(now);
-  return {
-    time: parts
-      .filter(part => part.type !== 'dayPeriod')
-      .map(part => part.value)
-      .join('')
-      .trim(),
-    dayPeriod: parts.find(part => part.type === 'dayPeriod')?.value,
-  };
 }
 
 const stores: Record<GameStore, string> = {
@@ -237,7 +189,7 @@ export const spanishMexicoMessages = {
     progressValue: achievementProgressText,
     achievedCount: (count: number) => numberFormat.format(count),
     totalCount: (count: number) => `de ${numberFormat.format(count)}`,
-    percentage: achievementPercentageText,
+    percentage: achievementPercentage,
     filtersLabel: 'Filtrar logros',
     filters: {
       all: 'Todos',
@@ -397,7 +349,7 @@ export const spanishMexicoMessages = {
     clear: 'Borrar búsqueda',
     recentHeading: 'Recientes',
     resultCount: (count: number) =>
-      pluralRules.select(count) === 'one'
+      isOne(count)
         ? `${numberFormat.format(count)} resultado`
         : `${numberFormat.format(count)} resultados`,
     noResults: (query: string) => `Nada en tu biblioteca coincide con “${query}”.`,
@@ -526,7 +478,7 @@ export const spanishMexicoMessages = {
       gamesAdded: (count: number, store: OnlineStore) =>
         count === 0
           ? `No hay juegos nuevos de ${stores[store]}.`
-          : pluralRules.select(count) === 'one'
+          : isOne(count)
             ? `Se añadió 1 juego de ${stores[store]}.`
             : `Se añadieron ${gameCount(count)} de ${stores[store]}.`,
       errors: {
@@ -535,6 +487,9 @@ export const spanishMexicoMessages = {
     },
     system: {
       heading: 'Sistema',
+      language: 'Idioma',
+      languageLabel: (language: string) => `Idioma: ${language}`,
+      languages: {system: 'El de Windows', 'es-MX': 'Español', 'en-US': 'English'},
       keepRunningInTray: 'Seguir en la bandeja al cerrar',
       keepRunningInTrayDescription:
         'Al cerrar la ventana, Estante sigue contando el tiempo de tus juegos.',

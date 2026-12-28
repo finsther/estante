@@ -2,6 +2,7 @@ import {app, dialog, type BrowserWindow} from 'electron';
 import log from 'electron-log/main';
 import {join} from 'node:path';
 import {onlineStores} from '../shared/model/game';
+import {closestInterfaceLanguage, type InterfaceLanguage} from '../shared/model/interface-language';
 import {ApplicationUpdates} from './application/application-updates';
 import {createDownloadProviderImages} from './application/download-provider-images';
 import {PlaytimeTracker} from './application/playtime-tracker';
@@ -10,7 +11,7 @@ import {createSyncAchievements} from './application/sync-achievements';
 import {createSyncGameCovers} from './application/sync-game-covers';
 import {createSyncGameMetadata} from './application/sync-game-metadata';
 import {createSyncStoreLibrary} from './application/sync-store-library';
-import {keepsRunningInTray} from './application/system-settings';
+import {keepsRunningInTray, readInterfaceLanguage} from './application/system-settings';
 import {configureLogging} from './infrastructure/configure-logging';
 import {IgdbCoverProviderAccess} from './infrastructure/covers/igdb-cover-provider-access';
 import {openDatabase, type EstanteDatabase} from './infrastructure/database/open-database';
@@ -60,8 +61,8 @@ import {
   rendererLibraryEvents,
   rendererPlaytimeEvents,
 } from './ipc/renderer-library-events';
-import {bringToFront, createMainWindow, hideOnClose} from './main-window';
-import {mainProcessMessages} from './messages/es-MX';
+import {bringToFront, createMainWindow, hideOnClose, loadInterface} from './main-window';
+import {mainProcessMessages, type MainProcessMessages} from './messages';
 import type {LibraryEvents} from './ports/library-events';
 import {createSystemTray} from './system-tray';
 
@@ -83,6 +84,11 @@ const migrationsFolder = app.isPackaged
 
 // Estante can stay in the tray for days, and may start with Windows before there is a connection.
 const UPDATE_CHECK_INTERVAL_IN_MILLISECONDS = 4 * 60 * 60 * 1000;
+
+function systemLocales(): string[] {
+  const developmentLocale = app.isPackaged ? undefined : process.env.ESTANTE_SYSTEM_LOCALE;
+  return developmentLocale === undefined ? app.getPreferredSystemLanguages() : [developmentLocale];
+}
 
 function messageOf(error: unknown): unknown {
   return error instanceof Error ? error.message : error;
@@ -147,6 +153,8 @@ async function start(): Promise<void> {
   const imageFiles = new FileSystemImageFileStore(imagesFolderPath);
   const settings = new SqliteSettingRepository(database);
   const loginItem = new ElectronLoginItem();
+  const currentLanguage = (): InterfaceLanguage => readInterfaceLanguage(settings, systemLocales());
+  const currentMessages = (): MainProcessMessages => mainProcessMessages[currentLanguage()];
 
   const keysFolderPath = join(userDataPath, 'keys');
   const apiKeys = new SafeStorageApiKeyStore(keysFolderPath);
@@ -284,6 +292,8 @@ async function start(): Promise<void> {
     events,
     clock,
     developmentServerUrl,
+    currentMessages,
+    languageChosen: showChosenLanguage,
     syncStoreLibrary,
     scanLibraryFolder: createScanLibraryFolder({
       libraryFolders,
@@ -295,7 +305,11 @@ async function start(): Promise<void> {
   });
 
   function openMainWindow(isShownWhenReady: boolean): BrowserWindow {
-    const window = createMainWindow({developmentServerUrl, isShownWhenReady});
+    const window = createMainWindow({
+      developmentServerUrl,
+      language: currentLanguage(),
+      isShownWhenReady,
+    });
     hideOnClose(window, () => keepsRunningInTray(settings));
     // Windows does not emit before-quit when it shuts down or signs out, so the sessions are saved here.
     window.on('session-end', () => {
@@ -315,7 +329,13 @@ async function start(): Promise<void> {
   }
 
   // Referenced until quitting: a tray nothing refers to is garbage collected and vanishes.
-  const systemTray = createSystemTray(showMainWindow);
+  const systemTray = createSystemTray(showMainWindow, currentMessages());
+
+  function showChosenLanguage(): void {
+    systemTray.showIn(currentMessages());
+    void loadInterface(mainWindow, {developmentServerUrl, language: currentLanguage()});
+  }
+
   app.on('before-quit', () => {
     playtime?.stop();
     systemTray.destroy();
@@ -336,10 +356,9 @@ async function start(): Promise<void> {
 
 function stopWithError(error: unknown): void {
   log.error('Estante could not start', error);
-  dialog.showErrorBox(
-    mainProcessMessages.databaseError.title,
-    mainProcessMessages.databaseError.detail,
-  );
+  // The chosen language is in the database, which may be what failed.
+  const {databaseError} = mainProcessMessages[closestInterfaceLanguage(systemLocales())];
+  dialog.showErrorBox(databaseError.title, databaseError.detail);
   app.exit(1);
 }
 

@@ -1,5 +1,6 @@
 import {app, BrowserWindow} from 'electron';
 import {join} from 'node:path';
+import {LANGUAGE_PARAMETER, type InterfaceLanguage} from '../shared/model/interface-language';
 
 const DEFAULT_WIDTH = 1440;
 const DEFAULT_HEIGHT = 900;
@@ -8,13 +9,37 @@ const MINIMUM_HEIGHT = 640;
 // Same value as --md-sys-color-surface, so the window never flashes white before the first paint.
 const SURFACE_COLOR = '#0f1414';
 
-interface MainWindowOptions {
+interface InterfaceSource {
   readonly developmentServerUrl: string | undefined;
+  readonly language: InterfaceLanguage;
+}
+
+interface MainWindowOptions extends InterfaceSource {
   readonly isShownWhenReady: boolean;
+}
+
+export async function loadInterface(
+  mainWindow: BrowserWindow,
+  {developmentServerUrl, language}: InterfaceSource,
+): Promise<void> {
+  // The route is in the hash, so the screen stays the same when only the language changes.
+  const {hash} = new URL(mainWindow.webContents.getURL() || 'about:blank');
+  if (developmentServerUrl === undefined) {
+    await mainWindow.loadFile(join(__dirname, '../renderer/index.html'), {
+      query: {[LANGUAGE_PARAMETER]: language},
+      hash,
+    });
+  } else {
+    const url = new URL(developmentServerUrl);
+    url.searchParams.set(LANGUAGE_PARAMETER, language);
+    url.hash = hash;
+    await mainWindow.loadURL(url.href);
+  }
 }
 
 export function createMainWindow({
   developmentServerUrl,
+  language,
   isShownWhenReady,
 }: MainWindowOptions): BrowserWindow {
   const mainWindow = new BrowserWindow({
@@ -44,11 +69,7 @@ export function createMainWindow({
     event.preventDefault();
   });
 
-  if (developmentServerUrl === undefined) {
-    void mainWindow.loadFile(join(__dirname, '../renderer/index.html'));
-  } else {
-    void mainWindow.loadURL(developmentServerUrl);
-  }
+  void loadInterface(mainWindow, {developmentServerUrl, language});
   return mainWindow;
 }
 
