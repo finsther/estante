@@ -50,3 +50,12 @@ export async function choosePathInNextDialog(
     dialog.showOpenDialog = () => Promise.resolve({canceled: false, filePaths: [chosenPath]});
   }, selectedPath);
 }
+
+export async function choosePathInNextSaveDialog(
+  application: ElectronApplication,
+  selectedPath: string,
+): Promise<void> {
+  await application.evaluate(({dialog}, chosenPath) => {
+    dialog.showSaveDialog = () => Promise.resolve({canceled: false, filePath: chosenPath});
+  }, selectedPath);
+}

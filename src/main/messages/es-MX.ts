@@ -18,6 +18,13 @@ export const spanishMainProcessMessages = {
     confirm: 'Usar esta imagen',
     fileTypeName: 'Imágenes',
   },
+  backupPicker: {
+    saveTitle: 'Elige dónde guardar la copia',
+    saveConfirm: 'Guardar copia',
+    openTitle: 'Elige la copia que quieres restaurar',
+    openConfirm: 'Elegir copia',
+    fileTypeName: 'Copias de Estante',
+  },
   tray: {
     tooltip: 'Estante',
     open: 'Abrir Estante',
