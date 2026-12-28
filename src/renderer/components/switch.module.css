@@ -1,4 +1,6 @@
 .switch {
+  /* Holds its hidden input, so focusing it does not scroll the whole page. */
+  position: relative;
   cursor: pointer;
 }
 

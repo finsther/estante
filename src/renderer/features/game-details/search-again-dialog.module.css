@@ -102,6 +102,8 @@
 }
 
 .candidate {
+  /* Holds its hidden input, so focusing it does not scroll the whole page. */
+  position: relative;
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
   align-items: center;

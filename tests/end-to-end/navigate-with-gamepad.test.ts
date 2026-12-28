@@ -157,3 +157,89 @@ test('moves through Inicio, Biblioteca and Detalles with a controller', async ()
 
   await application.close();
 });
+
+test('uses Ajustes and the forms of a game with a controller', async () => {
+  const steamFolderPath = await createSteamFolder([{appId: '100', name: 'Celeste'}]);
+  const application = await launchEstante(undefined, {steamFolderPath});
+  const mainWindow = await application.firstWindow();
+  await expect(mainWindow.getByRole('heading', {level: 1, name: 'Celeste'})).toBeVisible();
+  // Stands in for RAWG, which needs a key and a connection.
+  await application.evaluate(({ipcMain}) => {
+    ipcMain.removeHandler('metadata.searchGames');
+    ipcMain.handle('metadata.searchGames', () => ({
+      ok: true,
+      value: [
+        {providerGameId: '1', name: 'Celeste', releaseYear: 2018, genres: ['Platformer']},
+        {providerGameId: '2', name: 'Celeste Classic', releaseYear: 2015, genres: ['Indie']},
+      ],
+    }));
+  });
+  await mainWindow.evaluate(`{${connectTestGamepad}}`);
+
+  await test.step('Ajustes', async () => {
+    await mainWindow.getByRole('link', {name: 'Ajustes'}).focus();
+    await press(mainWindow, 'accept');
+    const keepRunningInTray = mainWindow.getByRole('switch', {
+      name: 'Seguir en la bandeja al cerrar',
+    });
+    const registerOnTwitch = mainWindow.getByRole('button', {name: 'Registrar en Twitch'});
+    await registerOnTwitch.focus();
+    await press(mainWindow, 'down');
+    await expect(keepRunningInTray).toBeFocused();
+    await expect(keepRunningInTray).toBeChecked();
+    await press(mainWindow, 'accept');
+    await expect(keepRunningInTray).not.toBeChecked();
+    await expect(mainWindow.getByRole('heading', {level: 1, name: 'Ajustes'})).toBeInViewport();
+    await mainWindow.screenshot({path: 'test-results/gamepad-settings.png'});
+    await press(mainWindow, 'right');
+    await expect(keepRunningInTray).toBeFocused();
+    await press(mainWindow, 'up');
+    await expect(registerOnTwitch).toBeFocused();
+    await press(mainWindow, 'back');
+    await expect(mainWindow.getByRole('button', {name: 'Jugar', exact: true})).toBeFocused();
+  });
+
+  const details = mainWindow.getByRole('dialog', {name: 'Detalles del juego'});
+  await press(mainWindow, 'right', 'accept');
+  await expect(details).toBeVisible();
+
+  await test.step('Buscar de nuevo', async () => {
+    await details.getByRole('button', {name: 'Más acciones'}).focus();
+    await press(mainWindow, 'accept');
+    await mainWindow.getByRole('menuitem', {name: 'Buscar de nuevo en RAWG'}).focus();
+    await press(mainWindow, 'accept');
+    const searchAgain = mainWindow.getByRole('dialog', {name: 'Buscar de nuevo en RAWG'});
+    const gameName = searchAgain.getByRole('searchbox');
+    const secondCandidate = searchAgain.getByRole('radio', {name: /Celeste Classic/});
+    await expect(secondCandidate).toBeVisible();
+    await expect(gameName).toBeFocused();
+    await press(mainWindow, 'down', 'down', 'accept');
+    await expect(secondCandidate).toBeFocused();
+    await expect(secondCandidate).toBeChecked();
+    await mainWindow.screenshot({path: 'test-results/gamepad-search-again.png'});
+    await press(mainWindow, 'up', 'up');
+    await expect(gameName).toBeFocused();
+    await press(mainWindow, 'back');
+    await expect(searchAgain).toBeHidden();
+    await expect(details).toBeVisible();
+  });
+
+  await test.step('Editar', async () => {
+    await details.getByRole('button', {name: 'Editar'}).focus();
+    await press(mainWindow, 'accept');
+    const editor = mainWindow.getByRole('dialog', {name: 'Editar detalles'});
+    await expect(editor.getByRole('textbox', {name: 'Nombre'})).toBeFocused();
+    await press(mainWindow, 'down');
+    const genre = editor.locator('button:focus');
+    await expect(genre).toHaveAttribute('aria-pressed', 'false');
+    await press(mainWindow, 'accept');
+    await expect(genre).toHaveAttribute('aria-pressed', 'true');
+    await mainWindow.screenshot({path: 'test-results/gamepad-editor.png'});
+    await press(mainWindow, 'up', 'up');
+    await expect(editor.getByRole('button', {name: 'Guardar'})).toBeFocused();
+    await press(mainWindow, 'accept');
+    await expect(mainWindow.getByText('Cambios guardados.')).toBeVisible();
+  });
+
+  await application.close();
+});
