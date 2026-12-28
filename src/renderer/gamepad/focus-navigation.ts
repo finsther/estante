@@ -131,11 +131,16 @@ export function pressFocusedElement(): void {
   if (!(focusedElement instanceof HTMLElement)) {
     return;
   }
-  // The browser only turns Enter into a click when the key comes from a real keyboard.
-  if (focusedElement.matches('a[href], button, input[type="checkbox"], input[type="radio"]')) {
+  if (focusedElement.matches('a[href], input[type="checkbox"], input[type="radio"]')) {
     focusedElement.click();
-  } else {
-    pressKey(focusedElement, 'Enter');
+    return;
+  }
+  // React Aria takes a click from code for one of a screen reader: a menu opened that way gets the focus late, and on
+  // none of its items.
+  const {wasHandled} = pressKey(focusedElement, 'Enter');
+  // The browser only turns Enter into a click when the key comes from a real keyboard.
+  if (!wasHandled && focusedElement.matches('button')) {
+    focusedElement.click();
   }
 }
 
