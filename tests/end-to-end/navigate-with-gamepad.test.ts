@@ -206,7 +206,7 @@ test('uses Ajustes and the forms of a game with a controller', async () => {
   await test.step('Buscar de nuevo', async () => {
     await details.getByRole('button', {name: 'Más acciones'}).focus();
     await press(mainWindow, 'accept');
-    await mainWindow.getByRole('menuitem', {name: 'Buscar de nuevo en RAWG'}).focus();
+    await expect(mainWindow.getByRole('menuitem', {name: 'Buscar de nuevo en RAWG'})).toBeFocused();
     await press(mainWindow, 'accept');
     const searchAgain = mainWindow.getByRole('dialog', {name: 'Buscar de nuevo en RAWG'});
     const gameName = searchAgain.getByRole('searchbox');
