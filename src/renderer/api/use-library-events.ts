@@ -9,6 +9,7 @@ export function useLibraryChanges(): void {
     () =>
       window.estante.onLibraryChanged(() => {
         void queryClient.invalidateQueries({queryKey: queryKeys.libraryFolders});
+        void queryClient.invalidateQueries({queryKey: queryKeys.gameCollections});
         void queryClient.invalidateQueries({queryKey: queryKeys.games});
         void queryClient.invalidateQueries({queryKey: queryKeys.achievements});
       }),

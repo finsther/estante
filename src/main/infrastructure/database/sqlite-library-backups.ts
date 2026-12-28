@@ -24,7 +24,7 @@ const tables = Object.values(schema).map(table => {
   const {name, columns} = getTableConfig(table);
   return {name, columnNames: columns.map(column => column.name)};
 });
-const libraryIdColumnNames = new Set(['id', 'game_id', 'library_folder_id']);
+const libraryIdColumnNames = new Set(['id', 'game_id', 'library_folder_id', 'collection_id']);
 
 function lastMigrationTime(connection: BetterSqlite3.Database): number {
   return connection

@@ -16,6 +16,11 @@ export const gamesQuery = queryOptions({
   queryFn: () => window.estante.listGames(),
 });
 
+export const gameCollectionsQuery = queryOptions({
+  queryKey: queryKeys.gameCollections,
+  queryFn: () => window.estante.listGameCollections(),
+});
+
 export function gameAchievementsQuery(gameId: number) {
   return queryOptions({
     queryKey: queryKeys.gameAchievements(gameId),

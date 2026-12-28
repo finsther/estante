@@ -10,6 +10,7 @@ import {
   providerGameCandidateSchema,
   runningGameIdsSchema,
 } from '../model/game';
+import {collectionNameSchema, gameCollectionSchema} from '../model/game-collection';
 import {writtenGameInformationSchema} from '../model/game-information';
 import {libraryBackupSchema} from '../model/library-backup';
 import {libraryFolderSchema} from '../model/library-folder';
@@ -28,6 +29,8 @@ function resultSchema<
 }
 
 const gameRequestSchema = z.object({gameId: z.number().int().positive()});
+
+const collectionRequestSchema = z.object({collectionId: z.number().int().positive()});
 
 const gameImageRequestSchema = gameRequestSchema.extend({kind: chosenImageKindSchema});
 
@@ -125,6 +128,34 @@ export const requestChannels = {
     name: requestChannelNames.setFavoriteGame,
     request: gameRequestSchema.extend({isFavorite: z.boolean()}),
     response: resultSchema(z.undefined(), ['unknownGame']),
+  },
+  listGameCollections: {
+    name: requestChannelNames.listGameCollections,
+    request: z.undefined(),
+    response: z.array(gameCollectionSchema),
+  },
+  createGameCollection: {
+    name: requestChannelNames.createGameCollection,
+    request: gameRequestSchema.extend({name: collectionNameSchema}),
+    response: resultSchema(z.undefined(), ['nameAlreadyUsed', 'unknownGame']),
+  },
+  renameGameCollection: {
+    name: requestChannelNames.renameGameCollection,
+    request: collectionRequestSchema.extend({name: collectionNameSchema}),
+    response: resultSchema(z.undefined(), ['nameAlreadyUsed', 'unknownCollection']),
+  },
+  removeGameCollection: {
+    name: requestChannelNames.removeGameCollection,
+    request: collectionRequestSchema,
+    response: resultSchema(z.undefined(), ['unknownCollection']),
+  },
+  setGameInCollection: {
+    name: requestChannelNames.setGameInCollection,
+    request: collectionRequestSchema.extend({
+      gameId: z.number().int().positive(),
+      isInCollection: z.boolean(),
+    }),
+    response: resultSchema(z.undefined(), ['unknownCollectionOrGame']),
   },
   openGameSourcePage: {
     name: requestChannelNames.openGameSourcePage,

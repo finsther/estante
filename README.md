@@ -5,7 +5,7 @@ A desktop library for the games installed on your computer. Windows 11 first, of
 - Gathers the games in your folders and the ones installed in Steam, and opens them.
 - Counts how long you play each game opened from Estante.
 - Shows genres, descriptions, banners and achievements, and lets you correct the details and choose your own images.
-- Marks your favorite games and filters the library by them.
+- Marks your favorite games, groups games in collections, and filters the library by them.
 
 The interface is in Spanish and English.
 

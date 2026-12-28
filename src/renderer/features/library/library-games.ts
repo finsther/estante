@@ -1,4 +1,5 @@
 import {gameStores, type GameStore, type GameSummary} from '../../../shared/model/game';
+import type {GameCollection} from '../../../shared/model/game-collection';
 import {messages} from '../../messages';
 import {searchableText} from '../games/searchable-text';
 import type {LibrarySortOrder} from './library-view-store';
@@ -6,6 +7,7 @@ import type {LibrarySortOrder} from './library-view-store';
 export interface LibraryFilters {
   readonly searchText: string;
   readonly areOnlyFavoritesShown: boolean;
+  readonly collection: GameCollection | undefined;
   readonly store: GameStore | undefined;
   readonly genre: string | undefined;
   readonly releaseYear: number | undefined;
@@ -33,6 +35,7 @@ export function hasActiveFilters(filters: LibraryFilters): boolean {
   return (
     filters.searchText.trim() !== '' ||
     filters.areOnlyFavoritesShown ||
+    filters.collection !== undefined ||
     filters.store !== undefined ||
     filters.genre !== undefined ||
     filters.releaseYear !== undefined
@@ -71,6 +74,7 @@ export function filterAndSortGames(
     .filter(
       game =>
         (!filters.areOnlyFavoritesShown || game.isFavorite) &&
+        (filters.collection === undefined || filters.collection.gameIds.includes(game.id)) &&
         (filters.store === undefined || game.store === filters.store) &&
         (filters.genre === undefined || game.genres.includes(filters.genre)) &&
         (filters.releaseYear === undefined || game.releaseYear === filters.releaseYear) &&

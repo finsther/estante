@@ -7,6 +7,7 @@ import type {ApplicationUpdate} from '../shared/model/application-update';
 import type {EstanteApi} from '../shared/contract/estante-api';
 import type {Achievement, AchievementList} from '../shared/model/achievement';
 import type {GameSummary} from '../shared/model/game';
+import type {GameCollection} from '../shared/model/game-collection';
 import type {LibraryFolder, LibraryScanProgress} from '../shared/model/library-folder';
 import type {SystemSettings} from '../shared/model/system-settings';
 import {Application} from './application';
@@ -225,6 +226,11 @@ const changeSystemSettings = vi.fn<EstanteApi['changeSystemSettings']>(settingsC
   return Promise.resolve(systemSettings);
 });
 
+let collections: GameCollection[];
+const createGameCollection = vi.fn<EstanteApi['createGameCollection']>();
+const renameGameCollection = vi.fn<EstanteApi['renameGameCollection']>();
+const removeGameCollection = vi.fn<EstanteApi['removeGameCollection']>();
+const setGameInCollection = vi.fn<EstanteApi['setGameInCollection']>();
 const setFavoriteGame = vi.fn<EstanteApi['setFavoriteGame']>();
 const saveLibraryBackup = vi.fn<EstanteApi['saveLibraryBackup']>();
 const chooseLibraryBackup = vi.fn<EstanteApi['chooseLibraryBackup']>();
@@ -263,6 +269,11 @@ const estanteApi: EstanteApi = {
   getSystemSettings: () => Promise.resolve(systemSettings),
   changeSystemSettings,
   setFavoriteGame,
+  listGameCollections: () => Promise.resolve(collections),
+  createGameCollection,
+  renameGameCollection,
+  removeGameCollection,
+  setGameInCollection,
   saveLibraryBackup,
   chooseLibraryBackup,
   restoreLibraryBackup,
@@ -323,6 +334,7 @@ function navigationRail(): HTMLElement {
 describe('Application', () => {
   beforeEach(() => {
     games = [];
+    collections = [];
     achievementList = {status: 'pending', achievements: []};
     markAchievement.mockClear();
     revealAchievement.mockClear();
@@ -380,6 +392,7 @@ describe('Application', () => {
       viewMode: 'largeGrid',
       sortOrder: 'name',
       areOnlyFavoritesShown: false,
+      collectionFilter: undefined,
       storeFilter: undefined,
       genreFilter: undefined,
       releaseYearFilter: undefined,
@@ -933,6 +946,93 @@ describe('Application', () => {
     expect(screen.queryByRole('row', {name: /Hollow Knight/})).toBeNull();
     await userEvent.click(screen.getByRole('button', {name: 'Limpiar filtros'}));
     expect(await screen.findByRole('row', {name: /Hollow Knight/})).toBeDefined();
+  });
+
+  function changeCollections(changedCollections: GameCollection[]) {
+    collections = changedCollections;
+    for (const listener of libraryChangedListeners) {
+      listener();
+    }
+    return Promise.resolve({ok: true, value: undefined} as const);
+  }
+
+  it('creates a collection in Detalles and changes the ones a game is in', async () => {
+    games = [celeste];
+    collections = [{id: 1, name: 'Con amigos', gameIds: []}];
+    setGameInCollection.mockImplementation(() =>
+      changeCollections([{id: 1, name: 'Con amigos', gameIds: [celeste.id]}]),
+    );
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    const section = await screen.findByRole('region', {name: 'Colecciones'});
+
+    await userEvent.click(await within(section).findByRole('button', {name: 'Con amigos'}));
+    expect(setGameInCollection).toHaveBeenCalledWith({
+      gameId: celeste.id,
+      collectionId: 1,
+      isInCollection: true,
+    });
+    expect(
+      await within(section).findByRole('button', {name: 'Con amigos', pressed: true}),
+    ).toBeDefined();
+
+    createGameCollection.mockResolvedValueOnce({ok: false, error: {code: 'nameAlreadyUsed'}});
+    await userEvent.click(within(section).getByRole('button', {name: 'Nueva colección'}));
+    const dialog = await screen.findByRole('dialog', {name: 'Nueva colección'});
+    const create = within(dialog).getByRole<HTMLButtonElement>('button', {name: 'Crear'});
+    expect(create.disabled).toBe(true);
+    await userEvent.keyboard('con amigos{Enter}');
+    expect(
+      await within(dialog).findByText('Ya tienes una colección con ese nombre.'),
+    ).toBeDefined();
+
+    createGameCollection.mockImplementation(({gameId, name}) =>
+      changeCollections([...collections, {id: 2, name, gameIds: [gameId]}]),
+    );
+    const name = within(dialog).getByRole('textbox', {name: 'Nombre'});
+    await userEvent.clear(name);
+    await userEvent.type(name, ' Pendientes ');
+    await userEvent.click(create);
+    expect(createGameCollection).toHaveBeenLastCalledWith({gameId: celeste.id, name: 'Pendientes'});
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', {name: 'Nueva colección'})).toBeNull();
+    });
+    expect(
+      await within(section).findByRole('button', {name: 'Pendientes', pressed: true}),
+    ).toBeDefined();
+  });
+
+  it('filters Biblioteca by a collection, renames it and removes it', async () => {
+    games = [celeste, hollowKnight];
+    collections = [{id: 1, name: 'Pendientes', gameIds: [celeste.id]}];
+    renameGameCollection.mockImplementation(({name}) =>
+      changeCollections(collections.map(collection => ({...collection, name}))),
+    );
+    removeGameCollection.mockImplementation(() => changeCollections([]));
+    renderApplication('/library');
+
+    await userEvent.click(await screen.findByRole('button', {name: 'Colección: sin filtro'}));
+    await userEvent.click(await screen.findByRole('menuitemradio', {name: 'Pendientes'}));
+    expect(screen.getByRole('row', {name: /Celeste/})).toBeDefined();
+    expect(screen.queryByRole('row', {name: /Hollow Knight/})).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', {name: 'Opciones de Pendientes'}));
+    await userEvent.click(await screen.findByRole('menuitem', {name: 'Cambiar nombre'}));
+    const nameDialog = await screen.findByRole('dialog', {name: 'Cambiar nombre'});
+    const name = within(nameDialog).getByRole('textbox', {name: 'Nombre'});
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Terminados{Enter}');
+    expect(renameGameCollection).toHaveBeenCalledWith({collectionId: 1, name: 'Terminados'});
+
+    await userEvent.click(await screen.findByRole('button', {name: 'Opciones de Terminados'}));
+    await userEvent.click(await screen.findByRole('menuitem', {name: 'Eliminar colección'}));
+    const question = await screen.findByRole('alertdialog', {
+      name: '¿Eliminar la colección Terminados?',
+    });
+    expect(removeGameCollection).not.toHaveBeenCalled();
+    await userEvent.click(within(question).getByRole('button', {name: 'Eliminar'}));
+    expect(await screen.findByRole('row', {name: /Hollow Knight/})).toBeDefined();
+    expect(screen.queryByRole('button', {name: /^Colección/})).toBeNull();
   });
 
   it('saves a backup and says why it could not', async () => {
