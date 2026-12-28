@@ -69,7 +69,7 @@ Estante ships without credentials. IGDB is free for non-commercial use and takes
 
 ## Controller
 
-Inicio, Biblioteca and Detalles can be used with a controller that reports the [standard layout](https://w3c.github.io/gamepad/#remapping), such as an Xbox one:
+Estante can be used with a controller that reports the [standard layout](https://w3c.github.io/gamepad/#remapping), such as an Xbox one:
 
 | Control             | What it does                                             |
 | ------------------- | -------------------------------------------------------- |
@@ -77,7 +77,7 @@ Inicio, Biblioteca and Detalles can be used with a controller that reports the [
 | A                   | Presses the focused element                              |
 | B                   | Closes the open dialog or menu, or goes back to Inicio   |
 
-Estante only listens to the controller while its window is in front, so it never moves behind a game.
+Estante only listens to the controller while its window is in front, so it never moves behind a game. Typing a text and choosing a file still need a keyboard or a mouse.
 
 ## Scripts
 
