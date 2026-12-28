@@ -32,6 +32,13 @@ function ImageSetting({name, state, thumbnail, children}: ImageSettingProperties
   );
 }
 
+function coverState(game: GameSummary): string {
+  if (game.isCoverChosen) {
+    return coverMessages.chosenByYou;
+  }
+  return game.hasProviderCover ? coverMessages.fromProvider : coverMessages.none;
+}
+
 function bannerState(game: GameSummary): string {
   if (game.isBannerChosen) {
     return bannerMessages.chosenByYou;
@@ -52,7 +59,7 @@ export function GameImagesSection({game}: {game: GameSummary}) {
       </h4>
       <ImageSetting
         name={coverMessages.name}
-        state={game.coverUrl === null ? coverMessages.none : coverMessages.chosenByYou}
+        state={coverState(game)}
         thumbnail={<GameThumbnail coverUrl={game.coverUrl} />}
       >
         <Button
@@ -65,16 +72,16 @@ export function GameImagesSection({game}: {game: GameSummary}) {
         >
           {game.coverUrl === null ? coverMessages.add : coverMessages.change}
         </Button>
-        {game.coverUrl !== null && (
+        {game.isCoverChosen && (
           <Button
             variant="text"
-            iconName="hide_image"
+            iconName={game.hasProviderCover ? 'restore' : 'hide_image'}
             isDisabled={removeImage.isPending}
             onPress={() => {
               removeImage.mutate({game, kind: 'cover'});
             }}
           >
-            {coverMessages.remove}
+            {game.hasProviderCover ? coverMessages.useProviders : coverMessages.remove}
           </Button>
         )}
       </ImageSetting>

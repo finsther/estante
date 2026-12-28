@@ -12,6 +12,10 @@ import type {ApplicationUpdates} from '../application/application-updates';
 import {addGameExecutable} from '../application/add-game-executable';
 import {changeGameExecutable} from '../application/change-game-executable';
 import {chooseProviderGame} from '../application/choose-provider-game';
+import {
+  removeCoverProviderCredentials,
+  saveCoverProviderCredentials,
+} from '../application/cover-provider-credentials';
 import {chooseGameImage, removeChosenGameImage} from '../application/chosen-game-image';
 import {editGameInformation} from '../application/edit-game-information';
 import {
@@ -36,6 +40,8 @@ import {changeSystemSettings, readSystemSettings} from '../application/system-se
 import {mainProcessMessages} from '../messages/es-MX';
 import type {AchievementRepository} from '../ports/achievement-repository';
 import type {ApiKeyStore} from '../ports/api-key-store';
+import type {CoverProviderAccess} from '../ports/cover-provider-access';
+import type {CoverProviderCredentialsStore} from '../ports/cover-provider-credentials-store';
 import type {ChosenImageReader} from '../ports/chosen-image-reader';
 import type {FileExplorer} from '../ports/file-explorer';
 import type {GameEditRepository} from '../ports/game-edit-repository';
@@ -67,6 +73,8 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly metadata: GameMetadataRepository;
   readonly metadataProviders: MetadataProviderAccess;
   readonly apiKeys: ApiKeyStore;
+  readonly coverProvider: CoverProviderAccess;
+  readonly coverProviderCredentials: CoverProviderCredentialsStore;
   readonly settings: SettingRepository;
   readonly loginItem: LoginItem;
   readonly applicationUpdates: ApplicationUpdates;
@@ -124,6 +132,7 @@ function chooseExecutable(
 }
 
 const API_KEY_PAGES = {rawg: 'https://rawg.io/apidocs'} as const;
+const COVER_PROVIDER_CREDENTIALS_PAGE = 'https://dev.twitch.tv/console/apps/create';
 
 async function reachingProvider<Value, ErrorCode extends string>(
   request: () => Promise<Result<Value, ErrorCode>>,
@@ -131,11 +140,8 @@ async function reachingProvider<Value, ErrorCode extends string>(
   try {
     return await request();
   } catch (error) {
-    // Only the message: the failed request carries the provider key in its query.
-    log.warn(
-      'The metadata provider could not be reached',
-      error instanceof Error ? error.message : error,
-    );
+    // Only the message: the failed request carries the provider's credentials.
+    log.warn('The provider could not be reached', error instanceof Error ? error.message : error);
     return failure('providerUnreachable');
   }
 }
@@ -154,6 +160,8 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     metadata,
     metadataProviders,
     apiKeys,
+    coverProvider,
+    coverProviderCredentials,
     settings,
     loginItem,
     applicationUpdates,
@@ -344,6 +352,24 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
 
   handle(requestChannels.openMetadataProviderApiKeyPage, async ({provider}) => {
     await webBrowser.open(API_KEY_PAGES[provider]);
+    return undefined;
+  });
+
+  handle(requestChannels.getCoverProviderSettings, () => ({
+    hasCredentials: coverProvider.current() !== undefined,
+  }));
+
+  handle(requestChannels.saveCoverProviderCredentials, credentials =>
+    reachingProvider(() => saveCoverProviderCredentials(dependencies, credentials)),
+  );
+
+  handle(requestChannels.removeCoverProviderCredentials, async () => {
+    await removeCoverProviderCredentials({coverProvider, coverProviderCredentials});
+    return undefined;
+  });
+
+  handle(requestChannels.openCoverProviderCredentialsPage, async () => {
+    await webBrowser.open(COVER_PROVIDER_CREDENTIALS_PAGE);
     return undefined;
   });
 }

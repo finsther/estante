@@ -2,16 +2,19 @@ import {app, dialog, type BrowserWindow} from 'electron';
 import log from 'electron-log/main';
 import {join} from 'node:path';
 import {ApplicationUpdates} from './application/application-updates';
-import {createDownloadGameBanners} from './application/download-game-banners';
+import {createDownloadProviderImages} from './application/download-provider-images';
 import {PlaytimeTracker} from './application/playtime-tracker';
 import {createScanLibraryFolder} from './application/scan-library-folder';
 import {createSyncAchievements} from './application/sync-achievements';
+import {createSyncGameCovers} from './application/sync-game-covers';
 import {createSyncGameMetadata} from './application/sync-game-metadata';
 import {createSyncSteamLibrary} from './application/sync-steam-library';
 import {keepsRunningInTray} from './application/system-settings';
 import {configureLogging} from './infrastructure/configure-logging';
+import {IgdbCoverProviderAccess} from './infrastructure/covers/igdb-cover-provider-access';
 import {openDatabase, type EstanteDatabase} from './infrastructure/database/open-database';
 import {SqliteAchievementRepository} from './infrastructure/database/sqlite-achievement-repository';
+import {SqliteGameCoverRepository} from './infrastructure/database/sqlite-game-cover-repository';
 import {SqliteGameEditRepository} from './infrastructure/database/sqlite-game-edit-repository';
 import {SqliteGameImageRepository} from './infrastructure/database/sqlite-game-image-repository';
 import {SqliteGameMetadataRepository} from './infrastructure/database/sqlite-game-metadata-repository';
@@ -28,6 +31,7 @@ import {
 } from './infrastructure/images/saved-image-protocol';
 import {RawgMetadataProviderAccess} from './infrastructure/metadata/rawg-metadata-provider-access';
 import {SafeStorageApiKeyStore} from './infrastructure/secrets/safe-storage-api-key-store';
+import {SafeStorageCoverProviderCredentialsStore} from './infrastructure/secrets/safe-storage-cover-provider-credentials-store';
 import {DetachedProcessGameLauncher} from './infrastructure/process/detached-process-game-launcher';
 import {ShellFileExplorer} from './infrastructure/shell/shell-file-explorer';
 import {ShellWebBrowser} from './infrastructure/shell/shell-web-browser';
@@ -116,7 +120,8 @@ async function start(): Promise<void> {
   const settings = new SqliteSettingRepository(database);
   const loginItem = new ElectronLoginItem();
 
-  const apiKeys = new SafeStorageApiKeyStore(join(userDataPath, 'keys'));
+  const keysFolderPath = join(userDataPath, 'keys');
+  const apiKeys = new SafeStorageApiKeyStore(keysFolderPath);
   const metadataProviders = new RawgMetadataProviderAccess(await apiKeys.read('rawg'));
   const syncGameMetadata = createSyncGameMetadata({
     metadata,
@@ -124,13 +129,28 @@ async function start(): Promise<void> {
     events: rendererLibraryEvents,
     clock,
   });
-  const downloadGameBanners = createDownloadGameBanners({
-    provider: 'rawg',
+  const coverProviderCredentials = new SafeStorageCoverProviderCredentialsStore(keysFolderPath);
+  const coverProvider = new IgdbCoverProviderAccess(await coverProviderCredentials.read());
+  const syncGameCovers = createSyncGameCovers({
+    games,
+    covers: new SqliteGameCoverRepository(database),
+    coverProvider,
+    clock,
+  });
+  const providerImageDependencies = {
     images,
     downloader: createImageDownloader(),
     files: imageFiles,
     events: rendererLibraryEvents,
     clock,
+  };
+  const downloadGameBanners = createDownloadProviderImages({
+    kind: 'banner',
+    ...providerImageDependencies,
+  });
+  const downloadGameCovers = createDownloadProviderImages({
+    kind: 'cover',
+    ...providerImageDependencies,
   });
   const findCurrentSteamFolder = (): Promise<string | undefined> =>
     developmentSteamFolder === undefined
@@ -146,7 +166,7 @@ async function start(): Promise<void> {
     events: rendererLibraryEvents,
     clock,
   });
-  // Banners and achievements wait for the metadata, which tells where each banner is and the full name of each game.
+  // The rest waits for the metadata, which tells where each banner is and the full name of each game.
   function syncProviderDataInBackground(): void {
     void syncGameMetadata()
       .catch((error: unknown) => {
@@ -157,13 +177,22 @@ async function start(): Promise<void> {
       .catch((error: unknown) => {
         log.warn('Game banners could not be downloaded', messageOf(error));
       })
+      .then(syncGameCovers)
+      .catch((error: unknown) => {
+        // Only the message: the failed request carries the IGDB credentials.
+        log.warn('Game covers could not be synced', messageOf(error));
+      })
+      .then(downloadGameCovers)
+      .catch((error: unknown) => {
+        log.warn('Game covers could not be downloaded', messageOf(error));
+      })
       .then(syncAchievements)
       .catch((error: unknown) => {
         log.warn('Achievements could not be synced', messageOf(error));
       });
   }
 
-  // Every change to the library may bring games that have no metadata or banner yet.
+  // Every change to the library may bring games that have no metadata or images yet.
   const events: LibraryEvents = {
     scanProgressed: progress => {
       rendererLibraryEvents.scanProgressed(progress);
@@ -198,6 +227,8 @@ async function start(): Promise<void> {
     metadata,
     metadataProviders,
     apiKeys,
+    coverProvider,
+    coverProviderCredentials,
     settings,
     loginItem,
     launchers: {

@@ -73,6 +73,16 @@ export interface EstanteApi {
   openMetadataProviderApiKeyPage(
     request: RequestOf<RequestChannels['openMetadataProviderApiKeyPage']>,
   ): Promise<ResponseOf<RequestChannels['openMetadataProviderApiKeyPage']>>;
+  getCoverProviderSettings(): Promise<ResponseOf<RequestChannels['getCoverProviderSettings']>>;
+  saveCoverProviderCredentials(
+    request: RequestOf<RequestChannels['saveCoverProviderCredentials']>,
+  ): Promise<ResponseOf<RequestChannels['saveCoverProviderCredentials']>>;
+  removeCoverProviderCredentials(): Promise<
+    ResponseOf<RequestChannels['removeCoverProviderCredentials']>
+  >;
+  openCoverProviderCredentialsPage(): Promise<
+    ResponseOf<RequestChannels['openCoverProviderCredentialsPage']>
+  >;
   listRunningGames(): Promise<ResponseOf<RequestChannels['listRunningGames']>>;
   getSystemSettings(): Promise<ResponseOf<RequestChannels['getSystemSettings']>>;
   changeSystemSettings(

@@ -56,6 +56,8 @@ export const gameSummarySchema = gameInformationSchema.extend({
   coverUrl: z.string().nullable(),
   isBannerChosen: z.boolean(),
   hasProviderBanner: z.boolean(),
+  isCoverChosen: z.boolean(),
+  hasProviderCover: z.boolean(),
   playtime: playtimeSchema,
   // Null when nothing is known about the game's achievements or it has none.
   achievementProgress: achievementProgressSchema.nullable(),

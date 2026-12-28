@@ -38,6 +38,8 @@ const celeste: GameSummary = {
   coverUrl: null,
   isBannerChosen: false,
   hasProviderBanner: false,
+  isCoverChosen: false,
+  hasProviderCover: false,
   playtime: notPlayedYet,
   achievementProgress: null,
   metadata: null,
@@ -54,6 +56,8 @@ const hollowKnight: GameSummary = {
   coverUrl: null,
   isBannerChosen: false,
   hasProviderBanner: false,
+  isCoverChosen: false,
+  hasProviderCover: false,
   playtime: notPlayedYet,
   achievementProgress: null,
   metadata: null,
@@ -76,6 +80,8 @@ const hades: GameSummary = {
   coverUrl: null,
   isBannerChosen: false,
   hasProviderBanner: false,
+  isCoverChosen: false,
+  hasProviderCover: false,
   playtime: notPlayedYet,
   achievementProgress: null,
   metadata: {
@@ -176,6 +182,7 @@ const chooseProviderGame = vi.fn<EstanteApi['chooseProviderGame']>(() =>
 );
 let hasApiKey: boolean;
 const acceptedApiKey = 'accepted-key';
+const acceptedClientSecret = 'accepted-secret';
 const saveMetadataProviderApiKey = vi.fn<EstanteApi['saveMetadataProviderApiKey']>(({apiKey}) => {
   if (apiKey !== acceptedApiKey) {
     return Promise.resolve({ok: false, error: {code: 'invalidApiKey'}});
@@ -185,6 +192,20 @@ const saveMetadataProviderApiKey = vi.fn<EstanteApi['saveMetadataProviderApiKey'
 });
 const removeMetadataProviderApiKey = vi.fn<EstanteApi['removeMetadataProviderApiKey']>(() => {
   hasApiKey = false;
+  return Promise.resolve(undefined);
+});
+let hasCoverProviderCredentials: boolean;
+const saveCoverProviderCredentials = vi.fn<EstanteApi['saveCoverProviderCredentials']>(
+  ({clientSecret}) => {
+    if (clientSecret !== acceptedClientSecret) {
+      return Promise.resolve({ok: false, error: {code: 'invalidCredentials'}});
+    }
+    hasCoverProviderCredentials = true;
+    return Promise.resolve({ok: true, value: undefined});
+  },
+);
+const removeCoverProviderCredentials = vi.fn<EstanteApi['removeCoverProviderCredentials']>(() => {
+  hasCoverProviderCredentials = false;
   return Promise.resolve(undefined);
 });
 let applicationUpdate: ApplicationUpdate;
@@ -228,6 +249,10 @@ const estanteApi: EstanteApi = {
   saveMetadataProviderApiKey,
   removeMetadataProviderApiKey,
   openMetadataProviderApiKeyPage: () => Promise.resolve(undefined),
+  getCoverProviderSettings: () => Promise.resolve({hasCredentials: hasCoverProviderCredentials}),
+  saveCoverProviderCredentials,
+  removeCoverProviderCredentials,
+  openCoverProviderCredentialsPage: () => Promise.resolve(undefined),
   getSystemSettings: () => Promise.resolve(systemSettings),
   changeSystemSettings,
   getApplicationUpdate: () => Promise.resolve(applicationUpdate),
@@ -303,6 +328,7 @@ describe('Application', () => {
     searchProviderGamesResult = {ok: true, value: []};
     chooseGameImageResult = {ok: true, value: undefined};
     hasApiKey = false;
+    hasCoverProviderCredentials = false;
     systemSettings = {keepRunningInTray: true, openAtLogin: false, canOpenAtLogin: true};
     changeSystemSettings.mockClear();
     applicationUpdate = {status: 'upToDate'};
@@ -326,6 +352,8 @@ describe('Application', () => {
       chooseProviderGame,
       saveMetadataProviderApiKey,
       removeMetadataProviderApiKey,
+      saveCoverProviderCredentials,
+      removeCoverProviderCredentials,
     ]) {
       gameAction.mockClear();
     }
@@ -959,6 +987,42 @@ describe('Application', () => {
     expect(removeMetadataProviderApiKey).toHaveBeenCalledWith({provider: 'rawg'});
   });
 
+  it('keeps the access to IGDB only once Twitch accepts it, and can forget it', async () => {
+    renderApplication('/settings');
+    const card = await screen.findByRole('region', {name: 'Carátulas'});
+    const withoutCredentialsMessage = 'Sin acceso, eliges a mano la carátula de cada juego.';
+    expect(await within(card).findByText(withoutCredentialsMessage)).toBeDefined();
+    const save = within(card).getByRole('button', {name: 'Guardar acceso'});
+    const clientSecretField = within(card).getByLabelText('Secreto de cliente');
+
+    await userEvent.type(within(card).getByLabelText('ID de cliente'), ' client-id ');
+    expect(save).toHaveProperty('disabled', true);
+    await userEvent.type(clientSecretField, 'mistyped-secret');
+    await userEvent.click(save);
+    expect(
+      await within(card).findByText(
+        'Twitch no reconoce esos datos. Revísalos e inténtalo de nuevo.',
+      ),
+    ).toBeDefined();
+
+    await userEvent.clear(clientSecretField);
+    await userEvent.type(clientSecretField, acceptedClientSecret);
+    await userEvent.click(save);
+
+    expect(
+      await within(card).findByText('Las carátulas que falten se descargan solas.'),
+    ).toBeDefined();
+    expect(saveCoverProviderCredentials).toHaveBeenLastCalledWith({
+      clientId: 'client-id',
+      clientSecret: acceptedClientSecret,
+    });
+    expect(clientSecretField).toHaveProperty('value', '');
+
+    await userEvent.click(within(card).getByRole('button', {name: 'Quitar mi acceso'}));
+    expect(await within(card).findByText(withoutCredentialsMessage)).toBeDefined();
+    expect(removeCoverProviderCredentials).toHaveBeenCalledOnce();
+  });
+
   it('takes a folder that is already in the library to Ajustes and says so', async () => {
     addLibraryFolderResult = {ok: false, error: {code: 'folderAlreadyAdded'}};
     renderApplication();
@@ -1149,7 +1213,7 @@ describe('Application', () => {
 
   it('shows the chosen cover and can remove it', async () => {
     const coverUrl = 'estante-image://saved/cover-1-1.jpg';
-    games = [{...celeste, coverUrl}];
+    games = [{...celeste, coverUrl, isCoverChosen: true}];
     renderApplication();
     await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
     const details = screen.getByRole('dialog', {name: 'Detalles del juego'});
@@ -1161,7 +1225,33 @@ describe('Application', () => {
     await userEvent.click(within(images).getByRole('button', {name: 'Quitar carátula'}));
 
     expect(removeChosenGameImage).toHaveBeenCalledWith({gameId: celeste.id, kind: 'cover'});
-    expect(await screen.findByText('Se quitó la carátula de Celeste.')).toBeDefined();
+    expect(
+      await screen.findByText('Se quitó la carátula que elegiste para Celeste.'),
+    ).toBeDefined();
+  });
+
+  it.each([
+    {isCoverChosen: false, state: 'De IGDB'},
+    {isCoverChosen: true, state: 'Elegida por ti'},
+  ])('says where the cover comes from: $state', async ({isCoverChosen, state}) => {
+    const coverUrl = 'estante-image://saved/provider-cover-1-1.jpg';
+    games = [{...celeste, coverUrl, isCoverChosen, hasProviderCover: true}];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    const images = within(screen.getByRole('dialog', {name: 'Detalles del juego'})).getByRole(
+      'region',
+      {name: 'Imágenes'},
+    );
+    const useProviderCover = within(images).queryByRole('button', {name: 'Usar la de IGDB'});
+
+    expect(within(images).getByText(state)).toBeDefined();
+    expect(within(images).getByRole('button', {name: 'Cambiar carátula'})).toBeDefined();
+    expect(within(images).queryByRole('button', {name: 'Quitar carátula'})).toBeNull();
+    expect(useProviderCover !== null).toBe(isCoverChosen);
+    if (useProviderCover !== null) {
+      await userEvent.click(useProviderCover);
+      expect(removeChosenGameImage).toHaveBeenCalledWith({gameId: celeste.id, kind: 'cover'});
+    }
   });
 
   it("chooses a banner and brings back the provider's", async () => {

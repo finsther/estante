@@ -1,13 +1,11 @@
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {useState} from 'react';
-import {Form} from 'react-aria-components';
 import type {MetadataProviderId} from '../../../shared/model/game';
 import {queryKeys} from '../../api/query-keys';
-import {Button} from '../../components/button';
-import {Icon} from '../../components/icon';
 import {useSnackbarStore} from '../../components/snackbar-store';
 import {TextField} from '../../components/text-field';
 import {messages} from '../../messages';
+import {ProviderAccessCard} from './provider-access-card';
 import styles from './settings-screen.module.css';
 
 const METADATA_PROVIDER: MetadataProviderId = 'rawg';
@@ -45,77 +43,50 @@ export function MetadataProviderCard() {
     },
   });
 
+  function stateMessage(): string | undefined {
+    if (settings.data === undefined) {
+      return undefined;
+    }
+    return settings.data.hasApiKey ? providerMessages.usingApiKey : providerMessages.withoutApiKey;
+  }
+
   return (
-    <section className={styles.card} aria-labelledby="metadata-provider-heading">
-      <h2 id="metadata-provider-heading" className={styles.cardHeading}>
-        {providerMessages.heading}
-      </h2>
-      <div className={styles.row}>
-        <Icon name="key" className={styles.rowIcon} />
-        <div className={styles.rowText}>
-          <span className={styles.rowTitle}>{providerMessages.apiKeyTitle}</span>
-          {settings.data && (
-            <span className={styles.rowSupportingText}>
-              {settings.data.hasApiKey
-                ? providerMessages.usingApiKey
-                : providerMessages.withoutApiKey}
-            </span>
-          )}
-        </div>
-        {settings.data?.hasApiKey && (
-          <Button
-            variant="text"
-            isDisabled={removeApiKey.isPending}
-            onPress={() => {
-              removeApiKey.mutate();
-            }}
-          >
-            {providerMessages.removeApiKey}
-          </Button>
-        )}
-      </div>
-      <Form
-        className={styles.apiKeyForm}
-        validationBehavior="aria"
-        onSubmit={event => {
-          event.preventDefault();
-          saveApiKey.mutate(apiKey.trim());
+    <ProviderAccessCard
+      headingId="metadata-provider-heading"
+      heading={providerMessages.heading}
+      title={providerMessages.apiKeyTitle}
+      state={stateMessage()}
+      removeLabel={providerMessages.removeApiKey}
+      isRemoveShown={settings.data?.hasApiKey === true}
+      isRemoving={removeApiKey.isPending}
+      onRemove={() => {
+        removeApiKey.mutate();
+      }}
+      saveLabel={providerMessages.saveApiKey}
+      isSaveDisabled={apiKey.trim() === '' || saveApiKey.isPending}
+      onSave={() => {
+        saveApiKey.mutate(apiKey.trim());
+      }}
+      getAccessLabel={providerMessages.getApiKey}
+      onGetAccess={() => {
+        void window.estante.openMetadataProviderApiKeyPage({provider: METADATA_PROVIDER});
+      }}
+    >
+      <TextField
+        className={styles.accessField}
+        isMonospaced
+        label={providerMessages.apiKeyLabel}
+        description={providerMessages.apiKeyDescription}
+        errorMessage={errorMessage}
+        spellCheck="false"
+        type="password"
+        autoComplete="off"
+        value={apiKey}
+        onChange={newApiKey => {
+          setApiKey(newApiKey);
+          setErrorMessage(undefined);
         }}
-      >
-        <TextField
-          className={styles.apiKeyField}
-          isMonospaced
-          label={providerMessages.apiKeyLabel}
-          description={providerMessages.apiKeyDescription}
-          errorMessage={errorMessage}
-          spellCheck="false"
-          type="password"
-          autoComplete="off"
-          value={apiKey}
-          onChange={newApiKey => {
-            setApiKey(newApiKey);
-            setErrorMessage(undefined);
-          }}
-        />
-        <div className={styles.cardFooter}>
-          <Button
-            variant="filled"
-            type="submit"
-            isDisabled={apiKey.trim() === '' || saveApiKey.isPending}
-          >
-            {providerMessages.saveApiKey}
-          </Button>
-          <Button
-            variant="text"
-            iconName="open_in_new"
-            onPress={() => {
-              void window.estante.openMetadataProviderApiKeyPage({provider: METADATA_PROVIDER});
-            }}
-          >
-            {providerMessages.getApiKey}
-          </Button>
-        </div>
-      </Form>
-    </section>
+      />
+    </ProviderAccessCard>
   );
 }

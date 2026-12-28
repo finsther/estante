@@ -27,6 +27,7 @@ import type {EstanteDatabase, EstanteTransaction} from './open-database';
 import {
   achievements,
   gameEdits,
+  coverSearches,
   gameImages,
   gameLaunch,
   games,
@@ -34,9 +35,10 @@ import {
   providerData,
 } from './schema';
 
-// The provider's banner, the chosen banner and the cover come from the same table, joined once for each.
+// The providers' images and the chosen ones come from the same table, joined once for each.
 const chosenBannerImages = alias(gameImages, 'chosen_banner_images');
-const coverImages = alias(gameImages, 'cover_images');
+const chosenCoverImages = alias(gameImages, 'chosen_cover_images');
+const providerCoverImages = alias(gameImages, 'provider_cover_images');
 
 function savedImageUrlOf(fileName: string | null): string | null {
   return fileName === null ? null : savedImageUrl(fileName);
@@ -73,7 +75,8 @@ export class SqliteGameRepository implements GameRepository {
           providerGameId: providerData.providerGameId,
           bannerFileName: gameImages.fileName,
           chosenBannerFileName: chosenBannerImages.fileName,
-          coverFileName: coverImages.fileName,
+          chosenCoverFileName: chosenCoverImages.fileName,
+          providerCoverFileName: providerCoverImages.fileName,
           storedEdits: gameEdits.edits,
         })
         .from(games)
@@ -85,7 +88,7 @@ export class SqliteGameRepository implements GameRepository {
             eq(providerData.provider, SHOWN_METADATA_PROVIDER),
           ),
         )
-        // A banner saved for an earlier match stays hidden until the current one is downloaded.
+        // An image saved for an earlier match stays hidden until the current one is downloaded.
         .leftJoin(
           gameImages,
           and(
@@ -98,7 +101,19 @@ export class SqliteGameRepository implements GameRepository {
           chosenBannerImages,
           and(eq(chosenBannerImages.gameId, games.id), eq(chosenBannerImages.kind, 'chosenBanner')),
         )
-        .leftJoin(coverImages, and(eq(coverImages.gameId, games.id), eq(coverImages.kind, 'cover')))
+        .leftJoin(
+          chosenCoverImages,
+          and(eq(chosenCoverImages.gameId, games.id), eq(chosenCoverImages.kind, 'cover')),
+        )
+        .leftJoin(coverSearches, eq(coverSearches.gameId, games.id))
+        .leftJoin(
+          providerCoverImages,
+          and(
+            eq(providerCoverImages.gameId, games.id),
+            eq(providerCoverImages.kind, 'providerCover'),
+            eq(providerCoverImages.sourceUrl, coverSearches.imageUrl),
+          ),
+        )
         .leftJoin(gameEdits, eq(gameEdits.gameId, games.id))
         .where(and(eq(games.isHidden, false), eq(games.isInstalled, true)))
         .all()
@@ -108,7 +123,8 @@ export class SqliteGameRepository implements GameRepository {
             providerGameId,
             bannerFileName,
             chosenBannerFileName,
-            coverFileName,
+            chosenCoverFileName,
+            providerCoverFileName,
             storeName,
             storedEdits,
             ...game
@@ -141,11 +157,13 @@ export class SqliteGameRepository implements GameRepository {
                 rating: providerGame.rating,
                 providerGameId: providerGame.providerGameId,
               },
-              // The banner the user chose wins over the provider's.
+              // The images the user chose win over the providers'.
               bannerUrl: savedImageUrlOf(chosenBannerFileName ?? bannerFileName),
               isBannerChosen: chosenBannerFileName !== null,
               hasProviderBanner: bannerFileName !== null,
-              coverUrl: savedImageUrlOf(coverFileName),
+              coverUrl: savedImageUrlOf(chosenCoverFileName ?? providerCoverFileName),
+              isCoverChosen: chosenCoverFileName !== null,
+              hasProviderCover: providerCoverFileName !== null,
               playtime: playtimeByGame.get(game.id) ?? NOT_PLAYED_YET,
               achievementProgress: achievementProgressByGame.get(game.id) ?? null,
             };
