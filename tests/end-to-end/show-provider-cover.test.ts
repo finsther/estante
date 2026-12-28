@@ -31,7 +31,7 @@ test('shows the cover saved from IGDB and where to get access to it', async () =
 
   const application = await launchEstante(userDataPath);
   const mainWindow = await application.firstWindow();
-  await mainWindow.getByRole('link', {name: 'Biblioteca'}).click();
+  await mainWindow.getByRole('link', {name: 'Biblioteca', exact: true}).click();
   await expect(
     mainWindow.locator(`img[src="estante-image://saved/${coverFileName}"]`),
   ).toHaveJSProperty('naturalWidth', 810);

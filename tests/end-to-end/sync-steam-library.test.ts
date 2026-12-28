@@ -15,7 +15,7 @@ test('tells Steam and local games apart in Biblioteca and filters them', async (
   const executablePath = join(localGameFolderPath, 'Celeste.exe');
   await writeFile(executablePath, '');
 
-  const application = await launchEstante(undefined, steamFolderPath);
+  const application = await launchEstante(undefined, {steamFolderPath});
   const mainWindow = await application.firstWindow();
   await expect(mainWindow.getByRole('heading', {level: 1})).toBeVisible();
   await choosePathInNextDialog(application, executablePath);
@@ -59,17 +59,17 @@ test('adds the games installed in Steam and keeps them when Estante opens again'
     {appId: '228980', name: 'Steamworks Common Redistributables'},
   ]);
 
-  const firstRun = await launchEstante(userDataPath, steamFolderPath);
+  const firstRun = await launchEstante(userDataPath, {steamFolderPath});
   const firstWindow = await firstRun.firstWindow();
   await firstWindow.getByRole('link', {name: 'Biblioteca', exact: true}).click();
   await expect(firstWindow.getByText('2 juegos')).toBeVisible();
   await firstWindow.getByRole('link', {name: 'Ajustes'}).click();
-  await firstWindow.getByRole('button', {name: 'Buscar juegos'}).click();
-  await expect(firstWindow.getByText('Tu biblioteca ya tiene tus juegos de Steam.')).toBeVisible();
-  await firstWindow.screenshot({path: 'test-results/settings-steam.png', animations: 'disabled'});
+  await firstWindow.getByRole('button', {name: 'Buscar juegos de Steam'}).click();
+  await expect(firstWindow.getByText('No hay juegos nuevos de Steam.')).toBeVisible();
+  await firstWindow.screenshot({path: 'test-results/settings-stores.png', animations: 'disabled'});
   await firstRun.close();
 
-  const secondRun = await launchEstante(userDataPath, steamFolderPath);
+  const secondRun = await launchEstante(userDataPath, {steamFolderPath});
   const secondWindow = await secondRun.firstWindow();
   await secondWindow.getByRole('link', {name: 'Biblioteca', exact: true}).click();
   await expect(secondWindow.getByText('2 juegos')).toBeVisible();

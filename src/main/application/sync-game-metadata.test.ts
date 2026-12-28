@@ -74,12 +74,13 @@ describe('syncGameMetadata', () => {
     await createSync()();
     expect(findGame).toHaveBeenLastCalledWith('HollowKnightGame');
 
-    library.games.saveSteamGames({
+    library.games.saveStoreGames({
+      store: 'steam',
       newGames: [],
       updatedGames: [
         {
           gameId,
-          appId: '367520',
+          storeGameId: '367520',
           name: 'hollow knight',
           gameFolderPath: '/games/HollowKnightGame',
         },

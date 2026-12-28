@@ -146,7 +146,7 @@ async function syncAchievements(dependencies: SyncAchievementsDependencies): Pro
     originalInformation: {name},
   } of libraryGames) {
     const launchDetails = games.findLaunchDetails(id);
-    const steamAppId = launchDetails?.store === 'steam' ? launchDetails.appId : undefined;
+    const steamAppId = launchDetails?.store === 'steam' ? launchDetails.storeGameId : undefined;
     const outcome =
       steamAppId === undefined
         ? 'notInFiles'

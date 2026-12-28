@@ -4,7 +4,7 @@ import {AboutCard} from './about-card';
 import {CoverProviderCard} from './cover-provider-card';
 import {LibraryFoldersCard} from './library-folders-card';
 import {MetadataProviderCard} from './metadata-provider-card';
-import {SteamLibraryCard} from './steam-library-card';
+import {StoreLibrariesCard} from './store-libraries-card';
 import {SystemCard} from './system-card';
 import styles from './settings-screen.module.css';
 
@@ -13,7 +13,7 @@ export function SettingsScreen() {
     <Page title={messages.settings.title}>
       <div className={styles.settings}>
         <LibraryFoldersCard />
-        <SteamLibraryCard />
+        <StoreLibrariesCard />
         <MetadataProviderCard />
         <CoverProviderCard />
         <SystemCard />

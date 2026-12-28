@@ -33,7 +33,7 @@ export async function listGameAchievements(
     const outcome = await saveSteamAchievements(dependencies, {
       id: gameId,
       name: game.originalInformation.name,
-      steamAppId: launchDetails.appId,
+      steamAppId: launchDetails.storeGameId,
     });
     if (outcome === 'changed') {
       events.libraryChanged();

@@ -6,6 +6,7 @@ import {
   chosenImageKindSchema,
   gameSummarySchema,
   metadataProviderIdSchema,
+  onlineStoreSchema,
   providerGameCandidateSchema,
   runningGameIdsSchema,
 } from '../model/game';
@@ -59,11 +60,11 @@ export const requestChannels = {
     request: z.object({libraryFolderId: z.number().int().positive()}),
     response: resultSchema(z.undefined(), ['unknownLibraryFolder']),
   },
-  syncSteamLibrary: {
-    name: requestChannelNames.syncSteamLibrary,
-    request: z.undefined(),
+  syncStoreLibrary: {
+    name: requestChannelNames.syncStoreLibrary,
+    request: z.object({store: onlineStoreSchema}),
     response: resultSchema(z.object({addedGameCount: z.number().int().nonnegative()}), [
-      'steamNotFound',
+      'storeNotFound',
     ]),
   },
   listGames: {

@@ -14,12 +14,9 @@ function launchFromItsStore(
   launchers: GameLaunchers,
   launchDetails: GameLaunchDetails,
 ): Promise<Result<undefined, 'launchFailed'>> {
-  switch (launchDetails.store) {
-    case 'local':
-      return launchers.local.launch(launchDetails);
-    case 'steam':
-      return launchers.steam.launch(launchDetails);
-  }
+  return launchDetails.store === 'local'
+    ? launchers.local.launch(launchDetails)
+    : launchers[launchDetails.store].launch(launchDetails);
 }
 
 export async function launchGame(

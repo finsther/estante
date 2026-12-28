@@ -16,7 +16,9 @@ export interface EstanteApi {
   removeLibraryFolder(
     request: RequestOf<RequestChannels['removeLibraryFolder']>,
   ): Promise<ResponseOf<RequestChannels['removeLibraryFolder']>>;
-  syncSteamLibrary(): Promise<ResponseOf<RequestChannels['syncSteamLibrary']>>;
+  syncStoreLibrary(
+    request: RequestOf<RequestChannels['syncStoreLibrary']>,
+  ): Promise<ResponseOf<RequestChannels['syncStoreLibrary']>>;
   listGames(): Promise<ResponseOf<RequestChannels['listGames']>>;
   launchGame(
     request: RequestOf<RequestChannels['launchGame']>,
