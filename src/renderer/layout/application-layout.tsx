@@ -6,6 +6,7 @@ import {useLibraryChanges, useRunningGamesChanges} from '../api/use-library-even
 import {Snackbar} from '../components/snackbar';
 import {GameDetailsDialog} from '../features/game-details/game-details-dialog';
 import {useGameColorSource} from '../features/games/use-game-color-source';
+import {useGamepadNavigation} from '../gamepad/use-gamepad-navigation';
 import {useDynamicColorScheme} from '../theme/use-dynamic-color-scheme';
 import styles from './application-layout.module.css';
 import {NavigationRail} from './navigation-rail';
@@ -17,6 +18,11 @@ export function ApplicationLayout() {
   useRunningGamesChanges();
   useApplicationUpdateChanges();
   useDynamicColorScheme(useGameColorSource());
+  useGamepadNavigation(() => {
+    if (router.state.location.pathname !== '/') {
+      void router.navigate({to: '/', state: {shouldFocusPlayButton: true}});
+    }
+  });
   const applicationReference = useRef<HTMLDivElement>(null);
   const navigationRailReference = useRef<HTMLElement>(null);
 
