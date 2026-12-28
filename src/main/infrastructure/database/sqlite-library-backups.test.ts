@@ -4,6 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {openDatabase, type EstanteDatabase} from './open-database';
+import {SqliteGameCollectionRepository} from './sqlite-game-collection-repository';
 import {SqliteGameEditRepository} from './sqlite-game-edit-repository';
 import {SqliteGameImageRepository} from './sqlite-game-image-repository';
 import {SqliteGameRepository} from './sqlite-game-repository';
@@ -100,6 +101,7 @@ describe('SqliteLibraryBackups', () => {
     const oldComputer = await createComputer('old');
     const {gameId, imageFileName} = await addPlayedGame(oldComputer, 'Celeste');
     const [savedGame] = oldComputer.games.list();
+    new SqliteGameCollectionRepository(oldComputer.database).add('Pendientes', gameId, savedAt);
     await oldComputer.backups.save(backupPath, savedAt);
     expect(await readdir(temporaryFolder)).toEqual(['Estante 2026-12-28.estante', 'old']);
 
@@ -119,6 +121,9 @@ describe('SqliteLibraryBackups', () => {
     expect(restoredGame?.playtime.totalMilliseconds).toBe(90 * 60_000);
     expect(new SqliteLibraryFolderRepository(newComputer.database).list()).toMatchObject([
       {path: '/games of Celeste', gameCount: 1},
+    ]);
+    expect(new SqliteGameCollectionRepository(newComputer.database).list()).toMatchObject([
+      {name: 'Pendientes', gameIds: [restoredGame?.id]},
     ]);
     // Work that began before the restore must not reach a restored game.
     expect(restoredGame?.id).not.toBe(gameId);
@@ -184,13 +189,15 @@ describe('SqliteLibraryBackups', () => {
     expect(backups.read(backupPath)).toEqual(rejection);
   });
 
-  it('updates a backup made before there were favorites', async () => {
+  it('updates a backup made before there were favorites and collections', async () => {
     const computer = await createComputer('only');
     const {gameId} = await addPlayedGame(computer, 'Celeste');
     await computer.backups.save(backupPath, savedAt);
     changeBackup(`
+      DROP TABLE collection_games;
+      DROP TABLE collections;
       ALTER TABLE games DROP COLUMN is_favorite;
-      DELETE FROM __drizzle_migrations WHERE created_at = (SELECT max(created_at) FROM __drizzle_migrations);
+      DELETE FROM __drizzle_migrations WHERE created_at IN (SELECT created_at FROM __drizzle_migrations ORDER BY created_at DESC LIMIT 2);
     `);
     computer.games.setFavorite(gameId, true);
     await expect(computer.backups.restore(backupPath, savedAt)).resolves.toMatchObject({ok: true});

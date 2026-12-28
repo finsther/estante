@@ -25,6 +25,7 @@ import {useLaunchGame} from '../games/use-launch-game';
 import {AchievementsSection} from './achievements-section';
 import {ExecutablePath} from './executable-path';
 import styles from './game-details-dialog.module.css';
+import {GameCollectionsSection} from './game-collections-section';
 import {GameActivity, GameInformation} from './game-information';
 import {GameEditor} from './game-editor';
 import {GameImagesSection} from './game-images-section';
@@ -153,6 +154,7 @@ function GameDetails({game}: {game: GameSummary}) {
           </div>
           <GameInformation game={game} />
           <GameActivity playtime={game.playtime} />
+          <GameCollectionsSection gameId={game.id} />
           <AchievementsSection gameId={game.id} />
           <section className={styles.section} aria-labelledby="game-files-heading">
             <h4 id="game-files-heading" className={styles.sectionHeading}>

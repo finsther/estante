@@ -17,6 +17,7 @@ import {IgdbCoverProviderAccess} from './infrastructure/covers/igdb-cover-provid
 import {openDatabase, type EstanteDatabase} from './infrastructure/database/open-database';
 import {SqliteAchievementRepository} from './infrastructure/database/sqlite-achievement-repository';
 import {SqliteGameCoverRepository} from './infrastructure/database/sqlite-game-cover-repository';
+import {SqliteGameCollectionRepository} from './infrastructure/database/sqlite-game-collection-repository';
 import {SqliteGameEditRepository} from './infrastructure/database/sqlite-game-edit-repository';
 import {SqliteGameImageRepository} from './infrastructure/database/sqlite-game-image-repository';
 import {SqliteGameMetadataRepository} from './infrastructure/database/sqlite-game-metadata-repository';
@@ -294,6 +295,7 @@ async function start(): Promise<void> {
     steamAchievementFiles,
     fileExplorer: new ShellFileExplorer(),
     edits: new SqliteGameEditRepository(database),
+    collections: new SqliteGameCollectionRepository(database),
     images,
     imageFiles,
     chosenImages: new NativeImageChosenImageReader(),

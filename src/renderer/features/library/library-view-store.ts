@@ -19,12 +19,14 @@ interface LibraryViewState {
   viewMode: LibraryViewMode;
   sortOrder: LibrarySortOrder;
   areOnlyFavoritesShown: boolean;
+  collectionFilter: number | undefined;
   storeFilter: GameStore | undefined;
   genreFilter: string | undefined;
   releaseYearFilter: number | undefined;
   showAs: (viewMode: LibraryViewMode) => void;
   sortBy: (sortOrder: LibrarySortOrder) => void;
   showOnlyFavorites: (areOnlyFavoritesShown: boolean) => void;
+  filterByCollection: (collectionId: number | undefined) => void;
   filterByStore: (store: GameStore | undefined) => void;
   filterByGenre: (genre: string | undefined) => void;
   filterByReleaseYear: (releaseYear: number | undefined) => void;
@@ -34,6 +36,7 @@ export const useLibraryViewStore = create<LibraryViewState>()(set => ({
   viewMode: 'largeGrid',
   sortOrder: 'name',
   areOnlyFavoritesShown: false,
+  collectionFilter: undefined,
   storeFilter: undefined,
   genreFilter: undefined,
   releaseYearFilter: undefined,
@@ -45,6 +48,9 @@ export const useLibraryViewStore = create<LibraryViewState>()(set => ({
   },
   showOnlyFavorites: areOnlyFavoritesShown => {
     set({areOnlyFavoritesShown});
+  },
+  filterByCollection: collectionFilter => {
+    set({collectionFilter});
   },
   filterByStore: storeFilter => {
     set({storeFilter});

@@ -39,6 +39,15 @@ const estanteApi: EstanteApi = {
   removeGame: gameRequest => request(requestChannelNames.removeGame, gameRequest),
   restoreGame: gameRequest => request(requestChannelNames.restoreGame, gameRequest),
   setFavoriteGame: favoriteRequest => request(requestChannelNames.setFavoriteGame, favoriteRequest),
+  listGameCollections: () => request(requestChannelNames.listGameCollections),
+  createGameCollection: collectionRequest =>
+    request(requestChannelNames.createGameCollection, collectionRequest),
+  renameGameCollection: collectionRequest =>
+    request(requestChannelNames.renameGameCollection, collectionRequest),
+  removeGameCollection: collectionRequest =>
+    request(requestChannelNames.removeGameCollection, collectionRequest),
+  setGameInCollection: collectionRequest =>
+    request(requestChannelNames.setGameInCollection, collectionRequest),
   openGameSourcePage: sourcePageRequest =>
     request(requestChannelNames.openGameSourcePage, sourcePageRequest),
   searchProviderGames: searchRequest =>

@@ -53,6 +53,7 @@ const mixedGames = games.map((mixedGame): GameSummary =>
 const noFilters = {
   searchText: '',
   areOnlyFavoritesShown: false,
+  collection: undefined,
   store: undefined,
   genre: undefined,
   releaseYear: undefined,
@@ -63,6 +64,19 @@ function names(filteredGames: GameSummary[]): string[] {
 }
 
 describe('filterAndSortGames', () => {
+  it('keeps the games of a collection', () => {
+    // A collection may still hold a game that was removed from the library.
+    const inCollection = {
+      ...noFilters,
+      collection: {id: 1, name: 'Pendientes', gameIds: [4, 1, 9]},
+    };
+    expect(names(filterAndSortGames(games, inCollection, 'name'))).toEqual([
+      'Ámbar y Sal',
+      'celeste',
+    ]);
+    expect(hasActiveFilters(inCollection)).toBe(true);
+  });
+
   it('keeps only the favorites', () => {
     const withFavorite = games.map(anyGame => ({...anyGame, isFavorite: anyGame.id === 3}));
     const onlyFavorites = {...noFilters, areOnlyFavoritesShown: true};
@@ -137,6 +151,7 @@ describe('filterAndSortGames', () => {
           {
             searchText: '  AMBAR ',
             areOnlyFavoritesShown: false,
+            collection: undefined,
             store: undefined,
             genre: undefined,
             releaseYear: undefined,
@@ -155,6 +170,7 @@ describe('filterAndSortGames', () => {
           {
             searchText: '',
             areOnlyFavoritesShown: false,
+            collection: undefined,
             store: undefined,
             genre: 'Shooter',
             releaseYear: undefined,
@@ -173,6 +189,7 @@ describe('filterAndSortGames', () => {
           {
             searchText: '',
             areOnlyFavoritesShown: false,
+            collection: undefined,
             store: undefined,
             genre: undefined,
             releaseYear: 2021,
@@ -214,6 +231,7 @@ describe('hasActiveFilters', () => {
       hasActiveFilters({
         searchText: '   ',
         areOnlyFavoritesShown: false,
+        collection: undefined,
         store: undefined,
         genre: undefined,
         releaseYear: undefined,
@@ -223,6 +241,7 @@ describe('hasActiveFilters', () => {
       hasActiveFilters({
         searchText: 'cel',
         areOnlyFavoritesShown: false,
+        collection: undefined,
         store: undefined,
         genre: undefined,
         releaseYear: undefined,
@@ -232,6 +251,7 @@ describe('hasActiveFilters', () => {
       hasActiveFilters({
         searchText: '',
         areOnlyFavoritesShown: false,
+        collection: undefined,
         store: 'local',
         genre: undefined,
         releaseYear: undefined,
@@ -241,6 +261,7 @@ describe('hasActiveFilters', () => {
       hasActiveFilters({
         searchText: '',
         areOnlyFavoritesShown: false,
+        collection: undefined,
         store: undefined,
         genre: 'RPG',
         releaseYear: undefined,
@@ -250,6 +271,7 @@ describe('hasActiveFilters', () => {
       hasActiveFilters({
         searchText: '',
         areOnlyFavoritesShown: false,
+        collection: undefined,
         store: undefined,
         genre: undefined,
         releaseYear: 2020,

@@ -38,6 +38,26 @@ export const games = sqliteTable(
   table => [uniqueIndex('games_store_game_unique').on(table.store, table.storeGameId)],
 );
 
+// Lists of games the user names, such as the ones still to play.
+export const collections = sqliteTable('collections', {
+  id: integer('id').primaryKey({autoIncrement: true}),
+  name: text('name').notNull(),
+  createdAt: integer('created_at', {mode: 'timestamp_ms'}).notNull(),
+});
+
+export const collectionGames = sqliteTable(
+  'collection_games',
+  {
+    collectionId: integer('collection_id')
+      .notNull()
+      .references(() => collections.id, {onDelete: 'cascade'}),
+    gameId: integer('game_id')
+      .notNull()
+      .references(() => games.id, {onDelete: 'cascade'}),
+  },
+  table => [primaryKey({columns: [table.collectionId, table.gameId]})],
+);
+
 export const gameLaunch = sqliteTable('game_launch', {
   gameId: integer('game_id')
     .primaryKey()

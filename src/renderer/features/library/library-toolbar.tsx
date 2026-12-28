@@ -8,6 +8,7 @@ import {
   ToggleButtonGroup,
 } from 'react-aria-components';
 import type {GameStore} from '../../../shared/model/game';
+import type {GameCollection} from '../../../shared/model/game-collection';
 import {Button} from '../../components/button';
 import {classNames} from '../../components/class-names';
 import {Icon} from '../../components/icon';
@@ -15,6 +16,7 @@ import {KeyboardKey} from '../../components/keyboard-key';
 import {SelectionMenu} from '../../components/selection-menu';
 import {useSlashShortcut} from '../../components/use-slash-shortcut';
 import {messages} from '../../messages';
+import {CollectionFilter} from './collection-filter';
 import {FilterChipMenu} from './filter-chip-menu';
 import styles from './library-toolbar.module.css';
 import {
@@ -39,6 +41,8 @@ interface LibraryToolbarProperties {
   searchText: string;
   onSearchTextChange: (searchText: string) => void;
   hasFavorites: boolean;
+  collections: readonly GameCollection[];
+  selectedCollection: GameCollection | undefined;
   storesInLibrary: readonly GameStore[];
   genresInLibrary: readonly string[];
   releaseYearsInLibrary: readonly number[];
@@ -50,6 +54,8 @@ export function LibraryToolbar({
   searchText,
   onSearchTextChange,
   hasFavorites,
+  collections,
+  selectedCollection,
   storesInLibrary,
   genresInLibrary,
   releaseYearsInLibrary,
@@ -66,6 +72,7 @@ export function LibraryToolbar({
     showAs,
     sortBy,
     showOnlyFavorites,
+    filterByCollection,
     filterByStore,
     filterByGenre,
     filterByReleaseYear,
@@ -109,6 +116,13 @@ export function LibraryToolbar({
             <Icon name="check" className={styles.filterChipCheck} />
             {messages.library.favoritesFilter}
           </ToggleButton>
+        )}
+        {collections.length > 0 && (
+          <CollectionFilter
+            collections={collections}
+            selectedCollection={selectedCollection}
+            onSelectionChange={filterByCollection}
+          />
         )}
         <FilterChipMenu
           filterName={messages.library.storeFilter}

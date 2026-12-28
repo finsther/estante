@@ -24,6 +24,12 @@ import {
   markAchievement,
   revealAchievement,
 } from '../application/game-achievements';
+import {
+  createGameCollection,
+  removeGameCollection,
+  renameGameCollection,
+  setGameInCollection,
+} from '../application/game-collections';
 import {launchGame} from '../application/launch-game';
 import type {PlaytimeTracker} from '../application/playtime-tracker';
 import {openGameSourcePage} from '../application/open-game-source-page';
@@ -47,6 +53,7 @@ import type {CoverProviderAccess} from '../ports/cover-provider-access';
 import type {CoverProviderCredentialsStore} from '../ports/cover-provider-credentials-store';
 import type {ChosenImageReader} from '../ports/chosen-image-reader';
 import type {FileExplorer} from '../ports/file-explorer';
+import type {GameCollectionRepository} from '../ports/game-collection-repository';
 import type {GameEditRepository} from '../ports/game-edit-repository';
 import type {GameImageRepository} from '../ports/game-image-repository';
 import type {GameMetadataRepository} from '../ports/game-metadata-repository';
@@ -69,6 +76,7 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly playtime: PlaytimeTracker | undefined;
   readonly fileExplorer: FileExplorer;
   readonly edits: GameEditRepository;
+  readonly collections: GameCollectionRepository;
   readonly achievements: AchievementRepository;
   readonly steamAchievementFiles: SteamAchievementFiles;
   readonly images: GameImageRepository;
@@ -205,6 +213,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     playtime,
     fileExplorer,
     edits,
+    collections,
     images,
     imageFiles,
     chosenImages,
@@ -405,6 +414,24 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
 
   handle(requestChannels.setFavoriteGame, ({gameId, isFavorite}) =>
     setFavoriteGame({games, events}, gameId, isFavorite),
+  );
+
+  handle(requestChannels.listGameCollections, () => collections.list());
+
+  handle(requestChannels.createGameCollection, ({name, gameId}) =>
+    createGameCollection({collections, events, clock}, name, gameId),
+  );
+
+  handle(requestChannels.renameGameCollection, ({collectionId, name}) =>
+    renameGameCollection({collections, events}, collectionId, name),
+  );
+
+  handle(requestChannels.removeGameCollection, ({collectionId}) =>
+    removeGameCollection({collections, events}, collectionId),
+  );
+
+  handle(requestChannels.setGameInCollection, ({collectionId, gameId, isInCollection}) =>
+    setGameInCollection({collections, events}, collectionId, gameId, isInCollection),
   );
 
   handle(requestChannels.openGameSourcePage, ({gameId, provider}) =>

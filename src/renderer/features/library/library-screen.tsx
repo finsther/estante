@@ -2,7 +2,8 @@ import {useQuery} from '@tanstack/react-query';
 import {useNavigate} from '@tanstack/react-router';
 import {useState} from 'react';
 import type {GameSummary} from '../../../shared/model/game';
-import {gamesQuery} from '../../api/library-queries';
+import type {GameCollection} from '../../../shared/model/game-collection';
+import {gameCollectionsQuery, gamesQuery} from '../../api/library-queries';
 import {Button} from '../../components/button';
 import {ExpressiveShape} from '../../components/expressive-shape';
 import {Icon} from '../../components/icon';
@@ -76,7 +77,12 @@ function NoMatchingGames({onClearFilters}: {onClearFilters: () => void}) {
   );
 }
 
-function Library({games}: {games: readonly GameSummary[]}) {
+interface LibraryProperties {
+  games: readonly GameSummary[];
+  collections: readonly GameCollection[];
+}
+
+function Library({games, collections}: LibraryProperties) {
   const navigate = useNavigate();
   const launchGame = useLaunchGame();
   const chooseImage = useChooseGameImage();
@@ -87,19 +93,23 @@ function Library({games}: {games: readonly GameSummary[]}) {
     viewMode,
     sortOrder,
     areOnlyFavoritesShown,
+    collectionFilter,
     storeFilter,
     genreFilter,
     releaseYearFilter,
     sortBy,
     showOnlyFavorites,
+    filterByCollection,
     filterByStore,
     filterByGenre,
     filterByReleaseYear,
   } = useLibraryViewStore();
   const [searchText, setSearchText] = useState('');
+  const selectedCollection = collections.find(({id}) => id === collectionFilter);
   const filters = {
     searchText,
     areOnlyFavoritesShown,
+    collection: selectedCollection,
     store: storeFilter,
     genre: genreFilter,
     releaseYear: releaseYearFilter,
@@ -109,6 +119,7 @@ function Library({games}: {games: readonly GameSummary[]}) {
   function clearFilters(): void {
     setSearchText('');
     showOnlyFavorites(false);
+    filterByCollection(undefined);
     filterByStore(undefined);
     filterByGenre(undefined);
     filterByReleaseYear(undefined);
@@ -140,6 +151,8 @@ function Library({games}: {games: readonly GameSummary[]}) {
           searchText={searchText}
           onSearchTextChange={setSearchText}
           hasFavorites={games.some(game => game.isFavorite)}
+          collections={collections}
+          selectedCollection={selectedCollection}
           storesInLibrary={storesInLibrary(games)}
           genresInLibrary={genresInLibrary(games)}
           releaseYearsInLibrary={releaseYearsInLibrary(games)}
@@ -179,8 +192,9 @@ function Library({games}: {games: readonly GameSummary[]}) {
 
 export function LibraryScreen() {
   const games = useQuery(gamesQuery);
+  const collections = useQuery(gameCollectionsQuery);
 
-  if (games.data === undefined) {
+  if (games.data === undefined || collections.data === undefined) {
     return null;
   }
   if (games.data.length === 0) {
@@ -190,5 +204,5 @@ export function LibraryScreen() {
       </Page>
     );
   }
-  return <Library games={games.data} />;
+  return <Library games={games.data} collections={collections.data} />;
 }

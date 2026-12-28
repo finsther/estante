@@ -48,6 +48,19 @@ export interface EstanteApi {
   setFavoriteGame(
     request: RequestOf<RequestChannels['setFavoriteGame']>,
   ): Promise<ResponseOf<RequestChannels['setFavoriteGame']>>;
+  listGameCollections(): Promise<ResponseOf<RequestChannels['listGameCollections']>>;
+  createGameCollection(
+    request: RequestOf<RequestChannels['createGameCollection']>,
+  ): Promise<ResponseOf<RequestChannels['createGameCollection']>>;
+  renameGameCollection(
+    request: RequestOf<RequestChannels['renameGameCollection']>,
+  ): Promise<ResponseOf<RequestChannels['renameGameCollection']>>;
+  removeGameCollection(
+    request: RequestOf<RequestChannels['removeGameCollection']>,
+  ): Promise<ResponseOf<RequestChannels['removeGameCollection']>>;
+  setGameInCollection(
+    request: RequestOf<RequestChannels['setGameInCollection']>,
+  ): Promise<ResponseOf<RequestChannels['setGameInCollection']>>;
   openGameSourcePage(
     request: RequestOf<RequestChannels['openGameSourcePage']>,
   ): Promise<ResponseOf<RequestChannels['openGameSourcePage']>>;
