@@ -20,6 +20,7 @@ export interface EstanteApi {
     request: RequestOf<RequestChannels['syncStoreLibrary']>,
   ): Promise<ResponseOf<RequestChannels['syncStoreLibrary']>>;
   listGames(): Promise<ResponseOf<RequestChannels['listGames']>>;
+  getPlayHistory(): Promise<ResponseOf<RequestChannels['getPlayHistory']>>;
   launchGame(
     request: RequestOf<RequestChannels['launchGame']>,
   ): Promise<ResponseOf<RequestChannels['launchGame']>>;

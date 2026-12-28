@@ -27,6 +27,7 @@ const estanteApi: EstanteApi = {
     request(requestChannelNames.removeLibraryFolder, removeRequest),
   syncStoreLibrary: syncRequest => request(requestChannelNames.syncStoreLibrary, syncRequest),
   listGames: () => request(requestChannelNames.listGames),
+  getPlayHistory: () => request(requestChannelNames.getPlayHistory),
   launchGame: launchRequest => request(requestChannelNames.launchGame, launchRequest),
   addGameExecutable: () => request(requestChannelNames.addGameExecutable),
   changeGameExecutable: gameRequest =>

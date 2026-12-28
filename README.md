@@ -56,6 +56,10 @@ An achievement that 10% of the players or fewer have is rare and wears gold. Ste
 
 Lists are saved, so they work offline, and are refreshed once a week.
 
+## Statistics
+
+Estadísticas shows how much was played each day of a week or a month, how that compares with the period before, and which games were played most. It only counts games opened from Estante. A session that crosses midnight is split between both days, and the time of a game stays after the game leaves the library.
+
 ## Backup
 
 **Ajustes → Copia de seguridad** saves the whole library in one `.estante` file: games, playtime, marked achievements, edits, images and settings. The RAWG and IGDB keys stay out, because they are encrypted for one computer.

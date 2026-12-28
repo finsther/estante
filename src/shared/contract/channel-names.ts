@@ -6,6 +6,7 @@ export const requestChannelNames = {
   removeLibraryFolder: 'library.removeFolder',
   syncStoreLibrary: 'library.syncStore',
   listGames: 'games.list',
+  getPlayHistory: 'games.getPlayHistory',
   launchGame: 'games.launch',
   addGameExecutable: 'games.addExecutable',
   changeGameExecutable: 'games.changeExecutable',

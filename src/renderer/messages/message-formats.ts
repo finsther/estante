@@ -31,6 +31,14 @@ export function createMessageFormats(locale: string) {
   const listFormat = new Intl.ListFormat(locale, {style: 'long', type: 'conjunction'});
   const dateTimeFormat = new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeStyle: 'short'});
   const dateFormat = new Intl.DateTimeFormat(locale, {dateStyle: 'medium'});
+  const longDayFormat = new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  const weekdayFormat = new Intl.DateTimeFormat(locale, {weekday: 'short'});
+  const monthFormat = new Intl.DateTimeFormat(locale, {month: 'long', year: 'numeric'});
+  const hourFormat = new Intl.NumberFormat(locale, {style: 'unit', unit: 'hour'});
   const timeFormat = new Intl.DateTimeFormat(locale, {hour: 'numeric', minute: '2-digit'});
   const relativeTimeFormat = new Intl.RelativeTimeFormat(locale, {numeric: 'auto'});
   const durationFormat = new Intl.DurationFormat(locale, {style: 'short'});
@@ -47,6 +55,10 @@ export function createMessageFormats(locale: string) {
     listFormat,
     dateTimeFormat,
     dateFormat,
+    longDayFormat,
+    weekdayFormat,
+    monthFormat,
+    hourFormat,
     relativeDay,
     isOne: (count: number): boolean => pluralRules.select(count) === 'one',
     capitalized: (text: string): string => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1),

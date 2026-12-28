@@ -64,6 +64,7 @@ import type {LibraryBackups} from '../ports/library-backups';
 import type {LibraryEvents} from '../ports/library-events';
 import type {LoginItem} from '../ports/login-item';
 import type {MetadataProviderAccess} from '../ports/metadata-provider-access';
+import type {PlaySessionRepository} from '../ports/play-session-repository';
 import type {SettingRepository} from '../ports/setting-repository';
 import type {SteamAchievementFiles} from '../ports/steam-achievement-files';
 import type {WebBrowser} from '../ports/web-browser';
@@ -72,6 +73,7 @@ import {isTrustedSender} from './is-trusted-sender';
 
 export interface RequestHandlerDependencies extends AddLibraryFolderDependencies {
   readonly games: GameRepository;
+  readonly playSessions: PlaySessionRepository;
   readonly launchers: GameLaunchers;
   readonly playtime: PlaytimeTracker | undefined;
   readonly fileExplorer: FileExplorer;
@@ -209,6 +211,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
   const {
     libraryFolders,
     games,
+    playSessions,
     launchers,
     playtime,
     fileExplorer,
@@ -282,6 +285,11 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
   handle(requestChannels.syncStoreLibrary, ({store}) => syncStoreLibrary(store));
 
   handle(requestChannels.listGames, () => games.list());
+
+  handle(requestChannels.getPlayHistory, () => ({
+    sessions: playSessions.list(),
+    games: games.listPlayed(),
+  }));
 
   handle(requestChannels.launchGame, ({gameId}) =>
     launchGame({games, launchers, playtime}, gameId),

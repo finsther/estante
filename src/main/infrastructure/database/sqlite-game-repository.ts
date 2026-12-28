@@ -1,4 +1,4 @@
-import {and, count, eq, inArray, isNotNull, isNull, max, or, sql} from 'drizzle-orm';
+import {and, count, eq, inArray, isNotNull, isNull, max, or, sql, type SQL} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/sqlite-core';
 import {basename} from 'node:path';
 import {
@@ -15,6 +15,7 @@ import {
   withEdits,
   type GameInformation,
 } from '../../../shared/model/game-information';
+import type {PlayedGame} from '../../../shared/model/play-history';
 import {savedImageUrl} from '../../../shared/contract/saved-image-url';
 import type {GameLaunchDetails} from '../../ports/game-launcher';
 import type {
@@ -61,6 +62,17 @@ export class SqliteGameRepository implements GameRepository {
   constructor(private readonly database: EstanteDatabase) {}
 
   list(): GameSummary[] {
+    return this.listMatching(and(eq(games.isHidden, false), eq(games.isInstalled, true)));
+  }
+
+  listPlayed(): PlayedGame[] {
+    const playedGameIds = this.database.select({id: playSessions.gameId}).from(playSessions);
+    return this.listMatching(inArray(games.id, playedGameIds)).map(
+      ({id, name, coverUrl, bannerUrl}) => ({id, name, coverUrl, bannerUrl}),
+    );
+  }
+
+  private listMatching(condition: SQL | undefined): GameSummary[] {
     const playtimeByGame = this.playtimeByGame();
     const achievementProgressByGame = this.achievementProgressByGame();
     return (
@@ -117,7 +129,7 @@ export class SqliteGameRepository implements GameRepository {
           ),
         )
         .leftJoin(gameEdits, eq(gameEdits.gameId, games.id))
-        .where(and(eq(games.isHidden, false), eq(games.isInstalled, true)))
+        .where(condition)
         .all()
         .map(
           ({

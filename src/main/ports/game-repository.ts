@@ -1,4 +1,5 @@
 import type {GameSummary, OnlineStore} from '../../shared/model/game';
+import type {PlayedGame} from '../../shared/model/play-history';
 import type {GameLaunchDetails} from './game-launcher';
 import type {InstalledStoreGame} from './store-library';
 
@@ -37,6 +38,8 @@ export interface StoreGameChanges {
 
 export interface GameRepository {
   list(): GameSummary[];
+  // Includes the games that left the library, whose playtime is kept.
+  listPlayed(): PlayedGame[];
   findLaunchDetails(gameId: number): GameLaunchDetails | undefined;
   findLocalGameByFolder(gameFolderPath: string): LocalGameEntry | undefined;
   listLocalGames(): LocalGameEntry[];

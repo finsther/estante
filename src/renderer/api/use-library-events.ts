@@ -11,6 +11,7 @@ export function useLibraryChanges(): void {
         void queryClient.invalidateQueries({queryKey: queryKeys.libraryFolders});
         void queryClient.invalidateQueries({queryKey: queryKeys.gameCollections});
         void queryClient.invalidateQueries({queryKey: queryKeys.games});
+        void queryClient.invalidateQueries({queryKey: queryKeys.playHistory});
         void queryClient.invalidateQueries({queryKey: queryKeys.achievements});
       }),
     [queryClient],
@@ -25,6 +26,7 @@ export function useRunningGamesChanges(): void {
       window.estante.onRunningGamesChanged(runningGameIds => {
         queryClient.setQueryData(queryKeys.runningGames, runningGameIds);
         void queryClient.invalidateQueries({queryKey: queryKeys.games});
+        void queryClient.invalidateQueries({queryKey: queryKeys.playHistory});
         void queryClient.invalidateQueries({queryKey: queryKeys.achievements});
       }),
     [queryClient],

@@ -16,6 +16,11 @@ export const gamesQuery = queryOptions({
   queryFn: () => window.estante.listGames(),
 });
 
+export const playHistoryQuery = queryOptions({
+  queryKey: queryKeys.playHistory,
+  queryFn: () => window.estante.getPlayHistory(),
+});
+
 export const gameCollectionsQuery = queryOptions({
   queryKey: queryKeys.gameCollections,
   queryFn: () => window.estante.listGameCollections(),
