@@ -72,6 +72,7 @@ export class SqliteGameRepository implements GameRepository {
           executablePath: gameLaunch.executablePath,
           gameFolderPath: gameLaunch.gameFolderPath,
           addedAt: games.addedAt,
+          isFavorite: games.isFavorite,
           storedMetadata: providerData.metadata,
           providerGameId: providerData.providerGameId,
           bannerFileName: gameImages.fileName,
@@ -325,6 +326,15 @@ export class SqliteGameRepository implements GameRepository {
       .update(gameLaunch)
       .set({executablePath})
       .where(and(eq(gameLaunch.gameId, gameId), isNotNull(gameLaunch.executablePath)))
+      .run();
+    return changes > 0;
+  }
+
+  setFavorite(gameId: number, isFavorite: boolean): boolean {
+    const {changes} = this.database
+      .update(games)
+      .set({isFavorite})
+      .where(eq(games.id, gameId))
       .run();
     return changes > 0;
   }

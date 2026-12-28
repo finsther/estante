@@ -31,7 +31,7 @@
 }
 
 .actions-column {
-  width: 120px;
+  width: 164px;
 }
 
 .column[data-allows-sorting] {
@@ -129,6 +129,16 @@
 
 .featured-badge-icon {
   font-size: 16px;
+}
+
+.favorite-mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--md-sys-color-tertiary);
+}
+
+.favorite-icon {
+  font-size: 18px;
 }
 
 .secondary-text {

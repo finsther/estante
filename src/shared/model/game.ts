@@ -54,6 +54,7 @@ export const gameSummarySchema = gameInformationSchema.extend({
   executablePath: z.string().nullable(),
   gameFolderPath: z.string(),
   addedAt: z.date(),
+  isFavorite: z.boolean(),
   metadata: gameMetadataSchema
     .pick({provider: true, rating: true})
     .extend({providerGameId: z.string()})

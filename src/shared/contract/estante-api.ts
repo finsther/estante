@@ -45,6 +45,9 @@ export interface EstanteApi {
   restoreGame(
     request: RequestOf<RequestChannels['restoreGame']>,
   ): Promise<ResponseOf<RequestChannels['restoreGame']>>;
+  setFavoriteGame(
+    request: RequestOf<RequestChannels['setFavoriteGame']>,
+  ): Promise<ResponseOf<RequestChannels['setFavoriteGame']>>;
   openGameSourcePage(
     request: RequestOf<RequestChannels['openGameSourcePage']>,
   ): Promise<ResponseOf<RequestChannels['openGameSourcePage']>>;

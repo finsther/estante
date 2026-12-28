@@ -14,6 +14,7 @@ import {Icon} from '../../components/icon';
 import {IconButton} from '../../components/icon-button';
 import {useCurrentTime} from '../../components/use-current-time';
 import {messages} from '../../messages';
+import {FavoriteButton} from '../games/favorite-button';
 import {GameThumbnail} from '../games/game-cover';
 import {storeIconNames} from '../games/store-icon-names';
 import styles from './game-table.module.css';
@@ -144,6 +145,15 @@ export function GameTable({
             <Cell className={styles.cell}>
               <span className={styles.name}>
                 <span className={styles.nameText}>{game.name}</span>
+                {game.isFavorite && (
+                  <span
+                    role="img"
+                    aria-label={messages.games.favorite}
+                    className={styles.favoriteMark}
+                  >
+                    <Icon name="favorite" isFilled className={styles.favoriteIcon} />
+                  </span>
+                )}
                 {game.id === featuredGameId && (
                   <span className={styles.featuredBadge}>
                     <Icon name="home" isFilled className={styles.featuredBadgeIcon} />
@@ -193,6 +203,7 @@ export function GameTable({
                     onShowDetails(game);
                   }}
                 />
+                <FavoriteButton game={game} variant="tonal" />
               </div>
             </Cell>
           </Row>

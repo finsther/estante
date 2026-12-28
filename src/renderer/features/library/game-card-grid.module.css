@@ -55,6 +55,7 @@
   top: var(--spacing-2);
   left: var(--spacing-2);
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-1);
   transition: opacity var(--md-sys-motion-duration-short4);
 }
@@ -80,6 +81,12 @@
   color: var(--md-sys-color-on-surface);
 }
 
+.favorite-badge {
+  padding: 0 4px;
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
 .badge-icon {
   font-size: 16px;
 }
@@ -88,6 +95,7 @@
   padding: 0 4px;
 }
 
+.favorite-badge .badge-text,
 .grid[data-card-size='small'] .badge-text {
   position: absolute;
   width: 1px;
@@ -119,4 +127,16 @@
 .card:focus-within .actions {
   opacity: 1;
   translate: 0 0;
+}
+
+.favorite-action {
+  position: absolute;
+  right: var(--spacing-2);
+  bottom: var(--spacing-2);
+  opacity: 0;
+}
+
+.card[data-hovered] .favorite-action,
+.card:focus-within .favorite-action {
+  opacity: 1;
 }

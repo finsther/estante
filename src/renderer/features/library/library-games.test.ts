@@ -30,6 +30,7 @@ function game(
     hasProviderBanner: false,
     isCoverChosen: false,
     hasProviderCover: false,
+    isFavorite: false,
     playtime: notPlayedYet,
     achievementProgress: null,
     metadata: null,
@@ -49,13 +50,26 @@ const mixedGames = games.map((mixedGame): GameSummary =>
     : mixedGame,
 );
 
-const noFilters = {searchText: '', store: undefined, genre: undefined, releaseYear: undefined};
+const noFilters = {
+  searchText: '',
+  areOnlyFavoritesShown: false,
+  store: undefined,
+  genre: undefined,
+  releaseYear: undefined,
+};
 
 function names(filteredGames: GameSummary[]): string[] {
   return filteredGames.map(filteredGame => filteredGame.name);
 }
 
 describe('filterAndSortGames', () => {
+  it('keeps only the favorites', () => {
+    const withFavorite = games.map(anyGame => ({...anyGame, isFavorite: anyGame.id === 3}));
+    const onlyFavorites = {...noFilters, areOnlyFavoritesShown: true};
+    expect(names(filterAndSortGames(withFavorite, onlyFavorites, 'name'))).toEqual(['Trinchera 9']);
+    expect(hasActiveFilters(onlyFavorites)).toBe(true);
+  });
+
   it('sorts by name ignoring case and reading numbers as numbers', () => {
     expect(names(filterAndSortGames(games, noFilters, 'name'))).toEqual([
       'Ámbar y Sal',
@@ -120,7 +134,13 @@ describe('filterAndSortGames', () => {
       names(
         filterAndSortGames(
           games,
-          {searchText: '  AMBAR ', store: undefined, genre: undefined, releaseYear: undefined},
+          {
+            searchText: '  AMBAR ',
+            areOnlyFavoritesShown: false,
+            store: undefined,
+            genre: undefined,
+            releaseYear: undefined,
+          },
           'name',
         ),
       ),
@@ -132,7 +152,13 @@ describe('filterAndSortGames', () => {
       names(
         filterAndSortGames(
           games,
-          {searchText: '', store: undefined, genre: 'Shooter', releaseYear: undefined},
+          {
+            searchText: '',
+            areOnlyFavoritesShown: false,
+            store: undefined,
+            genre: 'Shooter',
+            releaseYear: undefined,
+          },
           'name',
         ),
       ),
@@ -144,7 +170,13 @@ describe('filterAndSortGames', () => {
       names(
         filterAndSortGames(
           games,
-          {searchText: '', store: undefined, genre: undefined, releaseYear: 2021},
+          {
+            searchText: '',
+            areOnlyFavoritesShown: false,
+            store: undefined,
+            genre: undefined,
+            releaseYear: 2021,
+          },
           'name',
         ),
       ),
@@ -181,6 +213,7 @@ describe('hasActiveFilters', () => {
     expect(
       hasActiveFilters({
         searchText: '   ',
+        areOnlyFavoritesShown: false,
         store: undefined,
         genre: undefined,
         releaseYear: undefined,
@@ -189,19 +222,38 @@ describe('hasActiveFilters', () => {
     expect(
       hasActiveFilters({
         searchText: 'cel',
+        areOnlyFavoritesShown: false,
         store: undefined,
         genre: undefined,
         releaseYear: undefined,
       }),
     ).toBe(true);
     expect(
-      hasActiveFilters({searchText: '', store: 'local', genre: undefined, releaseYear: undefined}),
+      hasActiveFilters({
+        searchText: '',
+        areOnlyFavoritesShown: false,
+        store: 'local',
+        genre: undefined,
+        releaseYear: undefined,
+      }),
     ).toBe(true);
     expect(
-      hasActiveFilters({searchText: '', store: undefined, genre: 'RPG', releaseYear: undefined}),
+      hasActiveFilters({
+        searchText: '',
+        areOnlyFavoritesShown: false,
+        store: undefined,
+        genre: 'RPG',
+        releaseYear: undefined,
+      }),
     ).toBe(true);
     expect(
-      hasActiveFilters({searchText: '', store: undefined, genre: undefined, releaseYear: 2020}),
+      hasActiveFilters({
+        searchText: '',
+        areOnlyFavoritesShown: false,
+        store: undefined,
+        genre: undefined,
+        releaseYear: 2020,
+      }),
     ).toBe(true);
   });
 });

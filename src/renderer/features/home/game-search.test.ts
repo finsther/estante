@@ -19,6 +19,7 @@ function game(id: number, name: string, information: Partial<GameInformation> = 
     hasProviderBanner: false,
     isCoverChosen: false,
     hasProviderCover: false,
+    isFavorite: false,
     playtime: notPlayedYet,
     achievementProgress: null,
     metadata: null,

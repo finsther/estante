@@ -92,6 +92,13 @@
       "when": 1798134346961,
       "tag": "0012_add_igdb_covers",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798487151810,
+      "tag": "0013_add_favorite_games",
+      "breakpoints": true
     }
   ]
 }

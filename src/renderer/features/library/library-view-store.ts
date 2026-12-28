@@ -18,11 +18,13 @@ export type LibrarySortOrder = (typeof librarySortOrders)[number];
 interface LibraryViewState {
   viewMode: LibraryViewMode;
   sortOrder: LibrarySortOrder;
+  areOnlyFavoritesShown: boolean;
   storeFilter: GameStore | undefined;
   genreFilter: string | undefined;
   releaseYearFilter: number | undefined;
   showAs: (viewMode: LibraryViewMode) => void;
   sortBy: (sortOrder: LibrarySortOrder) => void;
+  showOnlyFavorites: (areOnlyFavoritesShown: boolean) => void;
   filterByStore: (store: GameStore | undefined) => void;
   filterByGenre: (genre: string | undefined) => void;
   filterByReleaseYear: (releaseYear: number | undefined) => void;
@@ -31,6 +33,7 @@ interface LibraryViewState {
 export const useLibraryViewStore = create<LibraryViewState>()(set => ({
   viewMode: 'largeGrid',
   sortOrder: 'name',
+  areOnlyFavoritesShown: false,
   storeFilter: undefined,
   genreFilter: undefined,
   releaseYearFilter: undefined,
@@ -39,6 +42,9 @@ export const useLibraryViewStore = create<LibraryViewState>()(set => ({
   },
   sortBy: sortOrder => {
     set({sortOrder});
+  },
+  showOnlyFavorites: areOnlyFavoritesShown => {
+    set({areOnlyFavoritesShown});
   },
   filterByStore: storeFilter => {
     set({storeFilter});

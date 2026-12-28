@@ -121,6 +121,11 @@ export const requestChannels = {
     request: gameRequestSchema,
     response: resultSchema(z.undefined(), ['unknownGame']),
   },
+  setFavoriteGame: {
+    name: requestChannelNames.setFavoriteGame,
+    request: gameRequestSchema.extend({isFavorite: z.boolean()}),
+    response: resultSchema(z.undefined(), ['unknownGame']),
+  },
   openGameSourcePage: {
     name: requestChannelNames.openGameSourcePage,
     request: gameRequestSchema.extend({provider: metadataProviderIdSchema}),

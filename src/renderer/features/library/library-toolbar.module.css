@@ -130,6 +130,10 @@
   outline-offset: 2px;
 }
 
+.toggle-filter-chip {
+  padding-right: var(--spacing-3);
+}
+
 .filter-chip-icon {
   font-size: 18px;
 }

@@ -184,6 +184,19 @@ describe('SqliteLibraryBackups', () => {
     expect(backups.read(backupPath)).toEqual(rejection);
   });
 
+  it('updates a backup made before there were favorites', async () => {
+    const computer = await createComputer('only');
+    const {gameId} = await addPlayedGame(computer, 'Celeste');
+    await computer.backups.save(backupPath, savedAt);
+    changeBackup(`
+      ALTER TABLE games DROP COLUMN is_favorite;
+      DELETE FROM __drizzle_migrations WHERE created_at = (SELECT max(created_at) FROM __drizzle_migrations);
+    `);
+    computer.games.setFavorite(gameId, true);
+    await expect(computer.backups.restore(backupPath, savedAt)).resolves.toMatchObject({ok: true});
+    expect(computer.games.list()).toMatchObject([{name: 'Celeste', isFavorite: false}]);
+  });
+
   it('rejects a backup of a newer Estante', async () => {
     const {backups} = await createComputer('only');
     await backups.save(backupPath, savedAt);

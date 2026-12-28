@@ -15,6 +15,7 @@ export const requestChannelNames = {
   showGameInFolder: 'games.showInFolder',
   removeGame: 'games.remove',
   restoreGame: 'games.restore',
+  setFavoriteGame: 'games.setFavorite',
   openGameSourcePage: 'games.openSourcePage',
   searchProviderGames: 'metadata.searchGames',
   chooseProviderGame: 'games.chooseProviderGame',

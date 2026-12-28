@@ -4,6 +4,7 @@ import {classNames} from '../../components/class-names';
 import {Icon} from '../../components/icon';
 import {IconButton} from '../../components/icon-button';
 import {messages} from '../../messages';
+import {FavoriteButton} from '../games/favorite-button';
 import {GameCover} from '../games/game-cover';
 import {storeIconNames} from '../games/store-icon-names';
 import styles from './game-card-grid.module.css';
@@ -60,6 +61,12 @@ export function GameCardGrid({
               <Icon name={storeIconNames[game.store]} className={styles.badgeIcon} />
               <span className={styles.badgeText}>{messages.stores[game.store]}</span>
             </span>
+            {game.isFavorite && (
+              <span className={classNames(styles.badge, styles.favoriteBadge)}>
+                <Icon name="favorite" isFilled className={styles.badgeIcon} />
+                <span className={styles.badgeText}>{messages.games.favorite}</span>
+              </span>
+            )}
           </span>
           <div className={styles.actions}>
             <IconButton
@@ -89,6 +96,7 @@ export function GameCardGrid({
               />
             )}
           </div>
+          <FavoriteButton game={game} variant="tonal" className={styles.favoriteAction} />
         </GridListItem>
       )}
     </GridList>

@@ -2,6 +2,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import type {FileExplorer} from '../ports/file-explorer';
 import {createInMemoryLibrary} from '../testing/in-memory-library';
 import {changeGameExecutable} from './change-game-executable';
+import {setFavoriteGame} from './set-favorite-game';
 import {setGameInLibrary} from './set-game-in-library';
 import {showGameInFolder} from './show-game-in-folder';
 
@@ -45,6 +46,16 @@ describe('game actions', () => {
     expect(library.games.list().map(game => game.name)).toEqual(['Celeste']);
   });
 
+  it('marks a game as a favorite and unmarks it', () => {
+    expect(library.games.list()).toMatchObject([{isFavorite: false}]);
+    expect(setFavoriteGame(library, gameId, true)).toEqual({ok: true, value: undefined});
+    expect(library.games.list()).toMatchObject([{isFavorite: true}]);
+    expect(library.libraryChanged).toHaveBeenCalledOnce();
+
+    setFavoriteGame(library, gameId, false);
+    expect(library.games.list()).toMatchObject([{isFavorite: false}]);
+  });
+
   it('shows the executable of a game in its folder', () => {
     const showItem = vi.fn<FileExplorer['showItem']>();
 
@@ -60,6 +71,7 @@ describe('game actions', () => {
 
     expect(changeGameExecutable(library, unknownGameId, '/games/Other.exe')).toEqual(unknownGame);
     expect(setGameInLibrary(library, unknownGameId, false)).toEqual(unknownGame);
+    expect(setFavoriteGame(library, unknownGameId, true)).toEqual(unknownGame);
     expect(
       showGameInFolder({games: library.games, fileExplorer: {showItem: vi.fn()}}, unknownGameId),
     ).toEqual(unknownGame);
