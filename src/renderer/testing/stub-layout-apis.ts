@@ -2,6 +2,9 @@
 window.scrollTo = () => undefined;
 Element.prototype.scrollIntoView = () => undefined;
 
+// Nor can it draw.
+HTMLCanvasElement.prototype.getContext = () => null;
+
 // Nothing moves without layout either.
 window.matchMedia = query =>
   Object.assign(new EventTarget(), {
