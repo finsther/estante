@@ -12,21 +12,27 @@ const UNREACHABLE_PROXY = 'http://127.0.0.1:9';
 const NO_FOLDER = '';
 const MISSING_REGISTRY_KEY = String.raw`SOFTWARE\EstanteMissing`;
 
-interface TestStores {
+interface TestComputer {
   readonly steamFolderPath?: string;
   readonly epicManifestsFolderPath?: string;
+  readonly systemLocale?: string;
 }
 
 // Without stores of its own, a test must not see the games of the computer it runs on.
 export async function launchEstante(
   userDataPath?: string,
-  {steamFolderPath = NO_FOLDER, epicManifestsFolderPath = NO_FOLDER}: TestStores = {},
+  {
+    steamFolderPath = NO_FOLDER,
+    epicManifestsFolderPath = NO_FOLDER,
+    systemLocale = 'es-MX',
+  }: TestComputer = {},
 ): Promise<ElectronApplication> {
   userDataPath ??= await createUserDataFolder();
   return electron.launch({
     args: ['.', `--user-data-dir=${userDataPath}`],
     env: {
       ...process.env,
+      ESTANTE_SYSTEM_LOCALE: systemLocale,
       ESTANTE_STEAM_FOLDER: steamFolderPath,
       ESTANTE_EPIC_MANIFESTS_FOLDER: epicManifestsFolderPath,
       ESTANTE_GOG_GAMES_KEY: MISSING_REGISTRY_KEY,

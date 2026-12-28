@@ -6,7 +6,7 @@ A desktop library for the games installed on your computer. Windows 11 first, of
 - Counts how long you play each game opened from Estante.
 - Shows genres, descriptions, banners and achievements, and lets you correct the details and choose your own images.
 
-The interface is in Spanish.
+The interface is in Spanish and English.
 
 ## Download
 
@@ -37,6 +37,12 @@ Every time it starts, Estante adds the games installed in Steam, Epic Games and 
 | GOG        | `HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\GOG.com`            | Through GOG Galaxy, or directly without it |
 
 Epic Games and GOG do not document these places, so they may change without notice. In development, `ESTANTE_STEAM_FOLDER`, `ESTANTE_EPIC_MANIFESTS_FOLDER` and `ESTANTE_GOG_GAMES_KEY` point Estante at other ones.
+
+## Language
+
+Estante speaks the first language of Windows it knows, Spanish or English, and English when it knows none. **Ajustes → Sistema → Idioma** changes it right away. In development, `ESTANTE_SYSTEM_LOCALE` stands in for the language of the system.
+
+Each language has one file in `src/renderer/messages` and another in `src/main/messages`, and TypeScript checks that none of them misses a text. Genres and descriptions come from RAWG in English; only the genres are translated.
 
 ## Achievements
 

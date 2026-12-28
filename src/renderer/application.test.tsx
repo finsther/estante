@@ -329,7 +329,12 @@ describe('Application', () => {
     chooseGameImageResult = {ok: true, value: undefined};
     hasApiKey = false;
     hasCoverProviderCredentials = false;
-    systemSettings = {keepRunningInTray: true, openAtLogin: false, canOpenAtLogin: true};
+    systemSettings = {
+      language: 'system',
+      keepRunningInTray: true,
+      openAtLogin: false,
+      canOpenAtLogin: true,
+    };
     changeSystemSettings.mockClear();
     applicationUpdate = {status: 'upToDate'};
     applicationUpdateListeners = [];
@@ -887,6 +892,16 @@ describe('Application', () => {
     expect(syncStoreLibrary).toHaveBeenLastCalledWith({store: 'epic'});
   });
 
+  it('changes the language of the interface', async () => {
+    renderApplication('/settings');
+
+    await userEvent.click(await screen.findByRole('button', {name: 'Idioma: El de Windows'}));
+    await userEvent.click(await screen.findByRole('menuitemradio', {name: 'English'}));
+
+    expect(changeSystemSettings).toHaveBeenCalledWith({language: 'en-US'});
+    expect(await screen.findByRole('button', {name: 'Idioma: English'})).toBeDefined();
+  });
+
   it('lets Estante quit when its window closes and start with Windows', async () => {
     renderApplication('/settings');
     const keepRunningInTray = await screen.findByRole('switch', {
@@ -908,7 +923,12 @@ describe('Application', () => {
   });
 
   it('offers starting with Windows only in the installed app', async () => {
-    systemSettings = {keepRunningInTray: true, openAtLogin: false, canOpenAtLogin: false};
+    systemSettings = {
+      language: 'system',
+      keepRunningInTray: true,
+      openAtLogin: false,
+      canOpenAtLogin: false,
+    };
     renderApplication('/settings');
 
     expect(await screen.findByRole('switch', {name: 'Iniciar con Windows'})).toHaveProperty(

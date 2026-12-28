@@ -1,4 +1,4 @@
-export const mainProcessMessages = {
+export const spanishMainProcessMessages = {
   folderPicker: {
     title: 'Elige la carpeta donde guardas tus juegos',
     confirm: 'Añadir carpeta',
@@ -29,3 +29,5 @@ export const mainProcessMessages = {
       'Tu biblioteca quedó como estaba antes de abrir Estante. Revisa los registros en la carpeta logs para saber qué pasó.',
   },
 };
+
+export type MainProcessMessages = typeof spanishMainProcessMessages;
