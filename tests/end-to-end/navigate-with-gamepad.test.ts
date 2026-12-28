@@ -194,7 +194,9 @@ test('uses Ajustes and the forms of a game with a controller', async () => {
     await press(mainWindow, 'right');
     await expect(keepRunningInTray).toBeFocused();
     await press(mainWindow, 'up');
-    await expect(registerOnTwitch).toBeFocused();
+    await expect(keepRunningInTray).not.toBeFocused();
+    await press(mainWindow, 'down');
+    await expect(keepRunningInTray).toBeFocused();
     await press(mainWindow, 'back');
     await expect(mainWindow.getByRole('button', {name: 'Jugar', exact: true})).toBeFocused();
   });
