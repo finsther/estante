@@ -55,6 +55,12 @@ const estanteApi: EstanteApi = {
     request(requestChannelNames.removeMetadataProviderApiKey, providerRequest),
   openMetadataProviderApiKeyPage: providerRequest =>
     request(requestChannelNames.openMetadataProviderApiKeyPage, providerRequest),
+  getCoverProviderSettings: () => request(requestChannelNames.getCoverProviderSettings),
+  saveCoverProviderCredentials: credentials =>
+    request(requestChannelNames.saveCoverProviderCredentials, credentials),
+  removeCoverProviderCredentials: () => request(requestChannelNames.removeCoverProviderCredentials),
+  openCoverProviderCredentialsPage: () =>
+    request(requestChannelNames.openCoverProviderCredentialsPage),
   listRunningGames: () => request(requestChannelNames.listRunningGames),
   getSystemSettings: () => request(requestChannelNames.getSystemSettings),
   changeSystemSettings: settingsChange =>

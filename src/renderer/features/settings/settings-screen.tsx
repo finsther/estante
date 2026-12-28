@@ -1,6 +1,7 @@
 import {Page} from '../../components/page';
 import {messages} from '../../messages';
 import {AboutCard} from './about-card';
+import {CoverProviderCard} from './cover-provider-card';
 import {LibraryFoldersCard} from './library-folders-card';
 import {MetadataProviderCard} from './metadata-provider-card';
 import {SteamLibraryCard} from './steam-library-card';
@@ -14,6 +15,7 @@ export function SettingsScreen() {
         <LibraryFoldersCard />
         <SteamLibraryCard />
         <MetadataProviderCard />
+        <CoverProviderCard />
         <SystemCard />
         <AboutCard />
       </div>

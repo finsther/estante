@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {achievementListSchema} from '../model/achievement';
 import {applicationUpdateSchema} from '../model/application-update';
+import {coverProviderCredentialsSchema} from '../model/cover-provider';
 import {
   chosenImageKindSchema,
   gameSummarySchema,
@@ -189,6 +190,30 @@ export const requestChannels = {
   openMetadataProviderApiKeyPage: {
     name: requestChannelNames.openMetadataProviderApiKeyPage,
     request: providerRequestSchema,
+    response: z.undefined(),
+  },
+  getCoverProviderSettings: {
+    name: requestChannelNames.getCoverProviderSettings,
+    request: z.undefined(),
+    response: z.object({hasCredentials: z.boolean()}),
+  },
+  saveCoverProviderCredentials: {
+    name: requestChannelNames.saveCoverProviderCredentials,
+    request: coverProviderCredentialsSchema,
+    response: resultSchema(z.undefined(), [
+      'secureStorageUnavailable',
+      'invalidCredentials',
+      'providerUnreachable',
+    ]),
+  },
+  removeCoverProviderCredentials: {
+    name: requestChannelNames.removeCoverProviderCredentials,
+    request: z.undefined(),
+    response: z.undefined(),
+  },
+  openCoverProviderCredentialsPage: {
+    name: requestChannelNames.openCoverProviderCredentialsPage,
+    request: z.undefined(),
     response: z.undefined(),
   },
   listRunningGames: {

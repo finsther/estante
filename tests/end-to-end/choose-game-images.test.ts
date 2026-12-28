@@ -60,7 +60,9 @@ test('chooses a cover and a banner from disk and shows them on Inicio', async ()
   await images.getByRole('button', {name: 'Quitar banner'}).click();
   await expect(mainWindow.getByText('Se quitó el banner que elegiste para Celeste.')).toBeVisible();
   await images.getByRole('button', {name: 'Quitar carátula'}).click();
-  await expect(mainWindow.getByText('Se quitó la carátula de Celeste.')).toBeVisible();
+  await expect(
+    mainWindow.getByText('Se quitó la carátula que elegiste para Celeste.'),
+  ).toBeVisible();
   await expect(images.getByRole('button', {name: 'Añadir carátula'})).toBeVisible();
   await expect(images.getByRole('button', {name: 'Elegir banner'})).toBeVisible();
 

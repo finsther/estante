@@ -1,13 +1,15 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import type {ProviderGame} from '../ports/game-metadata-provider';
+import type {ProviderImageKind} from '../ports/game-image-repository';
 import type {ImageDownloader} from '../ports/image-downloader';
 import type {ImageFileStore} from '../ports/image-file-store';
 import {createInMemoryLibrary} from '../testing/in-memory-library';
-import {createDownloadGameBanners} from './download-game-banners';
+import {createDownloadProviderImages} from './download-provider-images';
 
 const savedAt = new Date('2026-12-21T12:00:00Z');
 const hadesBannerUrl = 'https://media.rawg.io/media/games/1f4/hades.jpg';
 const hadesIiBannerUrl = 'https://media.rawg.io/media/games/2a3/hades-ii.jpg';
+const hadesCoverUrl = 'https://images.igdb.com/igdb/image/upload/t_1080p/hadescover.jpg';
 const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff]);
 
 function providerGame(providerGameId: string, bannerImageUrl: string | null): ProviderGame {
@@ -35,9 +37,9 @@ const download = vi.fn<ImageDownloader['download']>();
 const save = vi.fn<ImageFileStore['save']>();
 const remove = vi.fn<ImageFileStore['remove']>();
 
-function createDownload() {
-  return createDownloadGameBanners({
-    provider: 'rawg',
+function createDownload(kind: ProviderImageKind = 'banner') {
+  return createDownloadProviderImages({
+    kind,
     images: library.images,
     downloader: {download},
     files: {save, remove},
@@ -59,7 +61,7 @@ function bannerUrlOfGame() {
   return library.games.list().find(game => game.id === gameId)?.bannerUrl;
 }
 
-describe('downloading game banners', () => {
+describe('downloading the images of the providers', () => {
   beforeEach(async () => {
     library = await createInMemoryLibrary();
     gameId = library.games.addLocalGame({
@@ -143,5 +145,25 @@ describe('downloading game banners', () => {
     await expect(createDownload()()).rejects.toThrow('ENOTFOUND');
     expect(bannerUrlOfGame()).toBeNull();
     expect(library.libraryChanged).not.toHaveBeenCalled();
+  });
+
+  it('saves the cover found for a game apart from its banner', async () => {
+    matchGame(hadesBannerUrl);
+    library.covers.saveSearch(gameId, {
+      searchedGame: {name: 'Hades', releaseYear: null},
+      searchedAt: savedAt,
+      cover: {providerGameId: '113112', imageUrl: hadesCoverUrl},
+    });
+
+    await createDownload('cover')();
+    await createDownload('cover')();
+
+    expect(download).toHaveBeenCalledExactlyOnceWith(hadesCoverUrl);
+    expect(library.games.list()).toMatchObject([
+      {
+        coverUrl: `estante-image://saved/provider-cover-${String(gameId)}-${String(savedAt.getTime())}.jpg`,
+        bannerUrl: null,
+      },
+    ]);
   });
 });

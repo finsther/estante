@@ -16,6 +16,8 @@ function gameAddedOnDay(day: number): GameSummary {
     coverUrl: null,
     isBannerChosen: false,
     hasProviderBanner: false,
+    isCoverChosen: false,
+    hasProviderCover: false,
     playtime: notPlayedYet,
     achievementProgress: null,
     metadata: null,

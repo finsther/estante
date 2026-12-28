@@ -90,7 +90,7 @@ describe('syncGameMetadata', () => {
     await createSync()();
 
     expect(findGame).toHaveBeenLastCalledWith('hollow knight');
-    expect(library.images.listBannersAwaitingDownload('rawg')).toMatchObject([
+    expect(library.images.listProviderImagesAwaitingDownload('banner')).toMatchObject([
       {gameId, imageUrl: hollowKnight.bannerImageUrl},
     ]);
   });

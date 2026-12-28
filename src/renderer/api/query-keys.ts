@@ -14,5 +14,6 @@ export const queryKeys = {
     [requestChannelNames.searchProviderGames, provider, query] as const,
   metadataProviderSettings: (provider: MetadataProviderId) =>
     [requestChannelNames.getMetadataProviderSettings, provider] as const,
+  coverProviderSettings: [requestChannelNames.getCoverProviderSettings],
   imageSeedColor: (imageUrl: string | null) => ['imageSeedColor', imageUrl] as const,
 } as const;

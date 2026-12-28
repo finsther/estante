@@ -49,6 +49,16 @@ Estante ships without a RAWG key: each user gets their own at [rawg.io/apidocs](
 
 RAWG's terms ask for a link to RAWG wherever its data is shown; Inicio and Detalles show "Datos de RAWG" next to it.
 
+## Game covers
+
+Once the user saves their access to [IGDB](https://www.igdb.com), Estante looks up the cover of every game by its name and release year and saves it, so it is shown offline. A cover chosen by the user always wins over IGDB's. A game without a cover in IGDB is looked up again after a week.
+
+Estante ships without credentials. IGDB is free for non-commercial use and takes the ones of an app registered in Twitch:
+
+1. Turn on two-factor authentication in the Twitch account.
+2. Register an app in the [Twitch developer console](https://dev.twitch.tv/console/apps/create) with `http://localhost` as its OAuth redirect URL and **Confidential** as its client type.
+3. Press **New Secret** and save the client ID and the secret in **Ajustes → Carátulas**, where they are kept encrypted.
+
 ## Scripts
 
 | Script                   | What it does                                                                    |

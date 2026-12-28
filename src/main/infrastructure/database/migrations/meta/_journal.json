@@ -85,6 +85,13 @@
       "when": 1797976596251,
       "tag": "0011_add_achievement_rarity_and_reveals",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798134346961,
+      "tag": "0012_add_igdb_covers",
+      "breakpoints": true
     }
   ]
 }

@@ -87,10 +87,10 @@
   color: var(--md-sys-color-error);
 }
 
-.api-key-form {
+.access-form {
   display: grid;
 }
 
-.api-key-field {
+.access-field {
   padding: var(--spacing-2) var(--spacing-6) 0;
 }

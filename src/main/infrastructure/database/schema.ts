@@ -66,6 +66,18 @@ export const providerData = sqliteTable(
   table => [primaryKey({columns: [table.gameId, table.provider]})],
 );
 
+// What each game was searched for as, so another name or year is searched again. A row with no image records a search that found nothing.
+export const coverSearches = sqliteTable('cover_searches', {
+  gameId: integer('game_id')
+    .primaryKey()
+    .references(() => games.id, {onDelete: 'cascade'}),
+  searchedName: text('searched_name').notNull(),
+  searchedReleaseYear: integer('searched_release_year'),
+  searchedAt: integer('searched_at', {mode: 'timestamp_ms'}).notNull(),
+  providerGameId: text('provider_game_id'),
+  imageUrl: text('image_url'),
+});
+
 // Kept apart from the provider's data, so a new download never replaces what the user wrote.
 export const gameEdits = sqliteTable('game_edits', {
   gameId: integer('game_id')
@@ -81,7 +93,7 @@ export const gameImages = sqliteTable(
     gameId: integer('game_id')
       .notNull()
       .references(() => games.id, {onDelete: 'cascade'}),
-    kind: text('kind', {enum: ['banner', 'cover', 'chosenBanner']}).notNull(),
+    kind: text('kind', {enum: ['banner', 'cover', 'chosenBanner', 'providerCover']}).notNull(),
     sourceUrl: text('source_url').notNull(),
     fileName: text('file_name').notNull(),
     savedAt: integer('saved_at', {mode: 'timestamp_ms'}).notNull(),

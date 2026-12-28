@@ -472,10 +472,12 @@ export const spanishMexicoMessages = {
       add: 'Añadir carátula',
       change: 'Cambiar carátula',
       remove: 'Quitar carátula',
+      useProviders: 'Usar la de IGDB',
       chosenByYou: 'Elegida por ti',
+      fromProvider: 'De IGDB',
       none: 'Elige una imagen vertical, como la portada de la caja.',
       saved: (gameName: string) => `Se guardó la carátula de ${gameName}.`,
-      removed: (gameName: string) => `Se quitó la carátula de ${gameName}.`,
+      removed: (gameName: string) => `Se quitó la carátula que elegiste para ${gameName}.`,
     },
     banner: {
       name: 'Banner',
@@ -550,6 +552,29 @@ export const spanishMexicoMessages = {
           'Este equipo no puede guardar la clave de forma segura, así que no se guardó.',
         providerUnreachable:
           'No se pudo conectar con RAWG. Revisa tu conexión e inténtalo de nuevo.',
+      },
+    },
+    coverProvider: {
+      heading: 'Carátulas',
+      credentialsTitle: 'Acceso a IGDB',
+      usingCredentials: 'Las carátulas que falten se descargan solas.',
+      withoutCredentials: 'Sin acceso, eliges a mano la carátula de cada juego.',
+      instructions:
+        'Es gratis con tu cuenta de Twitch, que necesita la verificación en dos pasos. Registra una aplicación con la URL de redireccionamiento http://localhost y el tipo de cliente Confidencial, y copia aquí sus datos.',
+      clientIdLabel: 'ID de cliente',
+      clientSecretLabel: 'Secreto de cliente',
+      clientSecretDescription: 'Los dos se guardan cifrados en este equipo.',
+      save: 'Guardar acceso',
+      getCredentials: 'Registrar en Twitch',
+      remove: 'Quitar mi acceso',
+      saved: 'Estante ya busca carátulas en IGDB.',
+      removed: 'Se quitó tu acceso a IGDB.',
+      errors: {
+        invalidCredentials: 'Twitch no reconoce esos datos. Revísalos e inténtalo de nuevo.',
+        secureStorageUnavailable:
+          'Este equipo no puede guardar tu acceso de forma segura, así que no se guardó.',
+        providerUnreachable:
+          'No se pudo conectar con IGDB. Revisa tu conexión e inténtalo de nuevo.',
       },
     },
     about: {
