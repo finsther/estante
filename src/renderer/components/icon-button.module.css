@@ -61,3 +61,12 @@
 .destructive {
   color: var(--md-sys-color-error);
 }
+
+.toggle.standard[data-selected] {
+  color: var(--md-sys-color-tertiary);
+}
+
+.toggle.tonal[data-selected] {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}

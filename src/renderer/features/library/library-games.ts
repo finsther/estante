@@ -5,6 +5,7 @@ import type {LibrarySortOrder} from './library-view-store';
 
 export interface LibraryFilters {
   readonly searchText: string;
+  readonly areOnlyFavoritesShown: boolean;
   readonly store: GameStore | undefined;
   readonly genre: string | undefined;
   readonly releaseYear: number | undefined;
@@ -31,6 +32,7 @@ const gameOrders: Record<LibrarySortOrder, GameOrder> = {
 export function hasActiveFilters(filters: LibraryFilters): boolean {
   return (
     filters.searchText.trim() !== '' ||
+    filters.areOnlyFavoritesShown ||
     filters.store !== undefined ||
     filters.genre !== undefined ||
     filters.releaseYear !== undefined
@@ -68,6 +70,7 @@ export function filterAndSortGames(
   return games
     .filter(
       game =>
+        (!filters.areOnlyFavoritesShown || game.isFavorite) &&
         (filters.store === undefined || game.store === filters.store) &&
         (filters.genre === undefined || game.genres.includes(filters.genre)) &&
         (filters.releaseYear === undefined || game.releaseYear === filters.releaseYear) &&

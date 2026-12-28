@@ -17,6 +17,7 @@ import {Icon} from '../../components/icon';
 import {IconButton} from '../../components/icon-button';
 import {PlainTooltip} from '../../components/plain-tooltip';
 import {messages} from '../../messages';
+import {FavoriteButton} from '../games/favorite-button';
 import {GameCover, GameThumbnail} from '../games/game-cover';
 import {useChooseGameImage} from '../games/use-chosen-game-image';
 import {useIsGameRunning} from '../games/use-is-game-running';
@@ -72,6 +73,7 @@ function GameDetails({game}: {game: GameSummary}) {
         <Heading slot="title" level={2} className={styles.dialogTitle}>
           {messages.gameDetails.title}
         </Heading>
+        <FavoriteButton game={game} variant="standard" />
         <Button
           variant="text"
           iconName="edit"

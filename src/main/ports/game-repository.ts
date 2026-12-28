@@ -47,4 +47,5 @@ export interface GameRepository {
   // False for a game that Estante does not open by its executable.
   changeExecutable(gameId: number, executablePath: string): boolean;
   setHidden(gameId: number, isHidden: boolean): boolean;
+  setFavorite(gameId: number, isFavorite: boolean): boolean;
 }

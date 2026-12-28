@@ -35,6 +35,7 @@ import {
 } from '../application/save-metadata-provider-api-key';
 import type {ScanLibraryFolder} from '../application/scan-library-folder';
 import {searchProviderGames} from '../application/search-provider-games';
+import {setFavoriteGame} from '../application/set-favorite-game';
 import {setGameInLibrary} from '../application/set-game-in-library';
 import {showGameInFolder} from '../application/show-game-in-folder';
 import type {SyncStoreLibrary} from '../application/sync-store-library';
@@ -400,6 +401,10 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
 
   handle(requestChannels.restoreGame, ({gameId}) =>
     setGameInLibrary({games, events}, gameId, true),
+  );
+
+  handle(requestChannels.setFavoriteGame, ({gameId, isFavorite}) =>
+    setFavoriteGame({games, events}, gameId, isFavorite),
   );
 
   handle(requestChannels.openGameSourcePage, ({gameId, provider}) =>

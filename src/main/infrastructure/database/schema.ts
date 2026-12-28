@@ -33,6 +33,7 @@ export const games = sqliteTable(
     // A game uninstalled from its store leaves the library but keeps its playtime for when it comes back.
     isInstalled: integer('is_installed', {mode: 'boolean'}).notNull().default(true),
     isHidden: integer('is_hidden', {mode: 'boolean'}).notNull().default(false),
+    isFavorite: integer('is_favorite', {mode: 'boolean'}).notNull().default(false),
   },
   table => [uniqueIndex('games_store_game_unique').on(table.store, table.storeGameId)],
 );

@@ -40,6 +40,7 @@ const celeste: GameSummary = {
   hasProviderBanner: false,
   isCoverChosen: false,
   hasProviderCover: false,
+  isFavorite: false,
   playtime: notPlayedYet,
   achievementProgress: null,
   metadata: null,
@@ -58,6 +59,7 @@ const hollowKnight: GameSummary = {
   hasProviderBanner: false,
   isCoverChosen: false,
   hasProviderCover: false,
+  isFavorite: false,
   playtime: notPlayedYet,
   achievementProgress: null,
   metadata: null,
@@ -82,6 +84,7 @@ const hades: GameSummary = {
   hasProviderBanner: false,
   isCoverChosen: false,
   hasProviderCover: false,
+  isFavorite: false,
   playtime: notPlayedYet,
   achievementProgress: null,
   metadata: {
@@ -222,6 +225,7 @@ const changeSystemSettings = vi.fn<EstanteApi['changeSystemSettings']>(settingsC
   return Promise.resolve(systemSettings);
 });
 
+const setFavoriteGame = vi.fn<EstanteApi['setFavoriteGame']>();
 const saveLibraryBackup = vi.fn<EstanteApi['saveLibraryBackup']>();
 const chooseLibraryBackup = vi.fn<EstanteApi['chooseLibraryBackup']>();
 const restoreLibraryBackup = vi.fn<EstanteApi['restoreLibraryBackup']>();
@@ -258,6 +262,7 @@ const estanteApi: EstanteApi = {
   openCoverProviderCredentialsPage: () => Promise.resolve(undefined),
   getSystemSettings: () => Promise.resolve(systemSettings),
   changeSystemSettings,
+  setFavoriteGame,
   saveLibraryBackup,
   chooseLibraryBackup,
   restoreLibraryBackup,
@@ -374,6 +379,7 @@ describe('Application', () => {
     useLibraryViewStore.setState({
       viewMode: 'largeGrid',
       sortOrder: 'name',
+      areOnlyFavoritesShown: false,
       storeFilter: undefined,
       genreFilter: undefined,
       releaseYearFilter: undefined,
@@ -896,6 +902,37 @@ describe('Application', () => {
     await userEvent.click(screen.getByRole('button', {name: 'Buscar juegos de Epic Games'}));
     expect(await screen.findByText('No se encontró Epic Games en este equipo.')).toBeDefined();
     expect(syncStoreLibrary).toHaveBeenLastCalledWith({store: 'epic'});
+  });
+
+  it('marks a favorite in Detalles and filters Biblioteca by favorites', async () => {
+    useGameDetailsStore.setState({openGameId: undefined});
+    games = [celeste, hollowKnight];
+    setFavoriteGame.mockReset().mockImplementation(({gameId, isFavorite}) => {
+      games = games.map(game => (game.id === gameId ? {...game, isFavorite} : game));
+      for (const listener of libraryChangedListeners) {
+        listener();
+      }
+      return Promise.resolve({ok: true, value: undefined});
+    });
+    renderApplication('/library');
+    await screen.findByRole('row', {name: /Celeste/});
+    expect(screen.queryByRole('button', {name: 'Favoritos'})).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', {name: 'Detalles de Celeste'}));
+    const details = await screen.findByRole('dialog', {name: 'Detalles del juego'});
+    const favorite = within(details).getByRole('button', {name: 'Favorito: Celeste'});
+    expect(favorite.getAttribute('aria-pressed')).toBe('false');
+    await userEvent.click(favorite);
+    await waitFor(() => {
+      expect(favorite.getAttribute('aria-pressed')).toBe('true');
+    });
+    await userEvent.click(within(details).getByRole('button', {name: 'Cerrar detalles'}));
+
+    await userEvent.click(await screen.findByRole('button', {name: 'Favoritos'}));
+    expect(screen.getByRole('row', {name: /Celeste/})).toBeDefined();
+    expect(screen.queryByRole('row', {name: /Hollow Knight/})).toBeNull();
+    await userEvent.click(screen.getByRole('button', {name: 'Limpiar filtros'}));
+    expect(await screen.findByRole('row', {name: /Hollow Knight/})).toBeDefined();
   });
 
   it('saves a backup and says why it could not', async () => {

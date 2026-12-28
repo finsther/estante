@@ -9,6 +9,7 @@ import {
 } from 'react-aria-components';
 import type {GameStore} from '../../../shared/model/game';
 import {Button} from '../../components/button';
+import {classNames} from '../../components/class-names';
 import {Icon} from '../../components/icon';
 import {KeyboardKey} from '../../components/keyboard-key';
 import {SelectionMenu} from '../../components/selection-menu';
@@ -37,6 +38,7 @@ const sortOrderOptions = librarySortOrders.map(sortOrder => ({
 interface LibraryToolbarProperties {
   searchText: string;
   onSearchTextChange: (searchText: string) => void;
+  hasFavorites: boolean;
   storesInLibrary: readonly GameStore[];
   genresInLibrary: readonly string[];
   releaseYearsInLibrary: readonly number[];
@@ -47,6 +49,7 @@ interface LibraryToolbarProperties {
 export function LibraryToolbar({
   searchText,
   onSearchTextChange,
+  hasFavorites,
   storesInLibrary,
   genresInLibrary,
   releaseYearsInLibrary,
@@ -56,11 +59,13 @@ export function LibraryToolbar({
   const {
     viewMode,
     sortOrder,
+    areOnlyFavoritesShown,
     storeFilter,
     genreFilter,
     releaseYearFilter,
     showAs,
     sortBy,
+    showOnlyFavorites,
     filterByStore,
     filterByGenre,
     filterByReleaseYear,
@@ -94,6 +99,17 @@ export function LibraryToolbar({
         </AriaButton>
       </SearchField>
       <div className={styles.filters} role="group" aria-label={messages.library.filters}>
+        {(hasFavorites || areOnlyFavoritesShown) && (
+          <ToggleButton
+            className={classNames(styles.filterChip, styles.toggleFilterChip)}
+            data-active={areOnlyFavoritesShown || undefined}
+            isSelected={areOnlyFavoritesShown}
+            onChange={showOnlyFavorites}
+          >
+            <Icon name="check" className={styles.filterChipCheck} />
+            {messages.library.favoritesFilter}
+          </ToggleButton>
+        )}
         <FilterChipMenu
           filterName={messages.library.storeFilter}
           noFilterLabel={messages.library.allStores}

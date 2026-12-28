@@ -86,10 +86,12 @@ function Library({games}: {games: readonly GameSummary[]}) {
   const {
     viewMode,
     sortOrder,
+    areOnlyFavoritesShown,
     storeFilter,
     genreFilter,
     releaseYearFilter,
     sortBy,
+    showOnlyFavorites,
     filterByStore,
     filterByGenre,
     filterByReleaseYear,
@@ -97,6 +99,7 @@ function Library({games}: {games: readonly GameSummary[]}) {
   const [searchText, setSearchText] = useState('');
   const filters = {
     searchText,
+    areOnlyFavoritesShown,
     store: storeFilter,
     genre: genreFilter,
     releaseYear: releaseYearFilter,
@@ -105,6 +108,7 @@ function Library({games}: {games: readonly GameSummary[]}) {
 
   function clearFilters(): void {
     setSearchText('');
+    showOnlyFavorites(false);
     filterByStore(undefined);
     filterByGenre(undefined);
     filterByReleaseYear(undefined);
@@ -135,6 +139,7 @@ function Library({games}: {games: readonly GameSummary[]}) {
         <LibraryToolbar
           searchText={searchText}
           onSearchTextChange={setSearchText}
+          hasFavorites={games.some(game => game.isFavorite)}
           storesInLibrary={storesInLibrary(games)}
           genresInLibrary={genresInLibrary(games)}
           releaseYearsInLibrary={releaseYearsInLibrary(games)}
