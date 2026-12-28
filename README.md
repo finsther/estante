@@ -55,6 +55,14 @@ An achievement that 10% of the players or fewer have is rare and wears gold. Ste
 
 Lists are saved, so they work offline, and are refreshed once a week.
 
+## Backup
+
+**Ajustes → Copia de seguridad** saves the whole library in one `.estante` file: games, playtime, marked achievements, edits, images and settings. The RAWG and IGDB keys stay out, because they are encrypted for one computer.
+
+Restoring replaces the current library, which is kept as `replaced-library.estante` in Estante's data folder (`%APPDATA%\Estante`) and can be restored the same way. A backup from an older version is updated on the way in; one from a newer version is rejected. A backup says which program opens each game, so only restore files you trust.
+
+The file is a SQLite database with the images in a table of their own.
+
 ## Game metadata
 
 Genres, developers, release year, description and rating come from [RAWG](https://rawg.io). Once the user saves a RAWG key, Estante looks up every game it does not know yet when it starts and whenever games are added, and saves what it finds, so the library keeps working offline.

@@ -20,6 +20,13 @@ export const englishMainProcessMessages: MainProcessMessages = {
     confirm: 'Use this image',
     fileTypeName: 'Images',
   },
+  backupPicker: {
+    saveTitle: 'Choose where to save the backup',
+    saveConfirm: 'Save backup',
+    openTitle: 'Choose the backup you want to restore',
+    openConfirm: 'Choose backup',
+    fileTypeName: 'Estante backups',
+  },
   tray: {
     tooltip: 'Estante',
     open: 'Open Estante',

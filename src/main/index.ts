@@ -22,6 +22,7 @@ import {SqliteGameImageRepository} from './infrastructure/database/sqlite-game-i
 import {SqliteGameMetadataRepository} from './infrastructure/database/sqlite-game-metadata-repository';
 import {SqliteGameRepository} from './infrastructure/database/sqlite-game-repository';
 import {SqliteLibraryFolderRepository} from './infrastructure/database/sqlite-library-folder-repository';
+import {SqliteLibraryBackups} from './infrastructure/database/sqlite-library-backups';
 import {SqlitePlaySessionRepository} from './infrastructure/database/sqlite-play-session-repository';
 import {SqliteSettingRepository} from './infrastructure/database/sqlite-setting-repository';
 import {EpicProtocolGameLauncher} from './infrastructure/epic/epic-protocol-game-launcher';
@@ -263,6 +264,14 @@ async function start(): Promise<void> {
     },
   });
 
+  function syncStoreLibrariesInBackground(): void {
+    for (const store of onlineStores) {
+      syncStoreLibrary(store).catch((error: unknown) => {
+        log.warn(`The ${store} library could not be synced`, messageOf(error));
+      });
+    }
+  }
+
   registerRequestHandlers({
     applicationUpdates,
     libraryFolders,
@@ -294,6 +303,18 @@ async function start(): Promise<void> {
     developmentServerUrl,
     currentMessages,
     languageChosen: showChosenLanguage,
+    backups: new SqliteLibraryBackups(database, {
+      imagesFolderPath,
+      migrationsFolder,
+      temporaryFolderPath: userDataPath,
+      replacedLibraryPath: join(userDataPath, 'replaced-library.estante'),
+    }),
+    // The backup may come from another computer, with other games installed and another language.
+    libraryRestored: () => {
+      events.libraryChanged();
+      syncStoreLibrariesInBackground();
+      showChosenLanguage();
+    },
     syncStoreLibrary,
     scanLibraryFolder: createScanLibraryFolder({
       libraryFolders,
@@ -331,9 +352,16 @@ async function start(): Promise<void> {
   // Referenced until quitting: a tray nothing refers to is garbage collected and vanishes.
   const systemTray = createSystemTray(showMainWindow, currentMessages());
 
+  let shownLanguage = currentLanguage();
+
   function showChosenLanguage(): void {
+    const language = currentLanguage();
+    if (language === shownLanguage) {
+      return;
+    }
+    shownLanguage = language;
     systemTray.showIn(currentMessages());
-    void loadInterface(mainWindow, {developmentServerUrl, language: currentLanguage()});
+    void loadInterface(mainWindow, {developmentServerUrl, language});
   }
 
   app.on('before-quit', () => {
@@ -342,11 +370,7 @@ async function start(): Promise<void> {
   });
   app.on('second-instance', showMainWindow);
   app.on('activate', showMainWindow);
-  for (const store of onlineStores) {
-    syncStoreLibrary(store).catch((error: unknown) => {
-      log.warn(`The ${store} library could not be synced`, messageOf(error));
-    });
-  }
+  syncStoreLibrariesInBackground();
   syncProviderDataInBackground();
   void applicationUpdates.check();
   setInterval(() => {

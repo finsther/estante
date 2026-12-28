@@ -516,6 +516,31 @@ export const englishMessages: Messages = {
         providerUnreachable: 'Could not connect to IGDB. Check your connection and try again.',
       },
     },
+    backup: {
+      heading: 'Backup',
+      description:
+        'Save your games, time played, marked achievements, edits, images and settings in a file. Your RAWG and IGDB keys are not included.',
+      save: 'Save backup',
+      restore: 'Restore backup',
+      saved: 'The backup of your library was saved.',
+      restored: 'Your library was restored.',
+      confirmation: {
+        title: 'Restore this backup?',
+        contents: (savedAt: Date, count: number) =>
+          `Backup from ${dateTimeFormat.format(savedAt)} with ${gameCount(count)}.`,
+        warning: 'Everything you have in Estante now will be replaced by what is in the backup.',
+        cancel: 'Cancel',
+        restore: 'Restore',
+      },
+      errors: {
+        backupNotSaved:
+          'The backup could not be saved. Check that there is space or choose another folder.',
+        invalidBackup: 'That file is not an Estante backup or is damaged.',
+        newerBackup: 'That backup is from a newer version. Update Estante to restore it.',
+        gameRunning: 'Close the game you have open before restoring the backup.',
+        backupNotRestored: 'The backup could not be restored. Your library was left as it was.',
+      },
+    },
     about: {
       heading: 'About',
       applicationName: 'Estante',

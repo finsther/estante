@@ -6,6 +6,8 @@ Estante has no accounts, no advertising, no analytics and no telemetry. Its auth
 
 Your library, playtime, edits, marked achievements, images and settings are stored in `%APPDATA%\Estante`. Its log file is there too and is never sent. Your RAWG key and your IGDB credentials are saved encrypted with the protection Windows offers.
 
+A backup is a file saved where you choose, and Estante never sends it anywhere. It holds your library, with the paths of your games, but neither your RAWG key nor your IGDB credentials.
+
 To know what is installed and what you have unlocked, Estante reads the folders you add, what Steam, Epic Games and GOG write on your computer about the games they installed, and Steam's achievement files. To count playtime, it checks which programs are running while a game opened from Estante is being played. None of this leaves your computer, except for the game names described below.
 
 ## What Estante sends
