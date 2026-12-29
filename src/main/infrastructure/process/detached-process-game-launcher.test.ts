@@ -1,9 +1,9 @@
 import type {Shell, ShortcutDetails} from 'electron';
 import {existsSync, writeFileSync} from 'node:fs';
-import {mkdtemp, writeFile} from 'node:fs/promises';
+import {mkdtemp, readFile, realpath, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {DetachedProcessGameLauncher} from './detached-process-game-launcher';
 
 const {warn, openPath, writeShortcutLink} = vi.hoisted(() => ({
@@ -24,6 +24,10 @@ async function createFileWithoutPermissionToRun(): Promise<string> {
 }
 
 describe('DetachedProcessGameLauncher', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   beforeEach(() => {
     warn.mockReset();
     openPath.mockReset();
@@ -41,6 +45,29 @@ describe('DetachedProcessGameLauncher', () => {
         gameFolderPath: tmpdir(),
       }),
     ).resolves.toEqual({ok: true, value: undefined});
+  });
+
+  it('starts a game from the folder of its executable, even inside the folder of the game', async () => {
+    const outputFolderPath = await mkdtemp(join(tmpdir(), 'estante-launcher-'));
+    const outputPath = join(outputFolderPath, 'working-folder.txt');
+    vi.stubEnv('ESTANTE_TEST_OUTPUT', outputPath);
+    const launcher = new DetachedProcessGameLauncher();
+
+    await launcher.launch({
+      store: 'local',
+      executablePath: process.execPath,
+      launchArguments:
+        "--eval=require('node:fs').writeFileSync(process.env.ESTANTE_TEST_OUTPUT,process.cwd())",
+      gameFolderPath: tmpdir(),
+    });
+
+    const executableFolderPath = await realpath(dirname(process.execPath));
+    await vi.waitFor(
+      async () => {
+        expect(await readFile(outputPath, 'utf8')).toBe(executableFolderPath);
+      },
+      {timeout: 4000},
+    );
   });
 
   it('reports an executable that no longer exists', async () => {
@@ -112,7 +139,7 @@ describe('DetachedProcessGameLauncher', () => {
     expect(writeShortcutLink).toHaveBeenCalledExactlyOnceWith(shortcutPath, {
       target: executablePath,
       args: launchArguments,
-      cwd: tmpdir(),
+      cwd: dirname(executablePath),
     });
     expect(openPath).toHaveBeenCalledExactlyOnceWith(shortcutPath);
     expect(existsSync(dirname(shortcutPath))).toBe(false);
