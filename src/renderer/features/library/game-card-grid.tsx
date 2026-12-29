@@ -9,7 +9,7 @@ import {FavoriteButton} from '../games/favorite-button';
 import {GameCover} from '../games/game-cover';
 import {StoreIcon} from '../games/store-icon';
 import styles from './game-card-grid.module.css';
-import {useCardMovement} from './use-card-movement';
+import {useGameMovement} from './use-game-movement';
 
 interface GameCardGridProperties {
   games: readonly GameSummary[];
@@ -30,7 +30,7 @@ export function GameCardGrid({
   onShowDetails,
   onAddCover,
 }: GameCardGridProperties) {
-  const gridReference = useCardMovement();
+  const gridReference = useGameMovement('grow');
 
   return (
     <GridList

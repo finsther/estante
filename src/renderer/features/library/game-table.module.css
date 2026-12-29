@@ -64,17 +64,19 @@
 }
 
 .row {
+  /* Solid, so the text of two rows never mixes while they slide past each other. */
+  background: var(--md-sys-color-surface);
   outline: none;
   cursor: pointer;
 }
 
 .row[data-hovered],
 .row:focus-within {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, var(--md-sys-color-surface));
 }
 
 .row[data-featured] {
-  background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-primary) 10%, var(--md-sys-color-surface));
 }
 
 .row[data-focus-visible] {

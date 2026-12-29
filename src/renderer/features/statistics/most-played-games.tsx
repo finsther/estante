@@ -44,7 +44,11 @@ function RankingRow({
         onPress={onOpen}
       >
         <span ref={coverReference} className={styles.cover}>
-          <GameThumbnail coverUrl={game.coverUrl} className={styles.coverImage} />
+          <GameThumbnail
+            coverUrl={game.coverUrl}
+            detailsOrigin={game.id}
+            className={styles.coverImage}
+          />
         </span>
         <span className={styles.text}>
           {isLeader && <span className={styles.leaderLabel}>{leaderLabel}</span>}

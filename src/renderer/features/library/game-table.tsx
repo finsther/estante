@@ -20,6 +20,7 @@ import {GameThumbnail} from '../games/game-cover';
 import {StoreIcon} from '../games/store-icon';
 import styles from './game-table.module.css';
 import type {LibrarySortOrder} from './library-view-store';
+import {useGameMovement} from './use-game-movement';
 
 const columnMessages = messages.library.columns;
 
@@ -85,6 +86,7 @@ export function GameTable({
   onShowDetails,
 }: GameTableProperties) {
   const now = useCurrentTime();
+  const rowsReference = useGameMovement('fade');
 
   return (
     <Table
@@ -133,7 +135,7 @@ export function GameTable({
         </Column>
         <Column id="actions" className={styles.actionsColumn} textValue={columnMessages.actions} />
       </TableHeader>
-      <TableBody items={games}>
+      <TableBody ref={rowsReference} items={games}>
         {game => (
           <Row
             className={styles.row}
@@ -141,7 +143,7 @@ export function GameTable({
             data-featured={game.id === featuredGameId || undefined}
           >
             <Cell className={styles.cell}>
-              <GameThumbnail coverUrl={game.coverUrl} />
+              <GameThumbnail coverUrl={game.coverUrl} detailsOrigin={game.id} />
             </Cell>
             <Cell className={styles.cell}>
               <span className={styles.name}>
