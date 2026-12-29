@@ -1,5 +1,5 @@
 import {useQuery} from '@tanstack/react-query';
-import {useState} from 'react';
+import {Fragment, useState} from 'react';
 import {
   Dialog,
   Heading,
@@ -16,6 +16,7 @@ import {Button} from '../../components/button';
 import {Icon} from '../../components/icon';
 import {IconButton} from '../../components/icon-button';
 import {PlainTooltip} from '../../components/plain-tooltip';
+import {useLastDefined} from '../../components/use-last-defined';
 import {messages} from '../../messages';
 import {FavoriteButton} from '../games/favorite-button';
 import {GameCover, GameThumbnail} from '../games/game-cover';
@@ -230,12 +231,15 @@ export function GameDetailsDialog() {
   const openGameId = useGameDetailsStore(state => state.openGameId);
   const {isEditing, stopEditing, closeGameDetails} = useGameDetailsStore();
   const games = useQuery(gamesQuery);
-  const game = games.data?.find(candidate => candidate.id === openGameId);
+  const openGame = games.data?.find(candidate => candidate.id === openGameId);
+  const game = useLastDefined(openGame);
 
   return (
     <ModalOverlay
       className={styles.overlay}
-      isOpen={game !== undefined}
+      isOpen={openGame !== undefined}
+      // While it closes, a second press must not reach its buttons.
+      inert={openGame === undefined}
       onOpenChange={isOpen => {
         if (isOpen) {
           return;
@@ -250,10 +254,10 @@ export function GameDetailsDialog() {
       <Modal className={styles.modal}>
         <Dialog className={styles.dialog}>
           {game !== undefined && (
-            <>
+            <Fragment key={game.id}>
               <GameBackdrop game={game} />
               {isEditing ? <GameEditor game={game} /> : <GameDetails game={game} />}
-            </>
+            </Fragment>
           )}
         </Dialog>
       </Modal>

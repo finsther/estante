@@ -16,8 +16,16 @@
   flex-direction: column;
   background: var(--md-sys-color-surface);
   outline: none;
-  animation: dialog-enter var(--md-sys-motion-duration-medium4)
+}
+
+.modal[data-entering] {
+  animation: details-enter var(--md-sys-motion-duration-medium4)
     var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.modal[data-exiting] {
+  animation: details-exit var(--md-sys-motion-duration-short4)
+    var(--md-sys-motion-easing-emphasized-accelerate) forwards;
 }
 
 .backdrop {
@@ -261,8 +269,15 @@
   }
 }
 
-@keyframes dialog-enter {
+@keyframes details-enter {
   from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes details-exit {
+  to {
     opacity: 0;
     transform: translateY(24px);
   }

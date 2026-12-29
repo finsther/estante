@@ -20,8 +20,13 @@ test('groups games in a collection, filters Biblioteca by it and keeps it after 
   await details.getByRole('button', {name: 'Nueva colección'}).click();
   const newCollection = mainWindow.getByRole('dialog', {name: 'Nueva colección'});
   await newCollection.getByRole('textbox', {name: 'Nombre'}).fill('Pendientes');
-  await newCollection.getByRole('button', {name: 'Crear'}).click();
-  await expect(details.getByRole('button', {name: 'Pendientes', pressed: true})).toBeVisible();
+  // The presses after the first one find the dialog closing.
+  for (let press = 0; press < 3; press += 1) {
+    await mainWindow.keyboard.press('Enter');
+  }
+  await expect(newCollection).toBeHidden();
+  await expect(details.getByRole('button', {name: 'Pendientes', pressed: true})).toHaveCount(1);
+  await expect(details.getByRole('button', {name: 'Nueva colección'})).toBeFocused();
   await details.getByRole('button', {name: 'Cerrar detalles'}).click();
 
   await games.getByRole('row', {name: /Hades/}).hover();

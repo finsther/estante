@@ -9,7 +9,7 @@ import {
   ToggleButton,
 } from 'react-aria-components';
 import {expect, it, vi} from 'vitest';
-import {pressFocusedElement} from './focus-navigation';
+import {closeTopLayer, pressFocusedElement} from './focus-navigation';
 
 it('presses buttons and links once', () => {
   const onPress = vi.fn();
@@ -64,4 +64,29 @@ it('opens a menu on its first item', async () => {
 
   expect(onAction).toHaveBeenCalledOnce();
   expect(onAction.mock.calls[0]?.[0]).toBe('searchAgain');
+});
+
+it('closes only the top layer while a tooltip fades away', async () => {
+  const pressedKeys: string[] = [];
+  render(
+    <>
+      <button
+        type="button"
+        onKeyDown={event => {
+          pressedKeys.push(event.key);
+        }}
+      >
+        Cerrar
+      </button>
+      <div role="tooltip" data-exiting="true">
+        Cerrar detalles
+      </div>
+    </>,
+  );
+  screen.getByRole('button', {name: 'Cerrar'}).focus();
+
+  closeTopLayer();
+  await new Promise(requestAnimationFrame);
+
+  expect(pressedKeys).toEqual(['Escape']);
 });

@@ -5,3 +5,25 @@
   color: var(--md-sys-color-inverse-on-surface);
   font: var(--md-sys-typescale-body-small);
 }
+
+.plain-tooltip[data-entering] {
+  animation: tooltip-enter var(--md-sys-motion-duration-short3)
+    var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.plain-tooltip[data-exiting] {
+  animation: tooltip-exit var(--md-sys-motion-duration-short2) linear forwards;
+}
+
+@keyframes tooltip-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes tooltip-exit {
+  to {
+    opacity: 0;
+  }
+}

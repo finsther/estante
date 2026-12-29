@@ -11,6 +11,11 @@
     var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
+.popover[data-exiting] {
+  animation: menu-exit var(--md-sys-motion-duration-short3)
+    var(--md-sys-motion-easing-emphasized-accelerate) forwards;
+}
+
 .menu {
   outline: none;
 }
@@ -41,6 +46,13 @@
 .item-icon {
   font-size: 20px;
   color: var(--md-sys-color-on-surface-variant);
+}
+
+@keyframes menu-exit {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
 }
 
 @keyframes menu-enter {

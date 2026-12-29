@@ -2,11 +2,12 @@ import {useMutation} from '@tanstack/react-query';
 import {useState} from 'react';
 import {COLLECTION_NAME_MAXIMUM_LENGTH} from '../../../shared/model/game-collection';
 import type {Result} from '../../../shared/result';
-import {FormDialog} from '../../components/form-dialog';
+import {DialogForm} from '../../components/dialog-form';
+import {ModalDialog} from '../../components/modal-dialog';
 import {TextField} from '../../components/text-field';
 import {messages} from '../../messages';
 
-interface CollectionNameDialogProperties {
+interface CollectionNameFormProperties {
   title: string;
   submitLabel: string;
   initialName: string;
@@ -14,13 +15,13 @@ interface CollectionNameDialogProperties {
   onClose: () => void;
 }
 
-export function CollectionNameDialog({
+function CollectionNameForm({
   title,
   submitLabel,
   initialName,
   saveName,
   onClose,
-}: CollectionNameDialogProperties) {
+}: CollectionNameFormProperties) {
   const [name, setName] = useState(initialName);
   const save = useMutation({
     mutationFn: saveName,
@@ -32,7 +33,7 @@ export function CollectionNameDialog({
   });
 
   return (
-    <FormDialog
+    <DialogForm
       title={title}
       cancelLabel={messages.collections.cancel}
       submitLabel={submitLabel}
@@ -55,6 +56,22 @@ export function CollectionNameDialog({
           save.reset();
         }}
       />
-    </FormDialog>
+    </DialogForm>
+  );
+}
+
+interface CollectionNameDialogProperties extends CollectionNameFormProperties {
+  isOpen: boolean;
+}
+
+export function CollectionNameDialog({
+  isOpen,
+  onClose,
+  ...collectionName
+}: CollectionNameDialogProperties) {
+  return (
+    <ModalDialog isOpen={isOpen} onClose={onClose}>
+      <CollectionNameForm {...collectionName} onClose={onClose} />
+    </ModalDialog>
   );
 }

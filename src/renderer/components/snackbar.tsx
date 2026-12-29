@@ -1,7 +1,9 @@
 import {useEffect, useState, type CSSProperties} from 'react';
 import {Button} from 'react-aria-components';
+import {prefersReducedMotion} from './prefers-reduced-motion';
 import styles from './snackbar.module.css';
 import {useSnackbarStore} from './snackbar-store';
+import {useLastDefined} from './use-last-defined';
 
 const MILLISECONDS_PER_SECOND = 1000;
 const visibleSeconds = 4;
@@ -40,7 +42,11 @@ export function Snackbar() {
   const messageNumber = useSnackbarStore(state => state.messageNumber);
   const dismiss = useSnackbarStore(state => state.dismiss);
   const pressAction = useSnackbarStore(state => state.pressAction);
-  const seconds = message?.action === undefined ? visibleSeconds : visibleSecondsWithAction;
+  const shownMessage = useLastDefined(message);
+  const [goneMessageNumber, setGoneMessageNumber] = useState(messageNumber);
+  const isLeaving = message === undefined;
+  const isGone = goneMessageNumber === messageNumber || prefersReducedMotion();
+  const seconds = shownMessage?.action === undefined ? visibleSeconds : visibleSecondsWithAction;
 
   useEffect(() => {
     if (message === undefined) {
@@ -55,14 +61,24 @@ export function Snackbar() {
   return (
     // A top layer stays visible and readable while a modal dialog hides the rest of the window.
     <div className={styles.region} aria-live="polite" data-react-aria-top-layer>
-      {message !== undefined && (
-        <div key={messageNumber} className={styles.snackbar}>
-          <p className={styles.text}>{message.text}</p>
-          {message.action !== undefined && (
+      {shownMessage !== undefined && !(isLeaving && isGone) && (
+        <div
+          key={messageNumber}
+          className={styles.snackbar}
+          data-leaving={isLeaving || undefined}
+          inert={isLeaving}
+          onAnimationEnd={event => {
+            if (isLeaving && event.target === event.currentTarget) {
+              setGoneMessageNumber(messageNumber);
+            }
+          }}
+        >
+          <p className={styles.text}>{shownMessage.text}</p>
+          {shownMessage.action !== undefined && (
             <>
               <Countdown seconds={seconds} />
               <Button className={styles.action} onPress={pressAction}>
-                {message.action.label}
+                {shownMessage.action.label}
               </Button>
             </>
           )}

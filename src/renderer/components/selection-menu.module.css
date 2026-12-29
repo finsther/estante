@@ -14,6 +14,11 @@
     var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
+.popover[data-exiting] {
+  animation: menu-exit var(--md-sys-motion-duration-short3)
+    var(--md-sys-motion-easing-emphasized-accelerate) forwards;
+}
+
 .menu {
   outline: none;
 }
@@ -53,6 +58,13 @@
 
 .item[data-selected] .check-icon {
   visibility: visible;
+}
+
+@keyframes menu-exit {
+  to {
+    opacity: 0;
+    transform: scaleY(0.8);
+  }
 }
 
 @keyframes menu-enter {

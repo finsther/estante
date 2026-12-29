@@ -4,6 +4,7 @@ import type {LibraryBackup} from '../../../shared/model/library-backup';
 import {Button} from '../../components/button';
 import {ConfirmationDialog} from '../../components/confirmation-dialog';
 import {useSnackbarStore} from '../../components/snackbar-store';
+import {useLastDefined} from '../../components/use-last-defined';
 import {messages} from '../../messages';
 import styles from './settings-screen.module.css';
 
@@ -13,6 +14,7 @@ export function LibraryBackupCard() {
   const queryClient = useQueryClient();
   const showMessage = useSnackbarStore(state => state.showMessage);
   const [chosenBackup, setChosenBackup] = useState<LibraryBackup>();
+  const shownBackup = useLastDefined(chosenBackup);
   const saveBackup = useMutation({
     mutationFn: () => window.estante.saveLibraryBackup(),
     onSuccess: result => {
@@ -86,10 +88,8 @@ export function LibraryBackupCard() {
           restoreBackup.mutate();
         }}
       >
-        {chosenBackup && (
-          <p>
-            {backupMessages.confirmation.contents(chosenBackup.savedAt, chosenBackup.gameCount)}
-          </p>
+        {shownBackup && (
+          <p>{backupMessages.confirmation.contents(shownBackup.savedAt, shownBackup.gameCount)}</p>
         )}
         <p>{backupMessages.confirmation.warning}</p>
       </ConfirmationDialog>

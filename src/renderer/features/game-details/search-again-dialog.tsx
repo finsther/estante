@@ -2,11 +2,8 @@ import {useQuery} from '@tanstack/react-query';
 import {useEffect, useRef, useState} from 'react';
 import {
   Button as AriaButton,
-  Dialog,
   Heading,
   Input,
-  Modal,
-  ModalOverlay,
   RadioButton,
   RadioField,
   RadioGroup,
@@ -16,6 +13,7 @@ import type {GameSummary, MetadataProviderId} from '../../../shared/model/game';
 import {queryKeys} from '../../api/query-keys';
 import {Button} from '../../components/button';
 import {Icon} from '../../components/icon';
+import {ModalDialog} from '../../components/modal-dialog';
 import {messages} from '../../messages';
 import styles from './search-again-dialog.module.css';
 import {useChooseProviderGame} from './use-choose-provider-game';
@@ -182,21 +180,8 @@ interface SearchAgainDialogProperties extends SearchAgainProperties {
 
 export function SearchAgainDialog({isOpen, onClose, ...searchAgain}: SearchAgainDialogProperties) {
   return (
-    <ModalOverlay
-      className={styles.overlay}
-      isOpen={isOpen}
-      isDismissable
-      onOpenChange={shouldOpen => {
-        if (!shouldOpen) {
-          onClose();
-        }
-      }}
-    >
-      <Modal className={styles.modal}>
-        <Dialog className={styles.dialog}>
-          <SearchAgain {...searchAgain} onClose={onClose} />
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    <ModalDialog size="large" isOpen={isOpen} isDismissable onClose={onClose}>
+      <SearchAgain {...searchAgain} onClose={onClose} />
+    </ModalDialog>
   );
 }

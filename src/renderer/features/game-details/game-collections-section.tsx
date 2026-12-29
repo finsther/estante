@@ -52,17 +52,16 @@ export function GameCollectionsSection({gameId}: {gameId: number}) {
           {messages.collections.create}
         </Button>
       </div>
-      {isCreating && (
-        <CollectionNameDialog
-          title={messages.collections.create}
-          submitLabel={messages.collections.confirmCreate}
-          initialName=""
-          saveName={name => window.estante.createGameCollection({gameId, name})}
-          onClose={() => {
-            setIsCreating(false);
-          }}
-        />
-      )}
+      <CollectionNameDialog
+        isOpen={isCreating}
+        title={messages.collections.create}
+        submitLabel={messages.collections.confirmCreate}
+        initialName=""
+        saveName={name => window.estante.createGameCollection({gameId, name})}
+        onClose={() => {
+          setIsCreating(false);
+        }}
+      />
     </section>
   );
 }

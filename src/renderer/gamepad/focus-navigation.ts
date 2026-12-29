@@ -33,6 +33,10 @@ function isBehindAnotherLayer(element: Element): boolean {
   return element.closest('[inert], [aria-hidden="true"]') !== null;
 }
 
+function isClosing(element: Element): boolean {
+  return element.closest('[data-exiting]') !== null;
+}
+
 function isInsideCollectionItem(element: Element): boolean {
   return element.parentElement?.closest(collectionItemSelector) != null;
 }
@@ -42,6 +46,7 @@ function canTakeFocus(element: HTMLElement): boolean {
     (element.matches(collectionItemSelector) || element.tabIndex >= 0) &&
     !element.matches(':disabled, [aria-disabled="true"]') &&
     !isBehindAnotherLayer(element) &&
+    !isClosing(element) &&
     !isInsideCollectionItem(element) &&
     element.checkVisibility({visibilityProperty: true})
   );
@@ -176,7 +181,7 @@ function pressEscape(): void {
 }
 
 export function closeTopLayer(): void {
-  const isTooltipShown = document.querySelector('[role="tooltip"]') !== null;
+  const isTooltipShown = document.querySelector('[role="tooltip"]:not([data-exiting])') !== null;
   pressEscape();
   // A tooltip keeps the first Escape for itself, so the layer under it needs another one.
   if (isTooltipShown) {
