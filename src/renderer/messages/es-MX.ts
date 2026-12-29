@@ -379,6 +379,24 @@ export const spanishMexicoMessages = {
     scrollBackward: 'Desplazar a la izquierda',
     scrollForward: 'Desplazar a la derecha',
   },
+  onScreenKeyboard: {
+    title: 'Teclado en pantalla',
+    letterRows: ['1234567890áé', 'qwertyuiopíó', 'asdfghjklñúü', 'zxcvbnm,.¿?'],
+    showPage: {letters: 'Ver letras', symbols: 'Ver símbolos'},
+    capitals: {
+      off: 'Mayúsculas',
+      next: 'Mayúsculas: siguiente letra',
+      locked: 'Mayúsculas: fijas',
+    },
+    actions: {
+      moveCaretBack: 'Mover el cursor a la izquierda',
+      moveCaretForward: 'Mover el cursor a la derecha',
+      insertSpace: 'Espacio',
+      insertLineBreak: 'Nueva línea',
+      erase: 'Borrar',
+      finish: 'Listo',
+    },
+  },
   homeSearch: {
     open: 'Buscar en tu biblioteca',
     placeholder: 'Título, género, estudio o año',

@@ -43,7 +43,8 @@
   overflow: auto;
 
   /* The space at the side goes inside, so the scroll bar stays at the edge of the window. */
-  padding: 0 var(--spacing-6) var(--spacing-8) 0;
+  padding: 0 var(--spacing-6) calc(var(--spacing-8) + var(--on-screen-keyboard-height, 0px)) 0;
+  scroll-padding-bottom: calc(var(--spacing-8) + var(--on-screen-keyboard-height, 0px));
 }
 
 @keyframes page-enter {

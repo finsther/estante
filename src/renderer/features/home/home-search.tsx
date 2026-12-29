@@ -53,7 +53,7 @@ function panelStyle({left, top, width, maxHeight, barWidth}: PanelPlacement): CS
     left,
     top,
     width,
-    maxHeight,
+    maxHeight: `calc(${String(maxHeight)}px - var(--on-screen-keyboard-height, 0px))`,
     '--search-bar-width': `${String(barWidth)}px`,
   } as CSSProperties;
 }

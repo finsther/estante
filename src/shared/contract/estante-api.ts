@@ -113,6 +113,12 @@ export interface EstanteApi {
   getApplicationUpdate(): Promise<ResponseOf<RequestChannels['getApplicationUpdate']>>;
   checkForApplicationUpdate(): Promise<ResponseOf<RequestChannels['checkForApplicationUpdate']>>;
   installApplicationUpdate(): Promise<ResponseOf<RequestChannels['installApplicationUpdate']>>;
+  insertText(
+    request: RequestOf<RequestChannels['insertText']>,
+  ): Promise<ResponseOf<RequestChannels['insertText']>>;
+  pressEditingKey(
+    request: RequestOf<RequestChannels['pressEditingKey']>,
+  ): Promise<ResponseOf<RequestChannels['pressEditingKey']>>;
   onLibraryChanged(listener: () => void): Unsubscribe;
   onScanProgressed(
     listener: (progress: PayloadOf<typeof eventChannels.scanProgressed>) => void,

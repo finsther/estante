@@ -45,6 +45,8 @@ export const requestChannelNames = {
   getApplicationUpdate: 'application.getUpdate',
   checkForApplicationUpdate: 'application.checkForUpdate',
   installApplicationUpdate: 'application.installUpdate',
+  insertText: 'typing.insertText',
+  pressEditingKey: 'typing.pressEditingKey',
 } as const;
 
 export const eventChannelNames = {

@@ -101,8 +101,19 @@ Estante can be used with a controller that reports the [standard layout](https:/
 | D-pad or left stick | Moves the focus to the closest element in that direction |
 | A                   | Presses the focused element                              |
 | B                   | Closes the open dialog or menu, or goes back to Inicio   |
+| Y                   | Opens the on-screen keyboard for the focused text field  |
 
-Estante only listens to the controller while its window is in front, so it never moves behind a game. Typing a text and choosing a file still need a keyboard or a mouse.
+A opens the on-screen keyboard too, except in the search of Inicio once it shows a result, where it opens that game. While the keyboard is open:
+
+| Control | What it does                               |
+| ------- | ------------------------------------------ |
+| A       | Types the highlighted key                  |
+| X       | Deletes the character before the cursor    |
+| Y       | Types a space                              |
+| LB / RB | Moves the cursor                           |
+| Menu, B | Closes the keyboard and keeps what's typed |
+
+Estante only listens to the controller while its window is in front, so it never moves behind a game. Choosing a file still needs a keyboard or a mouse.
 
 ## Scripts
 
@@ -171,6 +182,7 @@ src/
     features/    One folder per screen or feature
     components/  Shared React Aria components
     gamepad/     Focus movement with a controller
+    on-screen-keyboard/  Typing with a controller
     api/         Queries and main-process events
     messages/    Interface text, one file per language
     theme/       Generated tokens, global styles and the dynamic color scheme
