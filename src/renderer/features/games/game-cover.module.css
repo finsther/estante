@@ -15,12 +15,12 @@
   object-fit: cover;
 }
 
-.cover-image {
-  transition: opacity var(--md-sys-motion-duration-medium2);
+.cover-image[data-loading='pending'] {
+  opacity: 0;
 }
 
-.cover-image[data-loading] {
-  opacity: 0;
+.cover-image[data-loading='justFinished'] {
+  animation: cover-appear var(--md-sys-motion-duration-medium2);
 }
 
 .placeholder-icon {
@@ -72,4 +72,10 @@
 .thumbnail-icon {
   color: var(--md-sys-color-on-surface-variant);
   font-size: 20px;
+}
+
+@keyframes cover-appear {
+  from {
+    opacity: 0;
+  }
 }

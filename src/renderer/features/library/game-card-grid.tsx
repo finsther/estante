@@ -4,6 +4,7 @@ import {classNames} from '../../components/class-names';
 import {Icon} from '../../components/icon';
 import {IconButton} from '../../components/icon-button';
 import {messages} from '../../messages';
+import {animateLaunch} from '../games/animate-launch';
 import {FavoriteButton} from '../games/favorite-button';
 import {GameCover} from '../games/game-cover';
 import {StoreIcon} from '../games/store-icon';
@@ -53,7 +54,12 @@ export function GameCardGrid({
           textValue={messages.library.showInHome(game.name)}
           data-featured={game.id === featuredGameId || undefined}
         >
-          <GameCover gameName={game.name} coverUrl={game.coverUrl} className={styles.cover} />
+          <GameCover
+            gameName={game.name}
+            coverUrl={game.coverUrl}
+            detailsOrigin={game.id}
+            className={styles.cover}
+          />
           <span className={styles.badges}>
             {game.id === featuredGameId && (
               <span className={classNames(styles.badge, styles.featuredBadge)}>
@@ -77,7 +83,8 @@ export function GameCardGrid({
               variant="filled"
               iconName="play_arrow"
               aria-label={messages.games.playGame(game.name)}
-              onPress={() => {
+              onPress={event => {
+                animateLaunch(event.target);
                 onPlay(game);
               }}
             />

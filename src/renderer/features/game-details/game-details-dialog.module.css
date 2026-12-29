@@ -14,13 +14,7 @@
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  background: var(--md-sys-color-surface);
   outline: none;
-}
-
-.modal[data-entering] {
-  animation: details-enter var(--md-sys-motion-duration-medium4)
-    var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
 .modal[data-exiting] {
@@ -33,7 +27,9 @@
   inset: 0;
   z-index: -1;
   overflow: hidden;
+  background: var(--md-sys-color-surface);
   pointer-events: none;
+  animation: fade-in var(--md-sys-motion-duration-short4) linear;
 }
 
 .backdrop::before {
@@ -75,6 +71,7 @@
   gap: var(--spacing-1);
   height: 64px;
   padding: 0 var(--spacing-4) 0 var(--spacing-2);
+  animation: fade-in var(--md-sys-motion-duration-medium2) linear;
 }
 
 .dialog-title {
@@ -107,15 +104,19 @@
 
   position: sticky;
   top: var(--spacing-4);
+  z-index: 1;
   flex: none;
   height: min(68vh, 600px);
   border-radius: var(--md-sys-shape-corner-extra-large);
   box-shadow: var(--shadow-level3);
 }
 
-.information {
+.information,
+.editor {
   width: 520px;
   min-width: 0;
+  animation: content-enter var(--md-sys-motion-duration-medium4)
+    var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
 .heading {
@@ -127,6 +128,7 @@
   top: 50%;
   left: 50%;
   translate: -50% 0;
+  animation: fade-in var(--md-sys-motion-duration-medium4) linear;
 }
 
 .small-cover {
@@ -165,8 +167,6 @@
 .editor {
   display: grid;
   gap: var(--spacing-6);
-  width: 520px;
-  min-width: 0;
 }
 
 /* Lines the button's icon up with the fields. */
@@ -269,7 +269,13 @@
   }
 }
 
-@keyframes details-enter {
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes content-enter {
   from {
     opacity: 0;
     transform: translateY(24px);

@@ -14,6 +14,7 @@ import {Icon} from '../../components/icon';
 import {IconButton} from '../../components/icon-button';
 import {useCurrentTime} from '../../components/use-current-time';
 import {messages} from '../../messages';
+import {animateLaunch} from '../games/animate-launch';
 import {FavoriteButton} from '../games/favorite-button';
 import {GameThumbnail} from '../games/game-cover';
 import {StoreIcon} from '../games/store-icon';
@@ -191,7 +192,8 @@ export function GameTable({
                   variant="filled"
                   iconName="play_arrow"
                   aria-label={messages.games.playGame(game.name)}
-                  onPress={() => {
+                  onPress={event => {
+                    animateLaunch(event.target);
                     onPlay(game);
                   }}
                 />

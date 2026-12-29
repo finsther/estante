@@ -1,16 +1,16 @@
-import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
+import {useLayoutEffect, useRef, useState, type ReactNode, type Ref} from 'react';
 import {classNames} from '../../components/class-names';
 import {Icon} from '../../components/icon';
 import styles from './game-cover.module.css';
 
 function CoverImage({coverUrl}: {coverUrl: string}) {
   const imageReference = useRef<HTMLImageElement>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [loading, setLoading] = useState<'pending' | 'justFinished' | 'finished'>('pending');
 
-  // A cover that was already shown in another place is there from the start.
+  // A cover that is already shown in another place is there from the start.
   useLayoutEffect(() => {
     if (imageReference.current?.complete === true) {
-      setIsLoaded(true);
+      setLoading('finished');
     }
   }, []);
 
@@ -18,15 +18,19 @@ function CoverImage({coverUrl}: {coverUrl: string}) {
     <img
       ref={imageReference}
       className={classNames(styles.image, styles.coverImage)}
-      data-loading={!isLoaded || undefined}
+      data-loading={loading}
       src={coverUrl}
       alt=""
       draggable={false}
       onLoad={() => {
-        setIsLoaded(true);
+        setLoading(current => (current === 'pending' ? 'justFinished' : current));
       }}
     />
   );
+}
+
+export function coverSelector(gameId: number): string {
+  return `[data-cover-of-game="${String(gameId)}"]`;
 }
 
 interface GameCoverProperties {
@@ -34,12 +38,26 @@ interface GameCoverProperties {
   coverUrl: string | null;
   className?: string;
   children?: ReactNode;
+  // Where Detalles of this game opens from.
+  detailsOrigin?: number;
+  ref?: Ref<HTMLSpanElement>;
 }
 
 // Only the user picks a 2:3 cover, so until then the cover is a tonal tile with the title.
-export function GameCover({gameName, coverUrl, className, children}: GameCoverProperties) {
+export function GameCover({
+  gameName,
+  coverUrl,
+  className,
+  children,
+  detailsOrigin,
+  ref,
+}: GameCoverProperties) {
   return (
-    <span className={classNames(styles.cover, className)}>
+    <span
+      ref={ref}
+      className={classNames(styles.cover, className)}
+      data-cover-of-game={detailsOrigin}
+    >
       {coverUrl === null ? (
         <>
           <Icon name="add_photo_alternate" className={styles.placeholderIcon} />
