@@ -16,6 +16,7 @@
   mask-image: linear-gradient(to bottom, var(--md-sys-color-scrim) 45%, transparent);
 }
 
+/* Glass only sees what lies under the closest element with opacity, so here everything but the glass fades in. */
 .home {
   display: flex;
   flex: 1;
@@ -49,6 +50,10 @@
   align-items: flex-start;
   padding: var(--spacing-6) var(--spacing-6) var(--spacing-6) 0;
   animation: hero-enter 560ms var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.hero > :not(.actions) {
+  animation: fade-in 560ms var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
 .kicker-row {
@@ -122,6 +127,8 @@
 
 .how-it-works {
   padding: 0 var(--spacing-6) var(--spacing-8) 0;
+  animation: fade-in var(--md-sys-motion-duration-medium4)
+    var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
 .how-it-works-heading {
@@ -220,14 +227,18 @@
 
 @keyframes hero-enter {
   from {
-    opacity: 0;
     transform: translateY(20px);
   }
 }
 
 @keyframes home-enter {
   from {
-    opacity: 0;
     transform: translateY(12px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }

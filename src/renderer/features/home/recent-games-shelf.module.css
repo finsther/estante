@@ -1,5 +1,7 @@
 .recent-games {
   flex: none;
+  animation: fade-in var(--md-sys-motion-duration-medium4)
+    var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
 .heading {
@@ -185,5 +187,11 @@
   .cover-item,
   .whole-library-link {
     flex-basis: 176px;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
