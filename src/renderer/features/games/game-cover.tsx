@@ -1,7 +1,33 @@
-import type {ReactNode} from 'react';
+import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {classNames} from '../../components/class-names';
 import {Icon} from '../../components/icon';
 import styles from './game-cover.module.css';
+
+function CoverImage({coverUrl}: {coverUrl: string}) {
+  const imageReference = useRef<HTMLImageElement>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  // A cover that was already shown in another place is there from the start.
+  useLayoutEffect(() => {
+    if (imageReference.current?.complete === true) {
+      setIsLoaded(true);
+    }
+  }, []);
+
+  return (
+    <img
+      ref={imageReference}
+      className={classNames(styles.image, styles.coverImage)}
+      data-loading={!isLoaded || undefined}
+      src={coverUrl}
+      alt=""
+      draggable={false}
+      onLoad={() => {
+        setIsLoaded(true);
+      }}
+    />
+  );
+}
 
 interface GameCoverProperties {
   gameName: string;
@@ -20,7 +46,7 @@ export function GameCover({gameName, coverUrl, className, children}: GameCoverPr
           <span className={styles.title}>{gameName}</span>
         </>
       ) : (
-        <img className={styles.image} src={coverUrl} alt="" draggable={false} />
+        <CoverImage key={coverUrl} coverUrl={coverUrl} />
       )}
       {children}
     </span>
@@ -38,7 +64,7 @@ export function GameThumbnail({coverUrl, className}: GameThumbnailProperties) {
       {coverUrl === null ? (
         <Icon name="image" className={styles.thumbnailIcon} />
       ) : (
-        <img className={styles.image} src={coverUrl} alt="" draggable={false} />
+        <CoverImage key={coverUrl} coverUrl={coverUrl} />
       )}
     </span>
   );
