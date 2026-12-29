@@ -1,18 +1,23 @@
 import {render, screen} from '@testing-library/react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import * as motion from '../../components/prefers-reduced-motion';
-import {useCardMovement} from './use-card-movement';
+import {useGameMovement} from './use-game-movement';
 
 const CARD_HEIGHT = 100;
 const VISIBLE_HEIGHT = 250;
 const prefersReducedMotion = vi.spyOn(motion, 'prefersReducedMotion');
 const animate = vi.fn();
 
-function Cards({names}: {names: readonly string[]}) {
-  const gridReference = useCardMovement();
+interface CardsProperties {
+  names: readonly string[];
+  appearance?: 'grow' | 'fade';
+}
+
+function Cards({names, appearance = 'grow'}: CardsProperties) {
+  const listReference = useGameMovement(appearance);
   return (
-    <div>
-      <div ref={gridReference}>
+    <div style={{overflowY: 'auto'}}>
+      <div ref={listReference}>
         {names.map(name => (
           <div key={name}>{name}</div>
         ))}
@@ -86,6 +91,16 @@ it('makes a card from outside the screen appear in its place', async () => {
   await changeCards(['Celeste', 'Hades', 'Inside', 'Portal', 'Tunic'], ['Celeste', 'Tunic']);
 
   expect(firstFrames()).toEqual({Tunic: {opacity: 0, scale: 0.9}});
+});
+
+it('only fades in a row from outside the screen', async () => {
+  const {rerender} = render(
+    <Cards names={['Celeste', 'Hades', 'Inside', 'Tunic']} appearance="fade" />,
+  );
+  rerender(<Cards names={['Tunic']} appearance="fade" />);
+  await Promise.resolve();
+
+  expect(firstFrames()).toEqual({Tunic: {opacity: 0}});
 });
 
 it('leaves the cards still without motion', async () => {

@@ -74,11 +74,12 @@ export function GameCover({
 interface GameThumbnailProperties {
   coverUrl: string | null;
   className?: string;
+  detailsOrigin?: number;
 }
 
-export function GameThumbnail({coverUrl, className}: GameThumbnailProperties) {
+export function GameThumbnail({coverUrl, className, detailsOrigin}: GameThumbnailProperties) {
   return (
-    <span className={classNames(styles.thumbnail, className)}>
+    <span className={classNames(styles.thumbnail, className)} data-cover-of-game={detailsOrigin}>
       {coverUrl === null ? (
         <Icon name="image" className={styles.thumbnailIcon} />
       ) : (
