@@ -1,4 +1,4 @@
-import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+import {onlineManager, QueryClientProvider} from '@tanstack/react-query';
 import {createMemoryHistory} from '@tanstack/react-router';
 import {act, render, screen, waitFor, within} from '@testing-library/react';
 import {userEvent} from '@testing-library/user-event';
@@ -11,6 +11,7 @@ import type {GameCollection} from '../shared/model/game-collection';
 import type {PlayHistory} from '../shared/model/play-history';
 import type {LibraryFolder, LibraryScanProgress} from '../shared/model/library-folder';
 import type {SystemSettings} from '../shared/model/system-settings';
+import {createQueryClient} from './api/create-query-client';
 import {Application} from './application';
 import {useSnackbarStore} from './components/snackbar-store';
 import {useGameDetailsStore} from './features/game-details/game-details-store';
@@ -309,7 +310,7 @@ const estanteApi: EstanteApi = {
 function renderApplication(path = '/'): void {
   const router = createApplicationRouter(createMemoryHistory({initialEntries: [path]}));
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={createQueryClient()}>
       <Application router={router} />
     </QueryClientProvider>,
   );
@@ -1337,6 +1338,31 @@ describe('Application', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', {name: 'Editar'}));
   });
 
+  it('keeps the data that arrives while a game is being edited', async () => {
+    games = [{...hades, ...uneditedInformation({name: 'hades-v1.2'})}];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    await userEvent.click(screen.getByRole('button', {name: 'Editar'}));
+    const name = screen.getByRole('textbox', {name: 'Nombre'});
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Mi Hades');
+
+    games = [hades];
+    act(() => {
+      for (const listener of libraryChangedListeners) {
+        listener();
+      }
+    });
+    await screen.findByDisplayValue('Supergiant Games');
+    await userEvent.click(screen.getByRole('button', {name: 'Guardar'}));
+
+    expect(editGameInformation).toHaveBeenCalledWith({
+      gameId: hades.id,
+      information: {...hades.originalInformation, name: 'Mi Hades'},
+      launchArguments: '',
+    });
+  });
+
   it('does not save a game without a name or with an incomplete year', async () => {
     games = [hades];
     renderApplication();
@@ -1691,6 +1717,19 @@ describe('Application', () => {
     expectInOrder(gameTable, 'rowheader', [/^Hollow Knight/, 'Celeste']);
     expect(within(gameTable).getByRole('gridcell', {name: '1 h y 30 min'})).toBeDefined();
     expect(within(gameTable).getAllByRole('gridcell', {name: 'Sin jugar'})).toHaveLength(2);
+  });
+
+  it('opens a game without a network', async () => {
+    onlineManager.setOnline(false);
+    onTestFinished(() => {
+      onlineManager.setOnline(true);
+    });
+    games = [celeste];
+    renderApplication();
+
+    await userEvent.click(await screen.findByRole('button', {name: 'Jugar'}));
+
+    expect(launchGame).toHaveBeenCalledWith({gameId: celeste.id});
   });
 
   it('says a game is already open instead of opening it twice', async () => {

@@ -69,3 +69,38 @@ test('adds a folder and finds the games inside it', async () => {
 
   await application.close();
 });
+
+test('keeps what was saved about the games of a removed folder for when it is added again', async () => {
+  const libraryFolderPath = await mkdtemp(join(tmpdir(), 'estante-games-'));
+  await createGameFile(libraryFolderPath, 'Celeste/Celeste.exe');
+  const application = await launchEstante();
+  const mainWindow = await application.firstWindow();
+  const navigationRail = mainWindow.getByRole('navigation', {name: 'Navegación principal'});
+
+  await choosePathInNextDialog(application, libraryFolderPath);
+  await navigationRail.getByRole('button', {name: 'Añadir juego'}).click();
+  await mainWindow.getByRole('menuitem', {name: 'Añadir carpeta de juegos'}).click();
+  await mainWindow.getByRole('button', {name: 'Detalles de Celeste'}).click();
+  const favorite = mainWindow
+    .getByRole('dialog', {name: 'Detalles del juego'})
+    .getByRole('button', {name: 'Favorito: Celeste'});
+  await favorite.click();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  await mainWindow.getByRole('button', {name: 'Cerrar detalles'}).click();
+
+  await navigationRail.getByRole('link', {name: 'Ajustes'}).click();
+  await mainWindow.getByRole('button', {name: `Quitar ${libraryFolderPath}`}).click();
+  const removedMessage = mainWindow.getByText('Se quitó la carpeta y sus juegos de tu biblioteca.');
+  await expect(removedMessage).toBeVisible();
+  await expect(removedMessage).toBeHidden({timeout: 15_000});
+  await navigationRail.getByRole('link', {name: 'Inicio'}).click();
+  await expect(mainWindow.getByRole('heading', {name: 'Empieza tu biblioteca'})).toBeVisible();
+
+  await choosePathInNextDialog(application, libraryFolderPath);
+  await navigationRail.getByRole('button', {name: 'Añadir juego'}).click();
+  await mainWindow.getByRole('menuitem', {name: 'Añadir carpeta de juegos'}).click();
+  await mainWindow.getByRole('button', {name: 'Detalles de Celeste'}).click();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+
+  await application.close();
+});

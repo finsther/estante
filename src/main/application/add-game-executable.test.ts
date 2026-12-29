@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, it} from 'vitest';
 import {createInMemoryLibrary} from '../testing/in-memory-library';
 import {addGameExecutable, type AddGameExecutableDependencies} from './add-game-executable';
+import {removeLibraryFolder} from './remove-library-folder';
 
 const addedAt = new Date('2026-12-16T10:00:00Z');
 
@@ -54,5 +55,22 @@ describe('addGameExecutable', () => {
     expect(library.games.list()).toMatchObject([
       {id: added.value.gameId, executablePath: '/games/Celeste/Launcher.exe'},
     ]);
+  });
+
+  it('brings back a game whose folder was removed', () => {
+    const libraryFolder = library.libraryFolders.add('/games', addedAt);
+    const gameId = library.games.addLocalGame({
+      libraryFolderId: libraryFolder.id,
+      gameFolderPath: '/games/Celeste',
+      executablePath: '/games/Celeste/Celeste.exe',
+      addedAt,
+    });
+    removeLibraryFolder(library, libraryFolder.id);
+
+    expect(addGameExecutable(dependencies, '/games/Celeste/Celeste.exe')).toEqual({
+      ok: true,
+      value: {gameId},
+    });
+    expect(library.games.list()).toMatchObject([{id: gameId}]);
   });
 });

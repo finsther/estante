@@ -6,5 +6,6 @@ export interface LibraryFolderRepository {
   findByPath(path: string): LibraryFolder | undefined;
   add(path: string, addedAt: Date): LibraryFolder;
   recordScan(id: number, scannedAt: Date, isFound: boolean): void;
+  // Its games leave the library, but everything saved about them stays for when they come back.
   removeWithItsGames(id: number): boolean;
 }

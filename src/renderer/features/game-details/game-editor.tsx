@@ -25,7 +25,9 @@ const FORM_ID = 'game-editor';
 export function GameEditor({game}: {game: GameSummary}) {
   const stopEditing = useGameDetailsStore(state => state.stopEditing);
   const editGameInformation = useEditGameInformation();
-  const [draft, setDraft] = useState(() => draftOf(game));
+  // Only what the user writes is kept, so data arriving meanwhile still reaches every other field.
+  const [changes, setChanges] = useState<Partial<GameInformationDraft>>({});
+  const draft = {...draftOf(game), ...changes};
   const [launchArguments, setLaunchArguments] = useState(game.launchArguments);
   const original = game.originalInformation;
   const hasName = draft.name.trim() !== '';
@@ -33,8 +35,8 @@ export function GameEditor({game}: {game: GameSummary}) {
   const canSaveLaunchArguments =
     launchArguments === null || launchArgumentsSchema.safeParse(launchArguments).success;
 
-  function change(changes: Partial<GameInformationDraft>): void {
-    setDraft({...draft, ...changes});
+  function change(newChanges: Partial<GameInformationDraft>): void {
+    setChanges({...changes, ...newChanges});
   }
 
   return (
@@ -139,7 +141,7 @@ export function GameEditor({game}: {game: GameSummary}) {
               iconName="restore"
               isDisabled={!hasEdits(original, informationFrom(draft, original))}
               onPress={() => {
-                setDraft(draftOf(original));
+                setChanges(draftOf(original));
               }}
             >
               {editorMessages.restore(game.metadata?.provider)}

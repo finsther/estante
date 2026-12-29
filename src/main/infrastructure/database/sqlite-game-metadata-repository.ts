@@ -31,6 +31,7 @@ export class SqliteGameMetadataRepository implements GameMetadataRepository {
       .where(
         and(
           eq(games.isHidden, false),
+          eq(games.isInstalled, true),
           or(
             isNull(providerData.gameId),
             and(

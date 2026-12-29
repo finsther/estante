@@ -212,6 +212,73 @@ describe('PlaytimeTracker', () => {
     expect(playtimeOfHades()?.sessionCount).toBe(1);
   });
 
+  it('does not count the hours the computer slept', () => {
+    tracker.watch(hadesId, hades);
+    playFor(10 * MINUTE);
+    vi.setSystemTime(Date.now() + 8 * 60 * MINUTE);
+
+    playFor(5 * MINUTE + PROCESS_CHECK_INTERVAL_IN_MILLISECONDS);
+    expect(tracker.runningGameIds()).toEqual([hadesId]);
+    closeGameFor(SESSION_GRACE_IN_MILLISECONDS);
+
+    expect(playtimeOfHades()).toMatchObject({totalMilliseconds: 15 * MINUTE, sessionCount: 2});
+  });
+
+  it('ends the session where the game was last seen when it is gone after sleeping', () => {
+    tracker.watch(hadesId, hades);
+    playFor(10 * MINUTE);
+    vi.setSystemTime(Date.now() + 8 * 60 * MINUTE);
+
+    closeGameFor(PROCESS_CHECK_INTERVAL_IN_MILLISECONDS);
+
+    expect(tracker.runningGameIds()).toEqual([]);
+    expect(playtimeOfHades()?.totalMilliseconds).toBe(10 * MINUTE);
+  });
+
+  it('does not count the sleep of a computer where the game had not been seen yet', () => {
+    tracker.watch(hadesId, hades);
+    vi.setSystemTime(Date.now() + 8 * 60 * MINUTE);
+
+    playFor(5 * MINUTE + PROCESS_CHECK_INTERVAL_IN_MILLISECONDS);
+    closeGameFor(SESSION_GRACE_IN_MILLISECONDS);
+
+    expect(playtimeOfHades()?.totalMilliseconds).toBe(5 * MINUTE);
+  });
+
+  it.each([
+    {moment: 'during a session', playedFirst: 10 * MINUTE},
+    {moment: 'before the game is seen', playedFirst: 0},
+  ])('never saves a session backwards when the clock is set back $moment', ({playedFirst}) => {
+    tracker.watch(hadesId, hades);
+    playFor(playedFirst);
+    vi.setSystemTime(Date.now() - 60 * MINUTE);
+
+    playFor(5 * MINUTE + PROCESS_CHECK_INTERVAL_IN_MILLISECONDS);
+    closeGameFor(SESSION_GRACE_IN_MILLISECONDS);
+
+    expect(playtimeOfHades()?.totalMilliseconds).toBe(playedFirst + 5 * MINUTE);
+    expect(library.sessions.list().every(({startedAt, endedAt}) => endedAt >= startedAt)).toBe(
+      true,
+    );
+  });
+
+  it('leaves out a session an earlier version saved backwards', () => {
+    library.sessions.start(hadesId, launchedAt, new Date(launchedAt.getTime() - MINUTE));
+
+    expect(playtimeOfHades()?.totalMilliseconds).toBe(0);
+    expect(library.sessions.list()).toEqual([]);
+  });
+
+  it('knows a game is running before its first check', () => {
+    expect(tracker.isRunning(hadesId)).toBe(false);
+    tracker.watch(hadesId, hades);
+    expect(tracker.isRunning(hadesId)).toBe(false);
+
+    runningProcesses = [explorer, hadesGame];
+
+    expect(tracker.isRunning(hadesId)).toBe(true);
+  });
+
   it('adds up every session and remembers the length of the last one', () => {
     tracker.watch(hadesId, hades);
     playFor(20 * MINUTE);

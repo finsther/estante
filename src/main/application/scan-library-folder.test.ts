@@ -7,6 +7,7 @@ import {SqliteLibraryFolderRepository} from '../infrastructure/database/sqlite-l
 import type {LibraryEvents} from '../ports/library-events';
 import type {LibraryFolderScanner} from '../ports/library-folder-scanner';
 import {addLibraryFolder} from './add-library-folder';
+import {removeLibraryFolder} from './remove-library-folder';
 import {createScanLibraryFolder, type ScanLibraryFolderDependencies} from './scan-library-folder';
 
 const scannedAt = new Date('2026-12-15T10:00:00Z');
@@ -127,6 +128,28 @@ describe('scanLibraryFolder', () => {
 
     expect(dependencies.libraryFolders.findById(libraryFolderId)?.isFound).toBe(false);
     expect(dependencies.games.list()).toHaveLength(1);
+  });
+
+  it('brings the games of a removed folder back with everything saved about them', async () => {
+    const scanner = scannerReturning({
+      isFound: true,
+      gameFolders: [gameFolder('Celeste', 'Celeste.exe'), gameFolder('Hades', 'Hades.exe')],
+    });
+    const scanLibraryFolder = createScanLibraryFolder({...dependencies, scanner});
+    const removedFolderId = addGamesFolder();
+    await scanLibraryFolder(removedFolderId);
+    const [celeste, hades] = dependencies.games.list();
+    dependencies.games.setFavorite(celeste?.id ?? 0, true);
+    dependencies.games.setHidden(hades?.id ?? 0, true);
+
+    removeLibraryFolder(dependencies, removedFolderId);
+    expect(dependencies.games.list()).toEqual([]);
+
+    const libraryFolderId = addGamesFolder();
+    await scanLibraryFolder(libraryFolderId);
+
+    expect(dependencies.games.list()).toEqual([{...celeste, isFavorite: true}]);
+    expect(dependencies.libraryFolders.findById(libraryFolderId)?.gameCount).toBe(1);
   });
 
   it('runs a single scan when the same folder is requested twice at once', async () => {

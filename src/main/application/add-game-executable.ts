@@ -21,7 +21,7 @@ export function addGameExecutable(
     .listStoreGames()
     .find(game => game.isInstalled && isInsideFolder(executablePath, game.gameFolderPath));
   const knownGame = storeGame ?? games.findLocalGameByFolder(gameFolderPath);
-  if (knownGame !== undefined && !knownGame.isHidden) {
+  if (knownGame?.isInstalled === true && !knownGame.isHidden) {
     return failure('gameAlreadyInLibrary');
   }
 
@@ -38,6 +38,9 @@ export function addGameExecutable(
     // Stores open their own games, so this leaves a store game as it was.
     games.changeExecutable(gameId, executablePath);
     games.setHidden(gameId, false);
+    if (!knownGame.isInstalled) {
+      games.bringBackLocalGames([gameId], null);
+    }
   }
   events.libraryChanged();
   return success({gameId});
