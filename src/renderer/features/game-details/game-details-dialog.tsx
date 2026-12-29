@@ -18,6 +18,7 @@ import {IconButton} from '../../components/icon-button';
 import {PlainTooltip} from '../../components/plain-tooltip';
 import {useLastDefined} from '../../components/use-last-defined';
 import {messages} from '../../messages';
+import {animateLaunch} from '../games/animate-launch';
 import {FavoriteButton} from '../games/favorite-button';
 import {GameCover, GameThumbnail} from '../games/game-cover';
 import {useChooseGameImage} from '../games/use-chosen-game-image';
@@ -31,6 +32,7 @@ import {GameActivity, GameInformation} from './game-information';
 import {GameEditor} from './game-editor';
 import {GameImagesSection} from './game-images-section';
 import {useGameDetailsStore} from './game-details-store';
+import {useCoverEntrance} from './use-cover-entrance';
 import {useChangeGameExecutable} from './use-change-game-executable';
 import {SearchAgainDialog} from './search-again-dialog';
 import {METADATA_PROVIDER} from './metadata-provider';
@@ -57,6 +59,7 @@ function GameDetails({game}: {game: GameSummary}) {
   const changeExecutable = useChangeGameExecutable();
   const removeGame = useRemoveGame();
   const chooseImage = useChooseGameImage();
+  const coverReference = useCoverEntrance(game.id, !hasStoppedEditing);
   const [isSearchAgainOpen, setIsSearchAgainOpen] = useState(false);
   const storeName = messages.stores[game.store];
 
@@ -111,7 +114,8 @@ function GameDetails({game}: {game: GameSummary}) {
         <Button
           variant="filled"
           iconName={isRunning ? 'sports_esports' : 'play_arrow'}
-          onPress={() => {
+          onPress={event => {
+            animateLaunch(event.target);
             launchGame.mutate(game);
           }}
         >
@@ -119,7 +123,12 @@ function GameDetails({game}: {game: GameSummary}) {
         </Button>
       </header>
       <div className={styles.body}>
-        <GameCover gameName={game.name} coverUrl={game.coverUrl} className={styles.cover}>
+        <GameCover
+          ref={coverReference}
+          gameName={game.name}
+          coverUrl={game.coverUrl}
+          className={styles.cover}
+        >
           {game.coverUrl === null && (
             <span className={styles.addCover}>
               <Button

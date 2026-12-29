@@ -8,6 +8,7 @@ import {ExpressiveShape} from '../../components/expressive-shape';
 import {Icon} from '../../components/icon';
 import {messages} from '../../messages';
 import {useGameDetailsStore} from '../game-details/game-details-store';
+import {animateLaunch} from '../games/animate-launch';
 import {useFeaturedGameStore} from '../games/featured-game-store';
 import {MetadataSourceLink} from '../games/metadata-source-link';
 import {featuredGame, recentGames} from '../games/recent-games';
@@ -118,7 +119,8 @@ function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGame
         <HeroActionButton
           ref={playButtonReference}
           iconName={isRunning ? 'sports_esports' : 'play_arrow'}
-          onPress={() => {
+          onPress={event => {
+            animateLaunch(event.target);
             onPlay(game);
           }}
         >

@@ -1,12 +1,12 @@
 import type {ReactNode, Ref} from 'react';
-import {Button} from 'react-aria-components';
+import {Button, type PressEvent} from 'react-aria-components';
 import {ExpressiveShape} from '../../components/expressive-shape';
 import {Icon} from '../../components/icon';
 import styles from './hero-action-button.module.css';
 
 interface HeroActionButtonProperties {
   iconName: string;
-  onPress: () => void;
+  onPress: (event: PressEvent) => void;
   children: ReactNode;
   ref?: Ref<HTMLButtonElement>;
 }

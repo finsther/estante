@@ -127,7 +127,12 @@ export function RecentGamesShelf({
           >
             {game => (
               <ListBoxItem className={styles.coverItem} textValue={game.name}>
-                <GameCover gameName={game.name} coverUrl={game.coverUrl} className={styles.cover}>
+                <GameCover
+                  gameName={game.name}
+                  coverUrl={game.coverUrl}
+                  detailsOrigin={game.id}
+                  className={styles.cover}
+                >
                   {game.achievementProgress !== null &&
                     game.achievementProgress.achievedCount > 0 && (
                       <AchievementProgressBar
