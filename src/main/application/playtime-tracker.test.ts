@@ -14,6 +14,7 @@ const launchedAt = new Date('2026-12-21T20:00:00Z');
 const hades = {
   store: 'local',
   executablePath: 'D:\\Juegos\\Hades\\Hades.exe',
+  launchArguments: '',
   gameFolderPath: 'D:\\Juegos\\Hades',
 } as const;
 const hadesInSteam = {
@@ -249,6 +250,7 @@ describe('gameProcessMatcher', () => {
     const isRootGame = gameProcessMatcher({
       store: 'local',
       executablePath: 'E:\\Juego.exe',
+      launchArguments: '',
       gameFolderPath: 'E:\\',
     });
 

@@ -30,6 +30,7 @@ describe('game actions', () => {
     expect(library.games.findLaunchDetails(gameId)).toEqual({
       store: 'local',
       executablePath: '/games/Celeste/bin/Celeste.exe',
+      launchArguments: '',
       gameFolderPath: '/games/Celeste',
     });
     expect(library.libraryChanged).toHaveBeenCalledOnce();

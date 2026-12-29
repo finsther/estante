@@ -82,6 +82,7 @@ export class SqliteGameRepository implements GameRepository {
           store: games.store,
           storeName: games.storeName,
           executablePath: gameLaunch.executablePath,
+          savedLaunchArguments: gameLaunch.launchArguments,
           gameFolderPath: gameLaunch.gameFolderPath,
           addedAt: games.addedAt,
           isFavorite: games.isFavorite,
@@ -141,6 +142,7 @@ export class SqliteGameRepository implements GameRepository {
             providerCoverFileName,
             storeName,
             storedEdits,
+            savedLaunchArguments,
             ...game
           }) => {
             // Metadata saved by an older version may not fit today's shape; the game still shows by its own name.
@@ -166,6 +168,7 @@ export class SqliteGameRepository implements GameRepository {
                 gameInformationEditsSchema.catch({}).parse(storedEdits ?? {}),
               ),
               originalInformation,
+              launchArguments: game.executablePath === null ? null : savedLaunchArguments,
               metadata: providerGame && {
                 provider: providerGame.provider,
                 rating: providerGame.rating,
@@ -224,6 +227,7 @@ export class SqliteGameRepository implements GameRepository {
         store: games.store,
         storeGameId: games.storeGameId,
         executablePath: gameLaunch.executablePath,
+        launchArguments: gameLaunch.launchArguments,
         gameFolderPath: gameLaunch.gameFolderPath,
       })
       .from(gameLaunch)
@@ -233,11 +237,13 @@ export class SqliteGameRepository implements GameRepository {
     if (launch === undefined) {
       return undefined;
     }
-    const {store, storeGameId, executablePath, gameFolderPath} = launch;
+    const {store, storeGameId, executablePath, launchArguments, gameFolderPath} = launch;
     if (store !== LOCAL_STORE) {
       return {store, storeGameId, gameFolderPath};
     }
-    return executablePath === null ? undefined : {store, executablePath, gameFolderPath};
+    return executablePath === null
+      ? undefined
+      : {store, executablePath, launchArguments, gameFolderPath};
   }
 
   findLocalGameByFolder(gameFolderPath: string): LocalGameEntry | undefined {
@@ -337,6 +343,15 @@ export class SqliteGameRepository implements GameRepository {
     const {changes} = this.database
       .update(gameLaunch)
       .set({executablePath})
+      .where(and(eq(gameLaunch.gameId, gameId), isNotNull(gameLaunch.executablePath)))
+      .run();
+    return changes > 0;
+  }
+
+  changeLaunchArguments(gameId: number, launchArguments: string): boolean {
+    const {changes} = this.database
+      .update(gameLaunch)
+      .set({launchArguments})
       .where(and(eq(gameLaunch.gameId, gameId), isNotNull(gameLaunch.executablePath)))
       .run();
     return changes > 0;

@@ -51,6 +51,39 @@ test('edits the information of a game, keeps it after a restart and restores the
   await reopenedApplication.close();
 });
 
+test('keeps the launch parameters of a game after a restart', async () => {
+  const gameFolderPath = join(await mkdtemp(join(tmpdir(), 'estante-games-')), 'Celeste');
+  await mkdir(gameFolderPath);
+  const executablePath = join(gameFolderPath, 'Celeste.exe');
+  await writeFile(executablePath, '');
+  const userDataPath = await createUserDataFolder();
+  const launchArguments = String.raw`-profile "D:\Mis juegos\Celeste\perfil" -windowed`;
+
+  const application = await launchEstante(userDataPath);
+  const mainWindow = await application.firstWindow();
+  await choosePathInNextDialog(application, executablePath);
+  await mainWindow.getByRole('button', {name: 'Añadir un ejecutable'}).click();
+  await mainWindow.getByRole('button', {name: 'Detalles', exact: true}).click();
+  await mainWindow.getByRole('button', {name: 'Editar', exact: true}).click();
+  const field = mainWindow.getByRole('textbox', {name: 'Parámetros de inicio'});
+  await expect(field).toHaveValue('');
+  await field.fill(launchArguments);
+  await mainWindow.screenshot({path: 'test-results/launch-parameters.png', animations: 'disabled'});
+  await mainWindow.getByRole('button', {name: 'Guardar'}).click();
+  await expect(mainWindow.getByText('Cambios guardados.')).toBeVisible();
+  await expect(mainWindow.getByText('Editado por ti')).toBeHidden();
+  await application.close();
+
+  const reopenedApplication = await launchEstante(userDataPath);
+  const reopenedWindow = await reopenedApplication.firstWindow();
+  await reopenedWindow.getByRole('button', {name: 'Detalles', exact: true}).click();
+  await reopenedWindow.getByRole('button', {name: 'Editar', exact: true}).click();
+  await expect(reopenedWindow.getByRole('textbox', {name: 'Parámetros de inicio'})).toHaveValue(
+    launchArguments,
+  );
+  await reopenedApplication.close();
+});
+
 test('renames a Steam game and keeps its name after Steam is read again', async () => {
   const userDataPath = await createUserDataFolder();
   const steamFolderPath = await createSteamFolder([{appId: '100', name: 'Hollow Knight'}]);
@@ -67,6 +100,7 @@ test('renames a Steam game and keeps its name after Steam is read again', async 
   const mainWindow = await application.firstWindow();
   await mainWindow.getByRole('button', {name: 'Detalles', exact: true}).click();
   await mainWindow.getByRole('button', {name: 'Editar', exact: true}).click();
+  await expect(mainWindow.getByRole('textbox', {name: 'Parámetros de inicio'})).toBeHidden();
   await mainWindow.getByRole('textbox', {name: 'Nombre'}).fill('Mi caballero');
   await mainWindow.getByRole('button', {name: 'Guardar'}).click();
   await expect(mainWindow.getByRole('heading', {level: 3, name: 'Mi caballero'})).toBeVisible();

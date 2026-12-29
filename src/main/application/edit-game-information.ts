@@ -5,7 +5,7 @@ import type {GameRepository} from '../ports/game-repository';
 import type {LibraryEvents} from '../ports/library-events';
 
 export interface EditGameInformationDependencies {
-  readonly games: Pick<GameRepository, 'list'>;
+  readonly games: Pick<GameRepository, 'list' | 'changeLaunchArguments'>;
   readonly edits: GameEditRepository;
   readonly events: Pick<LibraryEvents, 'libraryChanged'>;
 }
@@ -15,9 +15,13 @@ export function editGameInformation(
   {games, edits, events}: EditGameInformationDependencies,
   gameId: number,
   written: GameInformation,
+  launchArguments?: string,
 ): Result<undefined, 'unknownGame'> {
   const game = games.list().find(({id}) => id === gameId);
   if (game === undefined) {
+    return failure('unknownGame');
+  }
+  if (launchArguments !== undefined && !games.changeLaunchArguments(gameId, launchArguments)) {
     return failure('unknownGame');
   }
   const changedFields = findEdits(game.originalInformation, written);

@@ -100,6 +100,8 @@ describe('SqliteLibraryBackups', () => {
   it('brings a library to another computer in a single file', async () => {
     const oldComputer = await createComputer('old');
     const {gameId, imageFileName} = await addPlayedGame(oldComputer, 'Celeste');
+    const launchArguments = String.raw`-profile "D:\Mis juegos\Celeste\perfil"`;
+    oldComputer.games.changeLaunchArguments(gameId, launchArguments);
     const [savedGame] = oldComputer.games.list();
     new SqliteGameCollectionRepository(oldComputer.database).add('Pendientes', gameId, savedAt);
     await oldComputer.backups.save(backupPath, savedAt);
@@ -118,6 +120,7 @@ describe('SqliteLibraryBackups', () => {
     const [restoredGame, ...otherGames] = newComputer.games.list();
     expect(otherGames).toEqual([]);
     expect(restoredGame).toEqual({...savedGame, id: restoredGame?.id});
+    expect(restoredGame?.launchArguments).toBe(launchArguments);
     expect(restoredGame?.playtime.totalMilliseconds).toBe(90 * 60_000);
     expect(new SqliteLibraryFolderRepository(newComputer.database).list()).toMatchObject([
       {path: '/games of Celeste', gameCount: 1},

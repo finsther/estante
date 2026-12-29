@@ -39,6 +39,12 @@ Every time it starts, Estante adds the games installed in Steam, Epic Games and 
 
 Epic Games and GOG do not document these places, so they may change without notice. In development, `ESTANTE_STEAM_FOLDER`, `ESTANTE_EPIC_MANIFESTS_FOLDER` and `ESTANTE_GOG_GAMES_KEY` point Estante at other ones.
 
+## Launch parameters
+
+**Detalles → Editar → Parámetros de inicio** holds what Estante passes to the executable of a game every time it opens it, written as after the path in a Windows shortcut, such as `-profile "D:\Games\My profile"`. They never go through a command interpreter. Steam, Epic Games and GOG open their own games, so theirs have no such field.
+
+A game that asks for administrator rights gets them too: Estante opens it through a temporary shortcut, because Windows only asks for permission when its shell opens the program.
+
 ## Language
 
 Estante speaks the first language of Windows it knows, Spanish or English, and English when it knows none. **Ajustes → Sistema → Idioma** changes it right away. In development, `ESTANTE_SYSTEM_LOCALE` stands in for the language of the system.
@@ -64,7 +70,7 @@ Estadísticas shows how much was played each day of a week or a month, how that 
 
 **Ajustes → Copia de seguridad** saves the whole library in one `.estante` file: games, playtime, marked achievements, edits, images and settings. The RAWG and IGDB keys stay out, because they are encrypted for one computer.
 
-Restoring replaces the current library, which is kept as `replaced-library.estante` in Estante's data folder (`%APPDATA%\Estante`) and can be restored the same way. A backup from an older version is updated on the way in; one from a newer version is rejected. A backup says which program opens each game, so only restore files you trust.
+Restoring replaces the current library, which is kept as `replaced-library.estante` in Estante's data folder (`%APPDATA%\Estante`) and can be restored the same way. A backup from an older version is updated on the way in; one from a newer version is rejected. A backup says which program opens each game and with which parameters, so only restore files you trust.
 
 The file is a SQLite database with the images in a table of their own.
 

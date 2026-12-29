@@ -11,6 +11,7 @@ function game(id: number, name: string, information: Partial<GameInformation> = 
     ...uneditedInformation({name, ...information}),
     store: 'local',
     executablePath: `D:\\Juegos\\${name}\\game.exe`,
+    launchArguments: '',
     gameFolderPath: `D:\\Juegos\\${name}`,
     addedAt: new Date(2026, 11, id),
     bannerUrl: null,

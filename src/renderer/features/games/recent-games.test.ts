@@ -10,6 +10,7 @@ function gameAddedOnDay(day: number): GameSummary {
     ...uneditedInformation({name: `Game ${String(day)}`}),
     store: 'local',
     executablePath: `D:\\Games\\${String(day)}\\game.exe`,
+    launchArguments: '',
     gameFolderPath: `D:\\Games\\${String(day)}`,
     addedAt: new Date(2026, 11, day),
     bannerUrl: null,

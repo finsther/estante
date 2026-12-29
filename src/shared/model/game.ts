@@ -8,6 +8,11 @@ export const onlineStoreSchema = z.enum(onlineStores);
 
 export type OnlineStore = z.infer<typeof onlineStoreSchema>;
 
+// Windows limits what its shell opens to about 2,048 characters, which the path of the executable shares.
+export const LAUNCH_ARGUMENTS_MAXIMUM_LENGTH = 1024;
+
+export const launchArgumentsSchema = z.string().trim().max(LAUNCH_ARGUMENTS_MAXIMUM_LENGTH);
+
 export const gameStores = ['local', ...onlineStores] as const;
 
 export const gameStoreSchema = z.enum(gameStores);
@@ -52,6 +57,8 @@ export const gameSummarySchema = gameInformationSchema.extend({
   store: gameStoreSchema,
   // Null when the store opens the game, not Estante.
   executablePath: z.string().nullable(),
+  // Null when the store opens the game, and empty when the user wrote none.
+  launchArguments: z.string().nullable(),
   gameFolderPath: z.string(),
   addedAt: z.date(),
   isFavorite: z.boolean(),

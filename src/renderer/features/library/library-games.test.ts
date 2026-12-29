@@ -22,6 +22,7 @@ function game(
     ...uneditedInformation({name, genres, releaseYear}),
     store: 'local',
     executablePath: `D:\\Juegos\\${name}\\game.exe`,
+    launchArguments: '',
     gameFolderPath: `D:\\Juegos\\${name}`,
     addedAt: new Date(2026, 11, addedOnDay),
     bannerUrl: null,

@@ -5,6 +5,7 @@ import {coverProviderCredentialsSchema} from '../model/cover-provider';
 import {
   chosenImageKindSchema,
   gameSummarySchema,
+  launchArgumentsSchema,
   metadataProviderIdSchema,
   onlineStoreSchema,
   providerGameCandidateSchema,
@@ -102,7 +103,11 @@ export const requestChannels = {
   },
   editGameInformation: {
     name: requestChannelNames.editGameInformation,
-    request: gameRequestSchema.extend({information: writtenGameInformationSchema}),
+    request: gameRequestSchema.extend({
+      information: writtenGameInformationSchema,
+      // Only for a game that Estante opens by its executable.
+      launchArguments: launchArgumentsSchema.optional(),
+    }),
     response: resultSchema(z.undefined(), ['unknownGame']),
   },
   chooseGameImage: {

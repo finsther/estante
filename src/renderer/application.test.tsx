@@ -6,7 +6,7 @@ import {beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 import type {ApplicationUpdate} from '../shared/model/application-update';
 import type {EstanteApi} from '../shared/contract/estante-api';
 import type {Achievement, AchievementList} from '../shared/model/achievement';
-import type {GameSummary} from '../shared/model/game';
+import {LAUNCH_ARGUMENTS_MAXIMUM_LENGTH, type GameSummary} from '../shared/model/game';
 import type {GameCollection} from '../shared/model/game-collection';
 import type {PlayHistory} from '../shared/model/play-history';
 import type {LibraryFolder, LibraryScanProgress} from '../shared/model/library-folder';
@@ -34,6 +34,7 @@ const celeste: GameSummary = {
   ...uneditedInformation({name: 'Celeste'}),
   store: 'local',
   executablePath: 'D:\\Juegos\\Celeste\\Celeste.exe',
+  launchArguments: '',
   gameFolderPath: 'D:\\Juegos\\Celeste',
   addedAt,
   bannerUrl: null,
@@ -53,6 +54,7 @@ const hollowKnight: GameSummary = {
   ...uneditedInformation({name: 'Hollow Knight'}),
   store: 'local',
   executablePath: 'D:\\Juegos\\Hollow Knight\\hollow_knight.exe',
+  launchArguments: '',
   gameFolderPath: 'D:\\Juegos\\Hollow Knight',
   addedAt: new Date('2026-12-15T11:00:00Z'),
   bannerUrl: null,
@@ -78,6 +80,7 @@ const hades: GameSummary = {
   }),
   store: 'local',
   executablePath: 'D:\\Juegos\\Hades\\Hades.exe',
+  launchArguments: '',
   gameFolderPath: 'D:\\Juegos\\Hades',
   addedAt,
   bannerUrl: null,
@@ -102,6 +105,7 @@ const deadCells: GameSummary = {
   name: 'Dead Cells',
   store: 'steam',
   executablePath: null,
+  launchArguments: null,
   gameFolderPath: 'D:\\SteamLibrary\\steamapps\\common\\Dead Cells',
 };
 
@@ -1327,6 +1331,7 @@ describe('Application', () => {
         releaseYear: 2020,
         description: null,
       },
+      launchArguments: '',
     });
     expect(await screen.findByText('Cambios guardados.')).toBeDefined();
     expect(document.activeElement).toBe(screen.getByRole('button', {name: 'Editar'}));
@@ -1352,8 +1357,8 @@ describe('Application', () => {
     expect(save).toHaveProperty('disabled', false);
   });
 
-  it('marks an edited game and can restore what RAWG says', async () => {
-    games = [{...hades, name: 'Mi Hades', releaseYear: 2018}];
+  it('marks an edited game and can restore what RAWG says, but not its launch parameters', async () => {
+    games = [{...hades, name: 'Mi Hades', releaseYear: 2018, launchArguments: '-windowed'}];
     renderApplication();
     await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
     expect(screen.getByText('Editado por ti')).toBeDefined();
@@ -1367,7 +1372,60 @@ describe('Application', () => {
     expect(editGameInformation).toHaveBeenCalledWith({
       gameId: hades.id,
       information: hades.originalInformation,
+      launchArguments: '-windowed',
     });
+  });
+
+  it('saves the launch parameters of a game with their quotes and spaces', async () => {
+    games = [celeste];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    await userEvent.click(screen.getByRole('button', {name: 'Editar'}));
+    const launchArguments = String.raw`-profile "D:\Mis juegos\Celeste\perfil"`;
+
+    await userEvent.type(
+      screen.getByRole('textbox', {name: 'Parámetros de inicio'}),
+      launchArguments,
+    );
+    expect(screen.getByRole('button', {name: 'Restaurar datos originales'})).toHaveProperty(
+      'disabled',
+      true,
+    );
+    await userEvent.click(screen.getByRole('button', {name: 'Guardar'}));
+
+    expect(editGameInformation).toHaveBeenCalledWith({
+      gameId: celeste.id,
+      information: celeste.originalInformation,
+      launchArguments,
+    });
+  });
+
+  it('does not cut or save launch parameters that are too long', async () => {
+    games = [celeste];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    await userEvent.click(screen.getByRole('button', {name: 'Editar'}));
+    const field = screen.getByRole('textbox', {name: 'Parámetros de inicio'});
+    const tooLongArguments = 'a'.repeat(LAUNCH_ARGUMENTS_MAXIMUM_LENGTH + 1);
+
+    await userEvent.click(field);
+    await userEvent.paste(tooLongArguments);
+
+    expect(field).toHaveProperty('value', tooLongArguments);
+    expect(screen.getByText('Escribe 1,024 caracteres como máximo.')).toBeDefined();
+    expect(screen.getByRole('button', {name: 'Guardar'})).toHaveProperty('disabled', true);
+  });
+
+  it('offers no launch parameters for a game its store opens', async () => {
+    games = [deadCells];
+    renderApplication();
+    await userEvent.click(await screen.findByRole('button', {name: 'Detalles'}));
+    await userEvent.click(screen.getByRole('button', {name: 'Editar'}));
+    expect(screen.queryByRole('textbox', {name: 'Parámetros de inicio'})).toBeNull();
+    await userEvent.click(screen.getByRole('button', {name: 'Guardar'}));
+
+    expect(editGameInformation).toHaveBeenCalledOnce();
+    expect(editGameInformation.mock.lastCall?.[0]).not.toHaveProperty('launchArguments');
   });
 
   it('leaves the editor with Escape without closing Detalles or saving', async () => {
