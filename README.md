@@ -151,7 +151,7 @@ Without a signature, an update is only checked against the SHA-512 in `latest.ym
 
 ## Code signing
 
-Releases are not signed yet, so Windows SmartScreen warns the first time the installer runs: choose "Más información" and then "Ejecutar de todas formas". Signing through [SignPath Foundation](https://signpath.org), which signs open source projects for free, is planned for a later release.
+Releases are not signed, so Windows SmartScreen warns the first time the installer runs: choose "Más información" and then "Ejecutar de todas formas".
 
 ## Layout
 
