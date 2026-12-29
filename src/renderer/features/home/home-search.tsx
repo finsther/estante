@@ -9,6 +9,7 @@ import {
 import type {GameSummary} from '../../../shared/model/game';
 import {Icon} from '../../components/icon';
 import {KeyboardKey} from '../../components/keyboard-key';
+import {useLastDefined} from '../../components/use-last-defined';
 import {useSlashShortcut} from '../../components/use-slash-shortcut';
 import {messages} from '../../messages';
 import {useGameDetailsStore} from '../game-details/game-details-store';
@@ -64,6 +65,7 @@ interface HomeSearchProperties {
 
 export function HomeSearch({games, onGameOpened}: HomeSearchProperties) {
   const [placement, setPlacement] = useState<PanelPlacement>();
+  const shownPlacement = useLastDefined(placement);
   const barReference = useRef<HTMLButtonElement>(null);
   const featureGame = useFeaturedGameStore(state => state.featureGame);
   const openGameDetails = useGameDetailsStore(state => state.openGameDetails);
@@ -113,10 +115,10 @@ export function HomeSearch({games, onGameOpened}: HomeSearchProperties) {
         <span className={styles.searchBarLabel}>{messages.homeSearch.open}</span>
         <KeyboardKey aria-hidden="true">/</KeyboardKey>
       </AriaButton>
-      <ModalOverlay isDismissable className={styles.overlay}>
+      <ModalOverlay isDismissable className={styles.overlay} inert={!isOpen}>
         <Modal
           className={styles.panel}
-          style={placement === undefined ? undefined : panelStyle(placement)}
+          style={shownPlacement === undefined ? undefined : panelStyle(shownPlacement)}
         >
           <Dialog aria-label={messages.homeSearch.open} className={styles.dialog}>
             <GameSearchPanel

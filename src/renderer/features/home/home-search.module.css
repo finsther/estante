@@ -56,6 +56,10 @@
   animation: scrim-enter var(--md-sys-motion-duration-medium2) linear;
 }
 
+.overlay[data-exiting] {
+  animation: scrim-exit var(--md-sys-motion-duration-short4) linear forwards;
+}
+
 .panel {
   position: absolute;
   display: flex;
@@ -73,6 +77,11 @@
   animation: panel-grow-from-bar 450ms var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
+.panel[data-exiting] {
+  animation: panel-shrink-to-bar var(--md-sys-motion-duration-short4)
+    var(--md-sys-motion-easing-emphasized) forwards;
+}
+
 .dialog {
   display: flex;
   flex: 1;
@@ -83,6 +92,10 @@
 
 .panel[data-entering] .dialog > :not(:first-child) {
   animation: content-appear var(--md-sys-motion-duration-medium4) linear;
+}
+
+.panel[data-exiting] .dialog {
+  animation: content-disappear var(--md-sys-motion-duration-short2) linear forwards;
 }
 
 @keyframes scrim-enter {
@@ -99,6 +112,33 @@
 
   to {
     clip-path: inset(0 round 28px);
+  }
+}
+
+@keyframes scrim-exit {
+  to {
+    background: transparent;
+  }
+}
+
+@keyframes panel-shrink-to-bar {
+  0% {
+    clip-path: inset(0 round 28px);
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    clip-path: inset(8px calc(100% - var(--search-bar-width)) calc(100% - 64px) 0 round 28px);
+  }
+}
+
+@keyframes content-disappear {
+  to {
+    opacity: 0;
   }
 }
 

@@ -1,7 +1,8 @@
 import type {ReactNode} from 'react';
-import {Dialog, Heading, Modal, ModalOverlay} from 'react-aria-components';
+import {Heading} from 'react-aria-components';
 import {Button} from './button';
-import styles from './confirmation-dialog.module.css';
+import {ModalDialog} from './modal-dialog';
+import styles from './modal-dialog.module.css';
 
 interface ConfirmationDialogProperties {
   title: string;
@@ -25,32 +26,24 @@ export function ConfirmationDialog({
   onConfirm,
 }: ConfirmationDialogProperties) {
   return (
-    <ModalOverlay
-      className={styles.overlay}
+    <ModalDialog
+      role="alertdialog"
       isOpen={isOpen}
       isKeyboardDismissDisabled={isConfirming}
-      onOpenChange={shouldOpen => {
-        if (!shouldOpen) {
-          onCancel();
-        }
-      }}
+      onClose={onCancel}
     >
-      <Modal className={styles.modal}>
-        <Dialog role="alertdialog" className={styles.dialog}>
-          <Heading slot="title" level={2} className={styles.title}>
-            {title}
-          </Heading>
-          <div className={styles.content}>{children}</div>
-          <div className={styles.actions}>
-            <Button variant="text" autoFocus isDisabled={isConfirming} onPress={onCancel}>
-              {cancelLabel}
-            </Button>
-            <Button variant="filled" isDisabled={isConfirming} onPress={onConfirm}>
-              {confirmLabel}
-            </Button>
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+      <Heading slot="title" level={2} className={styles.title}>
+        {title}
+      </Heading>
+      <div className={styles.content}>{children}</div>
+      <div className={styles.actions}>
+        <Button variant="text" autoFocus isDisabled={isConfirming} onPress={onCancel}>
+          {cancelLabel}
+        </Button>
+        <Button variant="filled" isDisabled={isConfirming} onPress={onConfirm}>
+          {confirmLabel}
+        </Button>
+      </div>
+    </ModalDialog>
   );
 }

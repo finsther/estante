@@ -41,17 +41,14 @@ function CollectionActions({collection}: {collection: GameCollection}) {
           onAction={setChosenAction}
         />
       </MenuTrigger>
-      {chosenAction === 'rename' && (
-        <CollectionNameDialog
-          title={messages.collections.rename}
-          submitLabel={messages.collections.confirmRename}
-          initialName={collection.name}
-          saveName={name =>
-            window.estante.renameGameCollection({collectionId: collection.id, name})
-          }
-          onClose={close}
-        />
-      )}
+      <CollectionNameDialog
+        isOpen={chosenAction === 'rename'}
+        title={messages.collections.rename}
+        submitLabel={messages.collections.confirmRename}
+        initialName={collection.name}
+        saveName={name => window.estante.renameGameCollection({collectionId: collection.id, name})}
+        onClose={close}
+      />
       <ConfirmationDialog
         title={messages.collections.removeQuestion(collection.name)}
         cancelLabel={messages.collections.cancel}
