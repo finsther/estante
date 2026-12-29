@@ -15,6 +15,7 @@ import {useAddGameExecutable} from '../games/use-add-game-executable';
 import {useIsGameRunning} from '../games/use-is-game-running';
 import {useLaunchGame} from '../games/use-launch-game';
 import {useAddLibraryFolder} from '../library-folders/use-add-library-folder';
+import {FeaturedGameBanner} from './featured-game-banner';
 import {GreetingClock} from './greeting-clock';
 import {HeroActionButton} from './hero-action-button';
 import {HomeSearch} from './home-search';
@@ -135,31 +136,6 @@ function FeaturedGameHero({game, now, onPlay, playButtonReference}: FeaturedGame
       </div>
     </section>
   );
-}
-
-// Drawn outside the animated screen: a transformed ancestor would pin it to that ancestor, not the window.
-function FeaturedGameBanner({games}: {games: readonly GameSummary[]}) {
-  const featuredGameId = useFeaturedGameStore(state => state.featuredGameId);
-  const shownGame = featuredGame(recentGames(games, featuredGameId), featuredGameId);
-  if (shownGame === undefined) {
-    return null;
-  }
-  const {bannerUrl, coverUrl} = shownGame;
-  if (bannerUrl !== null) {
-    return (
-      <div key={bannerUrl} className={styles.banner} aria-hidden="true">
-        <img className={styles.bannerImage} src={bannerUrl} alt="" draggable={false} />
-      </div>
-    );
-  }
-  if (coverUrl !== null) {
-    return (
-      <div key={coverUrl} className={styles.banner} aria-hidden="true">
-        <img className={styles.blurredCover} src={coverUrl} alt="" draggable={false} />
-      </div>
-    );
-  }
-  return null;
 }
 
 interface GameShowcaseProperties {
