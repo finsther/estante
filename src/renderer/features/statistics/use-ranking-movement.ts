@@ -1,4 +1,5 @@
 import {useLayoutEffect, useRef, type RefObject} from 'react';
+import {easingToken} from '../../components/easing-token';
 import {prefersReducedMotion} from '../../components/prefers-reduced-motion';
 
 const MOVE_DURATION_IN_MILLISECONDS = 600;
@@ -15,10 +16,6 @@ interface Place {
 interface MovingRow {
   readonly rowReference: RefObject<HTMLLIElement | null>;
   readonly coverReference: RefObject<HTMLSpanElement | null>;
-}
-
-function easingToken(element: Element, name: string): string {
-  return getComputedStyle(element).getPropertyValue(name).trim();
 }
 
 /*

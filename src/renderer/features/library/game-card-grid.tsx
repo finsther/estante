@@ -8,6 +8,7 @@ import {FavoriteButton} from '../games/favorite-button';
 import {GameCover} from '../games/game-cover';
 import {StoreIcon} from '../games/store-icon';
 import styles from './game-card-grid.module.css';
+import {useCardMovement} from './use-card-movement';
 
 interface GameCardGridProperties {
   games: readonly GameSummary[];
@@ -28,8 +29,11 @@ export function GameCardGrid({
   onShowDetails,
   onAddCover,
 }: GameCardGridProperties) {
+  const gridReference = useCardMovement();
+
   return (
     <GridList
+      ref={gridReference}
       className={styles.grid}
       data-card-size={cardSize}
       aria-label={messages.library.games}
