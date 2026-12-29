@@ -1,10 +1,9 @@
 import {useMutation} from '@tanstack/react-query';
 import {onlineStores, type OnlineStore} from '../../../shared/model/game';
 import {Button} from '../../components/button';
-import {Icon} from '../../components/icon';
 import {useSnackbarStore} from '../../components/snackbar-store';
 import {messages} from '../../messages';
-import {storeIconNames} from '../games/store-icon-names';
+import {StoreIcon} from '../games/store-icon';
 import styles from './settings-screen.module.css';
 
 const storeMessages = messages.settings.storeLibraries;
@@ -24,7 +23,7 @@ function StoreLibraryRow({store}: {store: OnlineStore}) {
 
   return (
     <li className={styles.row}>
-      <Icon name={storeIconNames[store]} className={styles.rowIcon} />
+      <StoreIcon store={store} className={styles.rowIcon} />
       <span className={styles.rowTitle}>{messages.stores[store]}</span>
       <Button
         variant="outlined"

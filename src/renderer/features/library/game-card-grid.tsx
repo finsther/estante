@@ -6,7 +6,7 @@ import {IconButton} from '../../components/icon-button';
 import {messages} from '../../messages';
 import {FavoriteButton} from '../games/favorite-button';
 import {GameCover} from '../games/game-cover';
-import {storeIconNames} from '../games/store-icon-names';
+import {StoreIcon} from '../games/store-icon';
 import styles from './game-card-grid.module.css';
 
 interface GameCardGridProperties {
@@ -58,7 +58,7 @@ export function GameCardGrid({
               </span>
             )}
             <span className={classNames(styles.badge, styles.storeBadge)}>
-              <Icon name={storeIconNames[game.store]} className={styles.badgeIcon} />
+              <StoreIcon store={game.store} className={styles.badgeIcon} />
               <span className={styles.badgeText}>{messages.stores[game.store]}</span>
             </span>
             {game.isFavorite && (
