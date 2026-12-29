@@ -1,8 +1,11 @@
-import {asc, eq} from 'drizzle-orm';
+import {asc, eq, gte} from 'drizzle-orm';
 import type {PlaySession} from '../../../shared/model/play-history';
 import type {PlaySessionRepository} from '../../ports/play-session-repository';
 import type {EstanteDatabase} from './open-database';
 import {playSessions} from './schema';
+
+// Earlier versions could save a session backwards when the computer's clock was set back during it.
+export const endsAfterItStarts = gte(playSessions.endedAt, playSessions.startedAt);
 
 export class SqlitePlaySessionRepository implements PlaySessionRepository {
   constructor(private readonly database: EstanteDatabase) {}
@@ -15,6 +18,7 @@ export class SqlitePlaySessionRepository implements PlaySessionRepository {
         endedAt: playSessions.endedAt,
       })
       .from(playSessions)
+      .where(endsAfterItStarts)
       .orderBy(asc(playSessions.startedAt))
       .all();
   }

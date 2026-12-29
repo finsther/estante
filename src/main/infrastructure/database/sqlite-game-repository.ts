@@ -27,6 +27,7 @@ import type {
 } from '../../ports/game-repository';
 import type {InstalledStoreGame} from '../../ports/store-library';
 import type {EstanteDatabase, EstanteTransaction} from './open-database';
+import {endsAfterItStarts} from './sqlite-play-session-repository';
 import {
   achievements,
   gameEdits,
@@ -48,6 +49,12 @@ function savedImageUrlOf(fileName: string | null): string | null {
 }
 
 const LOCAL_STORE = 'local';
+const localGameColumns = {
+  id: games.id,
+  gameFolderPath: games.storeGameId,
+  isHidden: games.isHidden,
+  isInstalled: games.isInstalled,
+};
 const SHOWN_METADATA_PROVIDER: MetadataProviderId = 'rawg';
 const NOT_PLAYED_YET: Playtime = {
   totalMilliseconds: 0,
@@ -202,6 +209,7 @@ export class SqliteGameRepository implements GameRepository {
         lastSessionMilliseconds: sessionLength,
       })
       .from(playSessions)
+      .where(endsAfterItStarts)
       .groupBy(playSessions.gameId)
       .all();
     return new Map(rows.map(({gameId, ...playtime}) => [gameId, playtime]));
@@ -248,7 +256,7 @@ export class SqliteGameRepository implements GameRepository {
 
   findLocalGameByFolder(gameFolderPath: string): LocalGameEntry | undefined {
     return this.database
-      .select({id: games.id, gameFolderPath: games.storeGameId, isHidden: games.isHidden})
+      .select(localGameColumns)
       .from(games)
       .where(and(eq(games.store, LOCAL_STORE), eq(games.storeGameId, gameFolderPath)))
       .get();
@@ -256,7 +264,7 @@ export class SqliteGameRepository implements GameRepository {
 
   listLocalGames(): LocalGameEntry[] {
     return this.database
-      .select({id: games.id, gameFolderPath: games.storeGameId, isHidden: games.isHidden})
+      .select(localGameColumns)
       .from(games)
       .where(eq(games.store, LOCAL_STORE))
       .all();
@@ -294,6 +302,14 @@ export class SqliteGameRepository implements GameRepository {
         insertLocalGame(transaction, newGame);
       }
     });
+  }
+
+  bringBackLocalGames(gameIds: readonly number[], libraryFolderId: number | null): void {
+    this.database
+      .update(games)
+      .set({isInstalled: true, libraryFolderId})
+      .where(inArray(games.id, [...gameIds]))
+      .run();
   }
 
   saveStoreGames({

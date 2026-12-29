@@ -5,7 +5,7 @@ import {openDatabase} from '../infrastructure/database/open-database';
 import {SqliteGameRepository} from '../infrastructure/database/sqlite-game-repository';
 import {SqliteLibraryFolderRepository} from '../infrastructure/database/sqlite-library-folder-repository';
 import type {GameLaunchers} from '../ports/game-launcher';
-import {launchGame} from './launch-game';
+import {createLaunchGame} from './launch-game';
 import type {PlaytimeTracker} from './playtime-tracker';
 
 const addedAt = new Date('2026-12-15T10:00:00Z');
@@ -19,7 +19,7 @@ const launchInSteam = vi.fn<GameLaunchers['steam']['launch']>(() =>
 const unusedLauncher: GameLaunchers['epic'] = {launch: () => Promise.resolve(success(undefined))};
 const watch = vi.fn<PlaytimeTracker['watch']>();
 let runningGameIds: number[];
-const playtime = {watch, runningGameIds: () => runningGameIds};
+const playtime = {watch, isRunning: (gameId: number) => runningGameIds.includes(gameId)};
 
 describe('launchGame', () => {
   beforeEach(async () => {
@@ -53,10 +53,12 @@ describe('launchGame', () => {
   it('launches the executable of the game from its folder', async () => {
     const [celeste] = games.list();
 
-    await expect(launchGame({games, launchers, playtime}, celeste?.id ?? 0)).resolves.toEqual({
-      ok: true,
-      value: undefined,
-    });
+    await expect(createLaunchGame({games, launchers, playtime})(celeste?.id ?? 0)).resolves.toEqual(
+      {
+        ok: true,
+        value: undefined,
+      },
+    );
     expect(launch).toHaveBeenCalledWith({
       store: 'local',
       executablePath: '/games/Celeste/Celeste.exe',
@@ -76,7 +78,7 @@ describe('launchGame', () => {
     const launchArguments = String.raw`-profile "D:\Mis juegos\Celeste\perfil" -windowed`;
     games.changeLaunchArguments(gameId, launchArguments);
 
-    await launchGame({games, launchers, playtime}, gameId);
+    await createLaunchGame({games, launchers, playtime})(gameId);
 
     expect(launch).toHaveBeenCalledWith(expect.objectContaining({launchArguments}));
   });
@@ -101,7 +103,7 @@ describe('launchGame', () => {
       gameFolderPath: hades.gameFolderPath,
     };
 
-    await launchGame({games, launchers, playtime}, gameId);
+    await createLaunchGame({games, launchers, playtime})(gameId);
 
     expect(launchInSteam).toHaveBeenCalledWith(launchDetails);
     expect(watch).toHaveBeenCalledWith(gameId, launchDetails);
@@ -118,7 +120,7 @@ describe('launchGame', () => {
       gog: unusedLauncher,
     };
 
-    await launchGame({games, launchers, playtime}, celeste?.id ?? 0);
+    await createLaunchGame({games, launchers, playtime})(celeste?.id ?? 0);
 
     expect(watch).not.toHaveBeenCalled();
   });
@@ -127,15 +129,28 @@ describe('launchGame', () => {
     const [celeste] = games.list();
     runningGameIds = [celeste?.id ?? 0];
 
-    await expect(launchGame({games, launchers, playtime}, celeste?.id ?? 0)).resolves.toEqual({
-      ok: false,
-      error: {code: 'alreadyRunning'},
-    });
+    await expect(createLaunchGame({games, launchers, playtime})(celeste?.id ?? 0)).resolves.toEqual(
+      {
+        ok: false,
+        error: {code: 'alreadyRunning'},
+      },
+    );
     expect(launch).not.toHaveBeenCalled();
   });
 
+  it('opens a game once when it is asked twice at once', async () => {
+    const gameId = games.list()[0]?.id ?? 0;
+    const launchGame = createLaunchGame({games, launchers, playtime});
+
+    await Promise.all([launchGame(gameId), launchGame(gameId)]);
+    expect(launch).toHaveBeenCalledOnce();
+
+    await launchGame(gameId);
+    expect(launch).toHaveBeenCalledTimes(2);
+  });
+
   it('rejects a game that is not in the library', async () => {
-    await expect(launchGame({games, launchers, playtime}, 404)).resolves.toEqual({
+    await expect(createLaunchGame({games, launchers, playtime})(404)).resolves.toEqual({
       ok: false,
       error: {code: 'unknownGame'},
     });

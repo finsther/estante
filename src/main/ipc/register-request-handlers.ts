@@ -30,7 +30,7 @@ import {
   renameGameCollection,
   setGameInCollection,
 } from '../application/game-collections';
-import {launchGame} from '../application/launch-game';
+import {createLaunchGame} from '../application/launch-game';
 import type {PlaytimeTracker} from '../application/playtime-tracker';
 import {openGameSourcePage} from '../application/open-game-source-page';
 import {removeLibraryFolder} from '../application/remove-library-folder';
@@ -291,9 +291,8 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     games: games.listPlayed(),
   }));
 
-  handle(requestChannels.launchGame, ({gameId}) =>
-    launchGame({games, launchers, playtime}, gameId),
-  );
+  const launchGame = createLaunchGame({games, launchers, playtime});
+  handle(requestChannels.launchGame, ({gameId}) => launchGame(gameId));
 
   handle(requestChannels.listRunningGames, () => playtime?.runningGameIds() ?? []);
 

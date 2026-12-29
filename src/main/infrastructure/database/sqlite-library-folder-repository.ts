@@ -38,7 +38,11 @@ export class SqliteLibraryFolderRepository implements LibraryFolderRepository {
 
   removeWithItsGames(id: number): boolean {
     return this.database.transaction(transaction => {
-      transaction.delete(games).where(eq(games.libraryFolderId, id)).run();
+      transaction
+        .update(games)
+        .set({isInstalled: false})
+        .where(eq(games.libraryFolderId, id))
+        .run();
       const {changes} = transaction.delete(libraryFolders).where(eq(libraryFolders.id, id)).run();
       return changes > 0;
     });

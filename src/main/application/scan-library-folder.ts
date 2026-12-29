@@ -61,10 +61,10 @@ async function scanLibraryFolder(
     return success({addedGameCount: 0});
   }
 
-  const knownGameFolderPaths = new Set(games.listLocalGames().map(game => game.gameFolderPath));
+  const knownGames = new Map(games.listLocalGames().map(game => [game.gameFolderPath, game]));
   const storeGames = games.listStoreGames();
-  const newGames = listing.gameFolders
-    .filter(gameFolder => !knownGameFolderPaths.has(gameFolder.path))
+  const foundGames = listing.gameFolders
+    .filter(gameFolder => knownGames.get(gameFolder.path)?.isInstalled !== true)
     .flatMap((gameFolder): NewLocalGame[] => {
       const mainExecutable = chooseMainExecutable(gameFolder.name, gameFolder.executables);
       if (
@@ -83,7 +83,12 @@ async function scanLibraryFolder(
       ];
     });
 
+  const newGames = foundGames.filter(game => !knownGames.has(game.gameFolderPath));
+  const returningGameIds = foundGames.flatMap(
+    game => knownGames.get(game.gameFolderPath)?.id ?? [],
+  );
   games.addLocalGames(newGames);
+  games.bringBackLocalGames(returningGameIds, libraryFolderId);
   libraryFolders.recordScan(libraryFolderId, scannedAt, true);
   events.libraryChanged();
   return success({addedGameCount: newGames.length});

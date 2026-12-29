@@ -17,6 +17,8 @@ export const STARTUP_WINDOWS_IN_MILLISECONDS: Record<GameStore, number> = {
   gog: 30 * 60_000,
 };
 export const SESSION_SAVE_INTERVAL_IN_MILLISECONDS = 60_000;
+// Checks are seconds apart, so a longer silence means the computer slept or its clock was changed.
+export const LONGEST_SILENCE_IN_MILLISECONDS = 60_000;
 
 export interface PlaytimeEvents {
   runningGamesChanged(runningGameIds: number[]): void;
@@ -35,12 +37,14 @@ interface PlaySession {
   readonly id: number;
   lastSeenAt: Date;
   lastSavedAt: Date;
+  // The time since the game was last seen was not played, so the session ends there.
+  isInterrupted: boolean;
 }
 
 interface WatchedGame {
   readonly gameId: number;
   readonly store: GameStore;
-  readonly launchedAt: Date;
+  launchedAt: Date;
   readonly isGameProcess: (process: RunningProcess) => boolean;
   // Undefined until the game is seen running.
   session?: PlaySession;
@@ -98,6 +102,7 @@ export function gameProcessMatcher(
 export class PlaytimeTracker {
   private readonly watchedGames = new Map<number, WatchedGame>();
   private checkTimer: NodeJS.Timeout | undefined;
+  private lastClockReading: Date | undefined;
 
   constructor(private readonly dependencies: PlaytimeTrackerDependencies) {}
 
@@ -109,7 +114,7 @@ export class PlaytimeTracker {
     this.watchedGames.set(gameId, {
       gameId,
       store: launchDetails.store,
-      launchedAt: this.dependencies.clock(),
+      launchedAt: this.readClock(),
       isGameProcess: gameProcessMatcher(launchDetails),
     });
     this.checkTimer ??= setInterval(() => {
@@ -121,6 +126,20 @@ export class PlaytimeTracker {
     }, PROCESS_CHECK_INTERVAL_IN_MILLISECONDS);
   }
 
+  // Looks at the processes too, because a game opened a moment ago has not been through a check yet.
+  isRunning(gameId: number): boolean {
+    const watchedGame = this.watchedGames.get(gameId);
+    if (watchedGame === undefined || watchedGame.session !== undefined) {
+      return watchedGame !== undefined;
+    }
+    try {
+      return this.dependencies.processes.list().some(watchedGame.isGameProcess);
+    } catch (error) {
+      this.dependencies.checkFailed(error);
+      return false;
+    }
+  }
+
   runningGameIds(): number[] {
     return [...this.watchedGames.values()]
       .filter(watchedGame => watchedGame.session !== undefined)
@@ -128,18 +147,22 @@ export class PlaytimeTracker {
   }
 
   check(): void {
-    const {processes, sessions, clock} = this.dependencies;
+    const {processes, sessions} = this.dependencies;
+    const now = this.readClock();
     const runningProcesses = processes.list();
-    const now = clock();
     let runningGamesChanged = false;
     for (const watchedGame of this.watchedGames.values()) {
       const {session} = watchedGame;
       const isRunning = runningProcesses.some(watchedGame.isGameProcess);
-      if (isRunning && session === undefined) {
+      if (isRunning && (session === undefined || session.isInterrupted)) {
+        if (session !== undefined) {
+          sessions.extend(session.id, session.lastSeenAt);
+        }
         // What a store does before the game opens, such as updating it, is not playing.
-        const startedAt = watchedGame.store === 'local' ? watchedGame.launchedAt : now;
+        const startedAt =
+          session === undefined && watchedGame.store === 'local' ? watchedGame.launchedAt : now;
         const id = sessions.start(watchedGame.gameId, startedAt, now);
-        watchedGame.session = {id, lastSeenAt: now, lastSavedAt: now};
+        watchedGame.session = {id, lastSeenAt: now, lastSavedAt: now, isInterrupted: false};
         runningGamesChanged = true;
       } else if (isRunning && session !== undefined) {
         session.lastSeenAt = now;
@@ -151,7 +174,10 @@ export class PlaytimeTracker {
           session.lastSavedAt = now;
         }
       } else if (session !== undefined) {
-        if (now.getTime() - session.lastSeenAt.getTime() >= SESSION_GRACE_IN_MILLISECONDS) {
+        if (
+          session.isInterrupted ||
+          now.getTime() - session.lastSeenAt.getTime() >= SESSION_GRACE_IN_MILLISECONDS
+        ) {
           sessions.extend(session.id, session.lastSeenAt);
           this.watchedGames.delete(watchedGame.gameId);
           runningGamesChanged = true;
@@ -180,6 +206,22 @@ export class PlaytimeTracker {
     }
     this.watchedGames.clear();
     this.stopChecking();
+  }
+
+  private readClock(): Date {
+    const now = this.dependencies.clock();
+    const silence = now.getTime() - (this.lastClockReading ?? now).getTime();
+    if (silence < 0 || silence > LONGEST_SILENCE_IN_MILLISECONDS) {
+      for (const watchedGame of this.watchedGames.values()) {
+        if (watchedGame.session === undefined) {
+          watchedGame.launchedAt = now;
+        } else {
+          watchedGame.session.isInterrupted = true;
+        }
+      }
+    }
+    this.lastClockReading = now;
+    return now;
   }
 
   private stopChecking(): void {

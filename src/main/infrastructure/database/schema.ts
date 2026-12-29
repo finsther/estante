@@ -30,7 +30,7 @@ export const games = sqliteTable(
     // The name the store gives the game; a local game is named after its folder.
     storeName: text('store_name'),
     addedAt: integer('added_at', {mode: 'timestamp_ms'}).notNull(),
-    // A game uninstalled from its store leaves the library but keeps its playtime for when it comes back.
+    // A game uninstalled from its store, or whose folder was removed, leaves the library but keeps its playtime for when it comes back.
     isInstalled: integer('is_installed', {mode: 'boolean'}).notNull().default(true),
     isHidden: integer('is_hidden', {mode: 'boolean'}).notNull().default(false),
     isFavorite: integer('is_favorite', {mode: 'boolean'}).notNull().default(false),

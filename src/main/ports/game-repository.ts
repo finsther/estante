@@ -14,6 +14,8 @@ export interface LocalGameEntry {
   readonly id: number;
   readonly gameFolderPath: string;
   readonly isHidden: boolean;
+  // False since the folder it was found in was removed.
+  readonly isInstalled: boolean;
 }
 
 export interface KnownStoreGame extends InstalledStoreGame {
@@ -46,6 +48,7 @@ export interface GameRepository {
   listStoreGames(): KnownStoreGame[];
   addLocalGame(newGame: NewLocalGame): number;
   addLocalGames(newGames: readonly NewLocalGame[]): void;
+  bringBackLocalGames(gameIds: readonly number[], libraryFolderId: number | null): void;
   saveStoreGames(changes: StoreGameChanges): void;
   // False for a game that Estante does not open by its executable.
   changeExecutable(gameId: number, executablePath: string): boolean;
