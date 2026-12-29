@@ -14,12 +14,19 @@ const activeDestinationSelector = '[aria-current="page"]';
 const groupSelector = 'nav, [role="listbox"]';
 const currentGroupElementSelector = `${activeDestinationSelector}, [role="option"][aria-selected="true"]`;
 
+// Holds rows that are read from top to bottom, with their controls at either side.
+const stackedRowsSelector = '[data-stacked-rows]';
+
 const arrowKeys: Record<Direction, string> = {
   up: 'ArrowUp',
   down: 'ArrowDown',
   left: 'ArrowLeft',
   right: 'ArrowRight',
 };
+
+function isVertical(direction: Direction): boolean {
+  return direction === 'up' || direction === 'down';
+}
 
 // React Aria makes everything behind an open dialog or menu inert.
 function isBehindAnotherLayer(element: Element): boolean {
@@ -69,11 +76,22 @@ function closestTo(
   direction: Direction,
   candidates: readonly HTMLElement[],
 ): HTMLElement | undefined {
+  const rows = isVertical(direction) ? origin.closest(stackedRowsSelector) : null;
+  // As wide as its row, a control at one side is not skipped for what lies straight below or above.
+  function boundsOf(element: Element): Bounds {
+    const {top, right, bottom, left} = visibleBoundsOf(element);
+    if (rows?.contains(element) !== true) {
+      return {top, right, bottom, left};
+    }
+    const rowsBounds = rows.getBoundingClientRect();
+    return {top, right: rowsBounds.right, bottom, left: rowsBounds.left};
+  }
+
   return closestInDirection(
-    visibleBoundsOf(origin),
+    boundsOf(origin),
     direction,
     candidates.filter(candidate => candidate !== origin),
-    visibleBoundsOf,
+    boundsOf,
   );
 }
 
@@ -98,10 +116,9 @@ export function moveFocus(direction: Direction): void {
     return;
   }
 
-  const isVertical = direction === 'up' || direction === 'down';
   // The results of a combobox never take focus: its field moves through them.
   if (
-    isVertical &&
+    isVertical(direction) &&
     focusedCandidate.matches('[role="combobox"]') &&
     pressKey(focusedCandidate, arrowKeys[direction]).wasHandled
   ) {
