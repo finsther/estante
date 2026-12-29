@@ -12,7 +12,7 @@ import styles from './settings-screen.module.css';
 export function SettingsScreen() {
   return (
     <Page title={messages.settings.title}>
-      <div className={styles.settings}>
+      <div className={styles.settings} data-stacked-rows>
         <LibraryFoldersCard />
         <StoreLibrariesCard />
         <MetadataProviderCard />

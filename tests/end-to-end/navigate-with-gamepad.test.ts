@@ -183,7 +183,13 @@ test('uses Ajustes and the forms of a game with a controller', async () => {
       name: 'Seguir en la bandeja al cerrar',
     });
     const registerOnTwitch = mainWindow.getByRole('button', {name: 'Registrar en Twitch'});
+    const language = mainWindow.getByRole('button', {name: /^Idioma:/});
+    await mainWindow.getByRole('button', {name: 'Añadir carpeta'}).focus();
+    await press(mainWindow, 'down');
+    await expect(mainWindow.getByRole('button', {name: 'Buscar juegos de Steam'})).toBeFocused();
     await registerOnTwitch.focus();
+    await press(mainWindow, 'down');
+    await expect(language).toBeFocused();
     await press(mainWindow, 'down');
     await expect(keepRunningInTray).toBeFocused();
     await expect(keepRunningInTray).toBeChecked();
@@ -193,10 +199,8 @@ test('uses Ajustes and the forms of a game with a controller', async () => {
     await mainWindow.screenshot({path: 'test-results/gamepad-settings.png'});
     await press(mainWindow, 'right');
     await expect(keepRunningInTray).toBeFocused();
-    await press(mainWindow, 'up');
-    await expect(keepRunningInTray).not.toBeFocused();
-    await press(mainWindow, 'down');
-    await expect(keepRunningInTray).toBeFocused();
+    await press(mainWindow, 'up', 'up');
+    await expect(registerOnTwitch).toBeFocused();
     await press(mainWindow, 'back');
     await expect(mainWindow.getByRole('button', {name: 'Jugar', exact: true})).toBeFocused();
   });
