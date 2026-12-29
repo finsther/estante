@@ -3,7 +3,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: var(--spacing-6) var(--spacing-6) 0 0;
+  padding-top: var(--spacing-6);
   animation: page-enter var(--md-sys-motion-duration-medium4)
     var(--md-sys-motion-easing-emphasized-decelerate);
 }
@@ -12,7 +12,7 @@
   display: flex;
   align-items: baseline;
   gap: var(--spacing-4);
-  padding-bottom: var(--spacing-4);
+  padding: 0 var(--spacing-6) var(--spacing-4) 0;
 }
 
 .title {
@@ -27,7 +27,7 @@
 }
 
 .toolbar {
-  margin: 0 calc(-1 * var(--spacing-2));
+  margin: 0 var(--spacing-4) 0 calc(-1 * var(--spacing-2));
   padding: var(--spacing-2);
   border-radius: var(--md-sys-shape-corner-extra-large);
   transition: background var(--md-sys-motion-duration-medium2);
@@ -41,7 +41,9 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding-bottom: var(--spacing-8);
+
+  /* The space at the side goes inside, so the scroll bar stays at the edge of the window. */
+  padding: 0 var(--spacing-6) var(--spacing-8) 0;
 }
 
 @keyframes page-enter {
