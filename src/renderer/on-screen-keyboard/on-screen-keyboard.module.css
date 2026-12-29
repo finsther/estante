@@ -1,0 +1,77 @@
+.panel {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 70;
+  padding: var(--spacing-4) var(--spacing-6) var(--spacing-6);
+  border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0 0;
+  background: var(--md-sys-color-surface-container-low);
+  box-shadow: var(--shadow-dialog);
+  animation: keyboard-enter var(--md-sys-motion-duration-medium2)
+    var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+.panel[data-leaving] {
+  animation: keyboard-exit var(--md-sys-motion-duration-short4)
+    var(--md-sys-motion-easing-emphasized-accelerate) forwards;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.key {
+  --key-color: var(--md-sys-color-surface-container-highest);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  height: 48px;
+  padding: 0;
+  border: none;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--key-color);
+  color: var(--md-sys-color-on-surface);
+  font: var(--md-sys-typescale-title-medium);
+  cursor: pointer;
+  transition: border-radius var(--md-sys-motion-spring-fast-duration)
+    var(--md-sys-motion-spring-fast);
+}
+
+.key[data-action] {
+  --key-color: var(--md-sys-color-secondary-container);
+
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.key:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, var(--key-color));
+}
+
+.key[data-highlighted] {
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.key .gamepad-button {
+  border-color: currentcolor;
+  color: inherit;
+  opacity: 0.8;
+}
+
+@keyframes keyboard-enter {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes keyboard-exit {
+  to {
+    transform: translateY(100%);
+  }
+}

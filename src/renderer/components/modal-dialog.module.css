@@ -5,6 +5,7 @@
   display: grid;
   place-items: center;
   padding: var(--spacing-6);
+  padding-bottom: calc(var(--spacing-6) + var(--on-screen-keyboard-height, 0px));
   background: color-mix(in srgb, var(--md-sys-color-scrim) 45%, transparent);
 }
 

@@ -1,6 +1,14 @@
 import type {Direction} from './spatial-navigation';
 
-export type GamepadCommand = Direction | 'accept' | 'back';
+export type GamepadCommand =
+  | Direction
+  | 'accept'
+  | 'back'
+  | 'erase'
+  | 'insertSpace'
+  | 'moveCaretBack'
+  | 'moveCaretForward'
+  | 'finish';
 
 export type GamepadState = Pick<Gamepad, 'mapping' | 'axes'> & {
   readonly buttons: readonly Pick<GamepadButton, 'pressed'>[];
@@ -17,6 +25,11 @@ interface CommandInput {
 const commandInputs: readonly CommandInput[] = [
   {command: 'accept', buttonIndex: 0, repeats: false},
   {command: 'back', buttonIndex: 1, repeats: false},
+  {command: 'erase', buttonIndex: 2, repeats: true},
+  {command: 'insertSpace', buttonIndex: 3, repeats: false},
+  {command: 'moveCaretBack', buttonIndex: 4, repeats: true},
+  {command: 'moveCaretForward', buttonIndex: 5, repeats: true},
+  {command: 'finish', buttonIndex: 9, repeats: false},
   {command: 'up', buttonIndex: 12, stick: {axisIndex: 1, sign: -1}, repeats: true},
   {command: 'down', buttonIndex: 13, stick: {axisIndex: 1, sign: 1}, repeats: true},
   {command: 'left', buttonIndex: 14, stick: {axisIndex: 0, sign: -1}, repeats: true},

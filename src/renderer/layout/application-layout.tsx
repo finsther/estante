@@ -7,6 +7,7 @@ import {Snackbar} from '../components/snackbar';
 import {GameDetailsDialog} from '../features/game-details/game-details-dialog';
 import {useGameColorSource} from '../features/games/use-game-color-source';
 import {useGamepadNavigation} from '../gamepad/use-gamepad-navigation';
+import {OnScreenKeyboard} from '../on-screen-keyboard/on-screen-keyboard';
 import {useDynamicColorScheme} from '../theme/use-dynamic-color-scheme';
 import styles from './application-layout.module.css';
 import {NavigationRail} from './navigation-rail';
@@ -71,6 +72,7 @@ export function ApplicationLayout() {
         </main>
         <GameDetailsDialog />
         <Snackbar />
+        <OnScreenKeyboard />
       </div>
     </RouterProvider>
   );

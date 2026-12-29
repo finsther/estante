@@ -38,6 +38,9 @@ const gameImageRequestSchema = gameRequestSchema.extend({kind: chosenImageKindSc
 
 const providerRequestSchema = z.object({provider: metadataProviderIdSchema});
 
+// One key of the on-screen keyboard: a single character, however many units it takes.
+const INSERTED_TEXT_MAXIMUM_LENGTH = 8;
+
 export const requestChannels = {
   getApplicationInformation: {
     name: requestChannelNames.getApplicationInformation,
@@ -317,6 +320,16 @@ export const requestChannels = {
   installApplicationUpdate: {
     name: requestChannelNames.installApplicationUpdate,
     request: z.undefined(),
+    response: z.undefined(),
+  },
+  insertText: {
+    name: requestChannelNames.insertText,
+    request: z.object({text: z.string().min(1).max(INSERTED_TEXT_MAXIMUM_LENGTH)}),
+    response: z.undefined(),
+  },
+  pressEditingKey: {
+    name: requestChannelNames.pressEditingKey,
+    request: z.object({key: z.enum(['ArrowLeft', 'ArrowRight', 'Backspace'])}),
     response: z.undefined(),
   },
 } satisfies Record<keyof typeof requestChannelNames, RequestChannel>;

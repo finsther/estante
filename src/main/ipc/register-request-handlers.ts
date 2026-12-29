@@ -71,6 +71,9 @@ import type {WebBrowser} from '../ports/web-browser';
 import {createRequestHandler, type RequestImplementation} from './create-request-handler';
 import {isTrustedSender} from './is-trusted-sender';
 
+// Electron names the keys as its accelerators do: https://www.electronjs.org/docs/latest/api/accelerator
+const EDITING_KEY_CODES = {ArrowLeft: 'Left', ArrowRight: 'Right', Backspace: 'Backspace'} as const;
+
 export interface RequestHandlerDependencies extends AddLibraryFolderDependencies {
   readonly games: GameRepository;
   readonly playSessions: PlaySessionRepository;
@@ -507,6 +510,18 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
 
   handle(requestChannels.openCoverProviderCredentialsPage, async () => {
     await webBrowser.open(COVER_PROVIDER_CREDENTIALS_PAGE);
+    return undefined;
+  });
+
+  handle(requestChannels.insertText, async ({text}, {sender}) => {
+    await sender.insertText(text);
+    return undefined;
+  });
+
+  handle(requestChannels.pressEditingKey, ({key}, {sender}) => {
+    const keyCode = EDITING_KEY_CODES[key];
+    sender.sendInputEvent({type: 'keyDown', keyCode});
+    sender.sendInputEvent({type: 'keyUp', keyCode});
     return undefined;
   });
 }

@@ -1,12 +1,50 @@
 import {useEffect, useEffectEvent} from 'react';
 import {closeTopLayer, isLayerOpen, moveFocus, pressFocusedElement} from './focus-navigation';
+import {
+  focusedTextField,
+  hasHighlightedResult,
+  isEmptySearch,
+} from '../on-screen-keyboard/focused-text-field';
+import {useOnScreenKeyboardStore} from '../on-screen-keyboard/on-screen-keyboard-store';
 import {createGamepadCommandReader, type GamepadCommand} from './gamepad-command-reader';
+
+function accept(): void {
+  const field = focusedTextField();
+  if (field !== undefined && !hasHighlightedResult(field)) {
+    useOnScreenKeyboardStore.getState().openFor(field);
+    return;
+  }
+  pressFocusedElement();
+  // A search that opens empty is there to be written in, although A would already choose its first result.
+  requestAnimationFrame(() => {
+    const openedField = focusedTextField();
+    if (openedField !== undefined && openedField !== field && isEmptySearch(openedField)) {
+      useOnScreenKeyboardStore.getState().openFor(openedField);
+    }
+  });
+}
+
+function writeInFocusedField(): void {
+  const field = focusedTextField();
+  if (field !== undefined) {
+    useOnScreenKeyboardStore.getState().openFor(field);
+  }
+}
 
 export function useGamepadNavigation(onLeaveSection: () => void): void {
   const runCommand = useEffectEvent((command: GamepadCommand) => {
+    const keyboard = useOnScreenKeyboardStore.getState();
+    if (keyboard.field !== undefined) {
+      keyboard.runCommand(command);
+      return;
+    }
     switch (command) {
       case 'accept': {
-        pressFocusedElement();
+        accept();
+        break;
+      }
+      case 'insertSpace': {
+        writeInFocusedField();
         break;
       }
       case 'back': {
@@ -17,9 +55,14 @@ export function useGamepadNavigation(onLeaveSection: () => void): void {
         }
         break;
       }
-      default: {
+      case 'up':
+      case 'down':
+      case 'left':
+      case 'right': {
         moveFocus(command);
+        break;
       }
+      default:
     }
   });
 

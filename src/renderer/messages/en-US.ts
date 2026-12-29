@@ -351,6 +351,20 @@ export const englishMessages: Messages = {
     scrollBackward: 'Scroll left',
     scrollForward: 'Scroll right',
   },
+  onScreenKeyboard: {
+    title: 'On-screen keyboard',
+    letterRows: ["1234567890-'", 'qwertyuiop!?', 'asdfghjkl;:"', 'zxcvbnm,./&'],
+    showPage: {letters: 'Show letters', symbols: 'Show symbols'},
+    capitals: {off: 'Shift', next: 'Shift: next letter', locked: 'Shift: locked'},
+    actions: {
+      moveCaretBack: 'Move the cursor left',
+      moveCaretForward: 'Move the cursor right',
+      insertSpace: 'Space',
+      insertLineBreak: 'New line',
+      erase: 'Delete',
+      finish: 'Done',
+    },
+  },
   homeSearch: {
     open: 'Search your library',
     placeholder: 'Title, genre, studio or year',

@@ -2,7 +2,19 @@ import {expect, test, type Page} from '@playwright/test';
 import {launchEstante} from './launch-estante';
 import {createSteamFolder, saveSteamAchievements} from './steam-folder';
 
-const buttonIndexes = {accept: 0, back: 1, up: 12, down: 13, left: 14, right: 15};
+const buttonIndexes = {
+  accept: 0,
+  back: 1,
+  erase: 2,
+  space: 3,
+  caretBack: 4,
+  caretForward: 5,
+  finish: 9,
+  up: 12,
+  down: 13,
+  left: 14,
+  right: 15,
+};
 type ButtonName = keyof typeof buttonIndexes;
 
 // Runs in the page, where a stand-in takes the place of a real controller.
@@ -75,6 +87,11 @@ test('moves through Inicio, Biblioteca and Detalles with a controller', async ()
     await press(mainWindow, 'accept');
     const search = mainWindow.getByRole('dialog', {name: 'Buscar en tu biblioteca'});
     await expect(search.getByRole('combobox')).toBeFocused();
+    const keyboard = mainWindow.getByRole('group', {name: 'Teclado en pantalla'});
+    await expect(keyboard).toBeVisible();
+    await mainWindow.screenshot({path: 'test-results/gamepad-search-keyboard.png'});
+    await press(mainWindow, 'finish');
+    await expect(keyboard).toBeHidden();
     await press(mainWindow, 'down');
     await expect(search.getByRole('option').nth(1)).toHaveAttribute('aria-selected', 'true');
     await press(mainWindow, 'back');
@@ -245,6 +262,70 @@ test('uses Ajustes and the forms of a game with a controller', async () => {
     await expect(editor.getByRole('button', {name: 'Guardar'})).toBeFocused();
     await press(mainWindow, 'accept');
     await expect(mainWindow.getByText('Cambios guardados.')).toBeVisible();
+  });
+
+  await application.close();
+});
+
+test('writes with the on-screen keyboard', async () => {
+  const steamFolderPath = await createSteamFolder([
+    {appId: '100', name: 'Celeste'},
+    {appId: '200', name: 'Hades'},
+  ]);
+  const application = await launchEstante(undefined, {steamFolderPath});
+  const mainWindow = await application.firstWindow();
+  await expect(mainWindow.getByRole('option')).toHaveCount(2);
+  await mainWindow.evaluate(`{${connectTestGamepad}}`);
+  const keyboard = mainWindow.getByRole('group', {name: 'Teclado en pantalla'});
+
+  await test.step('Biblioteca', async () => {
+    await mainWindow.getByRole('link', {name: 'Biblioteca', exact: true}).click();
+    const search = mainWindow.getByRole('searchbox', {name: 'Buscar en la biblioteca'});
+    await search.focus();
+    await press(mainWindow, 'accept');
+    await expect(keyboard).toBeVisible();
+    await expect(search).toBeFocused();
+    // From the g in the middle: h, a.
+    await press(mainWindow, 'right', 'accept');
+    await press(mainWindow, 'left', 'left', 'left', 'left', 'left', 'accept');
+    await expect(search).toHaveValue('ha');
+    await expect(mainWindow.getByRole('row', {name: /Hades/})).toBeVisible();
+    await expect(mainWindow.getByRole('row', {name: /Celeste/})).toBeHidden();
+    await mainWindow.screenshot({path: 'test-results/gamepad-library-keyboard.png'});
+
+    await press(mainWindow, 'caretBack', 'erase', 'space', 'caretForward', 'erase');
+    await expect(search).toHaveValue(' ');
+    await keyboard.getByRole('button', {name: 'ñ'}).click();
+    await expect(search).toHaveValue(' ñ');
+    await expect(search).toBeFocused();
+    await press(mainWindow, 'erase', 'erase', 'back');
+    await expect(keyboard).toBeHidden();
+    await expect(search).toHaveValue('');
+    await expect(mainWindow.getByRole('heading', {level: 1, name: 'Biblioteca'})).toBeVisible();
+  });
+
+  await test.step('Editar', async () => {
+    await mainWindow.getByRole('row', {name: /Hades/}).hover();
+    await mainWindow.getByRole('button', {name: 'Detalles de Hades'}).click();
+    await mainWindow.getByRole('button', {name: 'Editar'}).click();
+    const editor = mainWindow.getByRole('dialog', {name: 'Editar detalles'});
+    const description = editor.getByRole('textbox', {name: 'Descripción'});
+    await description.focus();
+    await press(mainWindow, 'accept');
+    await expect(keyboard).toBeVisible();
+    await expect(editor).toBeVisible();
+    await keyboard.getByRole('button', {name: 'Mayúsculas'}).click();
+    await keyboard.getByRole('button', {name: 'É', exact: true}).click();
+    await keyboard.getByRole('button', {name: 'Nueva línea'}).click();
+    await keyboard.getByRole('button', {name: 'Ver símbolos'}).click();
+    await keyboard.getByRole('button', {name: '™'}).click();
+    await expect(description).toHaveValue('É\n™');
+    await expect(description).toBeInViewport();
+    await mainWindow.screenshot({path: 'test-results/gamepad-editor-keyboard.png'});
+
+    await mainWindow.keyboard.press('a');
+    await expect(keyboard).toBeHidden();
+    await expect(description).toHaveValue('É\n™a');
   });
 
   await application.close();

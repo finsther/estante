@@ -82,6 +82,8 @@ const estanteApi: EstanteApi = {
   getApplicationUpdate: () => request(requestChannelNames.getApplicationUpdate),
   checkForApplicationUpdate: () => request(requestChannelNames.checkForApplicationUpdate),
   installApplicationUpdate: () => request(requestChannelNames.installApplicationUpdate),
+  insertText: textRequest => request(requestChannelNames.insertText, textRequest),
+  pressEditingKey: keyRequest => request(requestChannelNames.pressEditingKey, keyRequest),
   onLibraryChanged: listener =>
     subscribe(eventChannelNames.libraryChanged, () => {
       listener();
