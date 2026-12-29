@@ -180,7 +180,7 @@
 }
 
 :root {
-  transition-duration: var(--md-sys-motion-duration-extra-long1);
+  transition-duration: var(--md-sys-motion-duration-long2);
   transition-property:
     --md-sys-color-primary, --md-sys-color-on-primary, --md-sys-color-primary-container,
     --md-sys-color-on-primary-container, --md-sys-color-secondary, --md-sys-color-on-secondary,
