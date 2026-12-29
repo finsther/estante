@@ -4,6 +4,8 @@ import type {Result} from '../../shared/result';
 export interface LocalGameLaunchDetails {
   readonly store: 'local';
   readonly executablePath: string;
+  // Empty when the user wrote none.
+  readonly launchArguments: string;
   readonly gameFolderPath: string;
 }
 

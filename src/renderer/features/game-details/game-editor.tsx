@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Form, Heading, TooltipTrigger} from 'react-aria-components';
-import type {GameSummary} from '../../../shared/model/game';
+import {launchArgumentsSchema, type GameSummary} from '../../../shared/model/game';
 import {GAME_NAME_MAXIMUM_LENGTH, hasEdits} from '../../../shared/model/game-information';
 import {Button} from '../../components/button';
 import {IconButton} from '../../components/icon-button';
@@ -26,9 +26,12 @@ export function GameEditor({game}: {game: GameSummary}) {
   const stopEditing = useGameDetailsStore(state => state.stopEditing);
   const editGameInformation = useEditGameInformation();
   const [draft, setDraft] = useState(() => draftOf(game));
+  const [launchArguments, setLaunchArguments] = useState(game.launchArguments);
   const original = game.originalInformation;
   const hasName = draft.name.trim() !== '';
   const isReleaseYearValid = hasValidReleaseYear(draft);
+  const canSaveLaunchArguments =
+    launchArguments === null || launchArgumentsSchema.safeParse(launchArguments).success;
 
   function change(changes: Partial<GameInformationDraft>): void {
     setDraft({...draft, ...changes});
@@ -53,7 +56,12 @@ export function GameEditor({game}: {game: GameSummary}) {
           variant="filled"
           type="submit"
           form={FORM_ID}
-          isDisabled={!hasName || !isReleaseYearValid || editGameInformation.isPending}
+          isDisabled={
+            !hasName ||
+            !isReleaseYearValid ||
+            !canSaveLaunchArguments ||
+            editGameInformation.isPending
+          }
         >
           {editorMessages.save}
         </Button>
@@ -67,7 +75,11 @@ export function GameEditor({game}: {game: GameSummary}) {
           onSubmit={event => {
             event.preventDefault();
             editGameInformation.mutate(
-              {gameId: game.id, information: informationFrom(draft, original)},
+              {
+                gameId: game.id,
+                information: informationFrom(draft, original),
+                ...(launchArguments !== null && {launchArguments}),
+              },
               {
                 onSuccess: result => {
                   if (result.ok) {
@@ -133,6 +145,20 @@ export function GameEditor({game}: {game: GameSummary}) {
               {editorMessages.restore(game.metadata?.provider)}
             </Button>
           </div>
+          {/* Below the button because no provider knows them, so there is no original to restore. */}
+          {launchArguments !== null && (
+            <TextField
+              label={editorMessages.launchArguments}
+              description={editorMessages.launchArgumentsHelp}
+              errorMessage={
+                canSaveLaunchArguments ? undefined : editorMessages.launchArgumentsTooLong
+              }
+              isMonospaced
+              spellCheck="false"
+              value={launchArguments}
+              onChange={setLaunchArguments}
+            />
+          )}
         </Form>
       </div>
     </>

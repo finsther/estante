@@ -387,8 +387,8 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     return changeGameExecutable({games, events}, gameId, executablePath);
   });
 
-  handle(requestChannels.editGameInformation, ({gameId, information}) =>
-    editGameInformation({games, edits, events}, gameId, information),
+  handle(requestChannels.editGameInformation, ({gameId, information, launchArguments}) =>
+    editGameInformation({games, edits, events}, gameId, information, launchArguments),
   );
 
   handle(requestChannels.chooseGameImage, async ({gameId, kind}, event) => {

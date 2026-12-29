@@ -1,5 +1,11 @@
 import type {AchievementProgress} from '../../shared/model/achievement';
-import type {GameStore, MetadataProviderId, OnlineStore, Playtime} from '../../shared/model/game';
+import {
+  LAUNCH_ARGUMENTS_MAXIMUM_LENGTH,
+  type GameStore,
+  type MetadataProviderId,
+  type OnlineStore,
+  type Playtime,
+} from '../../shared/model/game';
 import {GAME_NAME_MAXIMUM_LENGTH, type GameInformation} from '../../shared/model/game-information';
 import type {Messages} from './es-MX';
 import {createMessageFormats} from './message-formats';
@@ -260,6 +266,9 @@ export const englishMessages: Messages = {
     releaseYearInvalid: 'Enter a 4-digit year.',
     developersHelp: 'If there are several, separate them with commas.',
     description: 'Description',
+    launchArguments: 'Launch parameters',
+    launchArgumentsHelp: String.raw`Passed to the executable exactly as written. Example: -profile "D:\Games\My profile"`,
+    launchArgumentsTooLong: `Enter ${numberFormat.format(LAUNCH_ARGUMENTS_MAXIMUM_LENGTH)} characters at most.`,
     restore: (provider: MetadataProviderId | undefined) =>
       provider === undefined
         ? 'Restore original data'

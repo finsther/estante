@@ -60,13 +60,25 @@ describe('launchGame', () => {
     expect(launch).toHaveBeenCalledWith({
       store: 'local',
       executablePath: '/games/Celeste/Celeste.exe',
+      launchArguments: '',
       gameFolderPath: '/games/Celeste',
     });
     expect(watch).toHaveBeenCalledWith(celeste?.id, {
       store: 'local',
       executablePath: '/games/Celeste/Celeste.exe',
+      launchArguments: '',
       gameFolderPath: '/games/Celeste',
     });
+  });
+
+  it('launches the game with the parameters the user wrote', async () => {
+    const gameId = games.list()[0]?.id ?? 0;
+    const launchArguments = String.raw`-profile "D:\Mis juegos\Celeste\perfil" -windowed`;
+    games.changeLaunchArguments(gameId, launchArguments);
+
+    await launchGame({games, launchers, playtime}, gameId);
+
+    expect(launch).toHaveBeenCalledWith(expect.objectContaining({launchArguments}));
   });
 
   it('opens a Steam game through Steam and follows its playtime', async () => {

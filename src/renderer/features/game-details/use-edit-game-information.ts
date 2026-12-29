@@ -6,6 +6,7 @@ import {messages} from '../../messages';
 interface GameInformationEdit {
   gameId: number;
   information: GameInformation;
+  launchArguments?: string;
 }
 
 export function useEditGameInformation() {

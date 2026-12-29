@@ -1,5 +1,11 @@
 import type {AchievementProgress} from '../../shared/model/achievement';
-import type {GameStore, MetadataProviderId, OnlineStore, Playtime} from '../../shared/model/game';
+import {
+  LAUNCH_ARGUMENTS_MAXIMUM_LENGTH,
+  type GameStore,
+  type MetadataProviderId,
+  type OnlineStore,
+  type Playtime,
+} from '../../shared/model/game';
 import {
   GAME_NAME_MAXIMUM_LENGTH,
   type GameInformation,
@@ -287,6 +293,9 @@ export const spanishMexicoMessages = {
     releaseYearInvalid: 'Escribe un año de 4 cifras.',
     developersHelp: 'Si son varios, sepáralos con comas.',
     description: 'Descripción',
+    launchArguments: 'Parámetros de inicio',
+    launchArgumentsHelp: String.raw`Se pasan al ejecutable tal como los escribes. Ejemplo: -profile "D:\Juegos\Mi perfil"`,
+    launchArgumentsTooLong: `Escribe ${numberFormat.format(LAUNCH_ARGUMENTS_MAXIMUM_LENGTH)} caracteres como máximo.`,
     restore: (provider: MetadataProviderId | undefined) =>
       provider === undefined
         ? 'Restaurar datos originales'

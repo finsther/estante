@@ -7,9 +7,17 @@ export class DetachedProcessGameLauncher implements GameLauncher<LocalGameLaunch
 
   launch({
     executablePath,
+    launchArguments,
     gameFolderPath,
   }: LocalGameLaunchDetails): Promise<Result<undefined, 'launchFailed'>> {
     // Many games load their files relative to the working folder, so they start from their own.
-    return startDetachedProcess({executablePath, workingFolderPath: gameFolderPath}, this.platform);
+    return startDetachedProcess(
+      {
+        executablePath,
+        workingFolderPath: gameFolderPath,
+        commandLineArguments: launchArguments,
+      },
+      this.platform,
+    );
   }
 }

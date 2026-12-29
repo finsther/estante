@@ -94,6 +94,44 @@ describe('information the user edits', () => {
     expect(shownGame()?.name).toBe('Hades II');
   });
 
+  it('saves the launch parameters as they were written, without marking the game as edited', () => {
+    matchWith(hades);
+    const launchArguments = String.raw`-profile "D:\Mis juegos\Hades\perfil"  -name="Mi \"Zagreo\""`;
+
+    editGameInformation(library, gameId, hades, launchArguments);
+
+    expect(shownGame()).toMatchObject({...hades, originalInformation: hades, launchArguments});
+    expect(library.games.findLaunchDetails(gameId)).toMatchObject({launchArguments});
+    expect(library.libraryChanged).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the launch parameters when they are not part of the edit, and empties them when asked', () => {
+    editGameInformation(library, gameId, hades, '-windowed');
+    editGameInformation(library, gameId, {...hades, name: 'Mi Hades'});
+    expect(shownGame()?.launchArguments).toBe('-windowed');
+
+    editGameInformation(library, gameId, hades, '');
+    expect(shownGame()?.launchArguments).toBe('');
+  });
+
+  it('saves nothing when a store opens the game that would get launch parameters', () => {
+    library.games.saveStoreGames({
+      store: 'steam',
+      newGames: [{storeGameId: '1145360', name: 'Hades', gameFolderPath: '/steam/Hades'}],
+      updatedGames: [],
+      uninstalledGameIds: [],
+      addedAt: now,
+    });
+    const steamGame = library.games.list().find(({store}) => store === 'steam');
+
+    expect(steamGame?.launchArguments).toBeNull();
+    expect(
+      editGameInformation(library, steamGame?.id ?? 0, {...hades, name: 'Mi Hades'}, '-windowed'),
+    ).toEqual({ok: false, error: {code: 'unknownGame'}});
+    expect(library.games.list()).toContainEqual(steamGame);
+    expect(library.libraryChanged).not.toHaveBeenCalled();
+  });
+
   it('refuses a game that is not in the library', () => {
     expect(editGameInformation(library, unknownGameId, hades)).toEqual({
       ok: false,
