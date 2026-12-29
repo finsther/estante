@@ -28,6 +28,7 @@ import {
 import styles from './library-screen.module.css';
 import {LibraryToolbar} from './library-toolbar';
 import {useLibraryViewStore} from './library-view-store';
+import {useGamesLeavingFavorites} from './use-games-leaving-favorites';
 
 function EmptyLibrary() {
   const addFolder = useAddLibraryFolder();
@@ -105,10 +106,12 @@ function Library({games, collections}: LibraryProperties) {
     filterByReleaseYear,
   } = useLibraryViewStore();
   const [searchText, setSearchText] = useState('');
+  const gameIdsLeavingFavorites = useGamesLeavingFavorites(games);
   const selectedCollection = collections.find(({id}) => id === collectionFilter);
   const filters = {
     searchText,
     areOnlyFavoritesShown,
+    gameIdsLeavingFavorites,
     collection: selectedCollection,
     store: storeFilter,
     genre: genreFilter,

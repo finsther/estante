@@ -16,7 +16,7 @@ import {useCurrentTime} from '../../components/use-current-time';
 import {messages} from '../../messages';
 import {FavoriteButton} from '../games/favorite-button';
 import {GameThumbnail} from '../games/game-cover';
-import {storeIconNames} from '../games/store-icon-names';
+import {StoreIcon} from '../games/store-icon';
 import styles from './game-table.module.css';
 import type {LibrarySortOrder} from './library-view-store';
 
@@ -164,7 +164,7 @@ export function GameTable({
             </Cell>
             <Cell className={styles.cell}>
               <span className={styles.secondaryText}>
-                <Icon name={storeIconNames[game.store]} className={styles.storeIcon} />
+                <StoreIcon store={game.store} className={styles.storeIcon} />
                 {messages.stores[game.store]}
               </span>
             </Cell>

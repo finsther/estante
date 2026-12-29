@@ -1,4 +1,4 @@
-import {app, dialog, type BrowserWindow} from 'electron';
+import {app, dialog, Menu, type BrowserWindow} from 'electron';
 import log from 'electron-log/main';
 import {join} from 'node:path';
 import {onlineStores} from '../shared/model/game';
@@ -138,6 +138,10 @@ async function start(): Promise<void> {
   const userDataPath = app.getPath('userData');
   configureLogging(userDataPath);
   registerSavedImageScheme();
+  // On macOS, copy and paste work through the menu.
+  if (app.isPackaged && process.platform !== 'darwin') {
+    Menu.setApplicationMenu(null);
+  }
   await app.whenReady();
   const imagesFolderPath = join(userDataPath, 'images');
   serveSavedImages(imagesFolderPath);

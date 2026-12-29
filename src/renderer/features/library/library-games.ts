@@ -7,6 +7,7 @@ import type {LibrarySortOrder} from './library-view-store';
 export interface LibraryFilters {
   readonly searchText: string;
   readonly areOnlyFavoritesShown: boolean;
+  readonly gameIdsLeavingFavorites?: ReadonlySet<number>;
   readonly collection: GameCollection | undefined;
   readonly store: GameStore | undefined;
   readonly genre: string | undefined;
@@ -73,7 +74,9 @@ export function filterAndSortGames(
   return games
     .filter(
       game =>
-        (!filters.areOnlyFavoritesShown || game.isFavorite) &&
+        (!filters.areOnlyFavoritesShown ||
+          game.isFavorite ||
+          filters.gameIdsLeavingFavorites?.has(game.id) === true) &&
         (filters.collection === undefined || filters.collection.gameIds.includes(game.id)) &&
         (filters.store === undefined || game.store === filters.store) &&
         (filters.genre === undefined || game.genres.includes(filters.genre)) &&

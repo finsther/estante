@@ -70,3 +70,82 @@
   background: var(--md-sys-color-tertiary-container);
   color: var(--md-sys-color-on-tertiary-container);
 }
+
+.toggle[data-just-changed] {
+  transition:
+    transform var(--md-sys-motion-spring-fast-duration) var(--md-sys-motion-spring-fast),
+    background-color var(--md-sys-motion-spring-effects-duration)
+      var(--md-sys-motion-spring-effects),
+    color var(--md-sys-motion-spring-effects-duration) var(--md-sys-motion-spring-effects);
+}
+
+.toggle[data-just-changed] .toggle-icon {
+  animation: empty-icon var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-emphasized);
+  transition: font-variation-settings var(--md-sys-motion-spring-effects-duration)
+    var(--md-sys-motion-spring-effects);
+}
+
+.toggle[data-just-changed][data-selected] .toggle-icon {
+  animation: fill-icon var(--md-sys-motion-spring-default-duration)
+    var(--md-sys-motion-spring-default);
+}
+
+/* Eight sparks that leave the icon in a circle. */
+.toggle::before {
+  position: absolute;
+  inset: -12px;
+  background:
+    radial-gradient(circle, var(--md-sys-color-tertiary) 2.5px, transparent 3px) 50% 0 / 6px 6px,
+    radial-gradient(circle, var(--md-sys-color-tertiary) 2px, transparent 2.5px) 85.4% 14.6% / 6px
+      6px,
+    radial-gradient(circle, var(--md-sys-color-tertiary) 2.5px, transparent 3px) 100% 50% / 6px 6px,
+    radial-gradient(circle, var(--md-sys-color-tertiary) 2px, transparent 2.5px) 85.4% 85.4% / 6px
+      6px,
+    radial-gradient(circle, var(--md-sys-color-tertiary) 2.5px, transparent 3px) 50% 100% / 6px 6px,
+    radial-gradient(circle, var(--md-sys-color-tertiary) 2px, transparent 2.5px) 14.6% 85.4% / 6px
+      6px,
+    radial-gradient(circle, var(--md-sys-color-tertiary) 2.5px, transparent 3px) 0 50% / 6px 6px,
+    radial-gradient(circle, var(--md-sys-color-tertiary) 2px, transparent 2.5px) 14.6% 14.6% / 6px
+      6px;
+  background-repeat: no-repeat;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+}
+
+.toggle[data-just-changed][data-selected]::before {
+  animation: throw-sparks var(--md-sys-motion-duration-long2)
+    var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+@keyframes fill-icon {
+  0% {
+    transform: scale(0.5);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes empty-icon {
+  40% {
+    transform: scale(0.75);
+  }
+}
+
+@keyframes throw-sparks {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}

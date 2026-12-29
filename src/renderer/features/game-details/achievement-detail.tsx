@@ -1,4 +1,4 @@
-import {useEffect, useId, useRef, useState} from 'react';
+import {useEffect, useId, useRef, useState, type ReactNode} from 'react';
 import {TooltipTrigger} from 'react-aria-components';
 import type {Achievement} from '../../../shared/model/achievement';
 import {Button} from '../../components/button';
@@ -8,7 +8,7 @@ import {Icon} from '../../components/icon';
 import {IconButton} from '../../components/icon-button';
 import {PlainTooltip} from '../../components/plain-tooltip';
 import {messages} from '../../messages';
-import {storeIconNames} from '../games/store-icon-names';
+import {StoreIcon} from '../games/store-icon';
 import styles from './achievement-detail.module.css';
 import {isAchieved, isConcealed, isRare} from './achievement-groups';
 import {AchievementMedal} from './achievement-medal';
@@ -18,15 +18,15 @@ const achievementMessages = messages.achievements;
 type FactTone = 'achieved' | 'hidden' | 'rare' | 'plain';
 
 interface FactProperties {
-  iconName: string;
+  icon: ReactNode;
   tone: FactTone;
   text: string;
 }
 
-function Fact({iconName, tone, text}: FactProperties) {
+function Fact({icon, tone, text}: FactProperties) {
   return (
     <li className={classNames(styles.fact, styles[tone])}>
-      <Icon name={iconName} className={styles.factIcon} />
+      {icon}
       {text}
     </li>
   );
@@ -36,14 +36,18 @@ function OriginFact({achievement: {markedAt, steamUnlock}}: {achievement: Achiev
   if (steamUnlock !== null) {
     return (
       <Fact
-        iconName={storeIconNames.steam}
+        icon={<StoreIcon store="steam" className={styles.factIcon} />}
         tone="achieved"
         text={achievementMessages.unlockedInSteam(steamUnlock.unlockedAt)}
       />
     );
   }
   return markedAt === null ? null : (
-    <Fact iconName="edit" tone="achieved" text={achievementMessages.markedByYou(markedAt)} />
+    <Fact
+      icon={<Icon name="edit" className={styles.factIcon} />}
+      tone="achieved"
+      text={achievementMessages.markedByYou(markedAt)}
+    />
   );
 }
 
@@ -52,9 +56,17 @@ function HiddenFact({achievement}: {achievement: Achievement}) {
     return null;
   }
   return isAchieved(achievement) ? (
-    <Fact iconName="lock_open" tone="hidden" text={achievementMessages.wasHidden} />
+    <Fact
+      icon={<Icon name="lock_open" className={styles.factIcon} />}
+      tone="hidden"
+      text={achievementMessages.wasHidden}
+    />
   ) : (
-    <Fact iconName="visibility" tone="hidden" text={achievementMessages.revealedByYou} />
+    <Fact
+      icon={<Icon name="visibility" className={styles.factIcon} />}
+      tone="hidden"
+      text={achievementMessages.revealedByYou}
+    />
   );
 }
 
@@ -65,13 +77,13 @@ function RarityFact({achievement}: {achievement: Achievement}) {
   }
   return isRare(achievement) ? (
     <Fact
-      iconName="auto_awesome"
+      icon={<Icon name="auto_awesome" className={styles.factIcon} />}
       tone="rare"
       text={achievementMessages.rarePlayerPercentage(playerPercentage)}
     />
   ) : (
     <Fact
-      iconName="group"
+      icon={<Icon name="group" className={styles.factIcon} />}
       tone="plain"
       text={achievementMessages.playerPercentage(playerPercentage)}
     />
