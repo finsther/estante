@@ -6,6 +6,7 @@ import type {Clock} from '../ports/clock';
 import type {GameRepository} from '../ports/game-repository';
 import type {LibraryEvents} from '../ports/library-events';
 import type {SteamAchievementFiles} from '../ports/steam-achievement-files';
+import {lookUpEachGame} from './look-up-each-game';
 import {runOnePassAtATime} from './run-one-pass-at-a-time';
 
 export interface SaveSteamAchievementsDependencies {
@@ -135,7 +136,7 @@ export function createSyncAchievements(
   return runOnePassAtATime(() => syncAchievements(dependencies));
 }
 
-// What Steam's files know goes first: a rejected lookup stops the pass, so offline the rest waits for the next one.
+// What Steam's files know goes first, because it needs no network.
 async function syncAchievements(dependencies: SyncAchievementsDependencies): Promise<void> {
   const {achievements, games, events, clock} = dependencies;
   const libraryGames = games.list();
@@ -157,14 +158,15 @@ async function syncAchievements(dependencies: SyncAchievementsDependencies): Pro
       events.libraryChanged();
     }
   }
-  for (const game of awaitingGames) {
+  const lookups = lookUpEachGame(awaitingGames, async game => {
     const search = achievements.findSearch(game.id);
     if (isLookupDue(game, search, clock())) {
       await lookUpAchievements(dependencies, game, search);
       events.libraryChanged();
     }
-  }
-  for (const {id} of libraryGames) {
-    await checkRarities(dependencies, id);
-  }
+  });
+  // The rarities wait for the new lists, but not for the ones that failed.
+  await Promise.allSettled([lookups]);
+  await lookUpEachGame(libraryGames, ({id}) => checkRarities(dependencies, id));
+  await lookups;
 }

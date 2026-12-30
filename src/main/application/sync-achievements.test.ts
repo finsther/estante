@@ -237,6 +237,20 @@ describe('syncAchievements', () => {
     await expect(achievementsOf(localGameId)).resolves.toMatchObject({status: 'pending'});
   });
 
+  it('goes on with the next games and the rarities when Steam answers wrongly about one', async () => {
+    addLocalGame('Broken');
+    const gameId = addLocalGame('Celeste');
+    listAchievements.mockRejectedValueOnce(new Error('Unexpected answer'));
+    listRarities.mockResolvedValue([{achievementId: firstSteps.id, playerPercentage: 12}]);
+
+    await expect(syncAchievements()).rejects.toThrow('Unexpected answer');
+
+    await expect(achievementsOf(gameId)).resolves.toMatchObject({
+      status: 'found',
+      achievements: [{id: 'FIRST_STEPS', playerPercentage: 12}, {id: 'THE_END'}],
+    });
+  });
+
   it('asks Steam for the list of its own game by app when its files do not have it', async () => {
     const gameId = addSteamGame('100', 'Hollow Knight');
 
