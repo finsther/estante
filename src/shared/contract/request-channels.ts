@@ -320,7 +320,7 @@ export const requestChannels = {
   installApplicationUpdate: {
     name: requestChannelNames.installApplicationUpdate,
     request: z.undefined(),
-    response: z.undefined(),
+    response: resultSchema(z.undefined(), ['gameRunning']),
   },
   insertText: {
     name: requestChannelNames.insertText,

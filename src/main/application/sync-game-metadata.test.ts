@@ -132,6 +132,42 @@ describe('syncGameMetadata', () => {
     expect(library.games.list()).toMatchObject([{name: 'Hollow Knight'}]);
   });
 
+  it('goes on with the next games when the provider answers wrongly about one', async () => {
+    addGame('Broken');
+    const gameId = addGame('hollow knight');
+    findGame.mockRejectedValueOnce(new Error('Unexpected answer'));
+
+    await expect(createSync()()).rejects.toThrow('Unexpected answer');
+
+    expect(library.games.list()).toMatchObject([
+      {name: 'Broken'},
+      {id: gameId, name: 'Hollow Knight'},
+    ]);
+  });
+
+  it('stops after three failures in a row', async () => {
+    for (const name of ['One', 'Two', 'Three', 'Four', 'Five']) {
+      addGame(name);
+    }
+    findGame.mockRejectedValue(new Error('offline'));
+
+    await expect(createSync()()).rejects.toThrow('offline');
+
+    expect(findGame).toHaveBeenCalledTimes(3);
+  });
+
+  it('still looks up a game added during a sync that fails', async () => {
+    addGame('Broken');
+    findGame.mockRejectedValueOnce(new Error('Unexpected answer'));
+    const sync = createSync();
+
+    const firstSync = sync();
+    addGame('hollow knight');
+    await Promise.allSettled([firstSync, sync()]);
+
+    expect(findGame).toHaveBeenLastCalledWith('hollow knight');
+  });
+
   it('runs one more pass for a game added during a sync', async () => {
     addGame('NTEGlobal');
     const sync = createSync();

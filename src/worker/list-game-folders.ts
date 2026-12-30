@@ -16,6 +16,15 @@ async function readDirectory(directoryPath: string): Promise<Dirent[]> {
   }
 }
 
+// Windows keeps some files from being read, such as one an antivirus holds; the rest of the folder still counts.
+async function readSize(filePath: string): Promise<number | undefined> {
+  try {
+    return (await stat(filePath)).size;
+  } catch {
+    return undefined;
+  }
+}
+
 async function findExecutables(
   gameFolderPath: string,
   directoryPath: string,
@@ -29,12 +38,15 @@ async function findExecutables(
         return findExecutables(gameFolderPath, entryPath, depth + 1);
       }
       if (entry.isFile() && EXECUTABLE_EXTENSION.test(entry.name)) {
-        const {size} = await stat(entryPath);
+        const sizeInBytes = await readSize(entryPath);
+        if (sizeInBytes === undefined) {
+          return [];
+        }
         return [
           {
             relativePath: relative(gameFolderPath, entryPath),
             absolutePath: entryPath,
-            sizeInBytes: size,
+            sizeInBytes,
           },
         ];
       }

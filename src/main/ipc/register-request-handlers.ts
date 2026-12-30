@@ -33,6 +33,7 @@ import {
 import {createLaunchGame} from '../application/launch-game';
 import type {PlaytimeTracker} from '../application/playtime-tracker';
 import {openGameSourcePage} from '../application/open-game-source-page';
+import type {IsSharedFolder} from '../application/shared-folders';
 import {removeLibraryFolder} from '../application/remove-library-folder';
 import {restoreLibraryBackup} from '../application/restore-library-backup';
 import {
@@ -95,6 +96,7 @@ export interface RequestHandlerDependencies extends AddLibraryFolderDependencies
   readonly settings: SettingRepository;
   readonly loginItem: LoginItem;
   readonly applicationUpdates: ApplicationUpdates;
+  readonly isSharedFolder: IsSharedFolder;
   readonly webBrowser: WebBrowser;
   readonly events: LibraryEvents;
   readonly scanLibraryFolder: ScanLibraryFolder;
@@ -353,10 +355,7 @@ export function registerRequestHandlers(dependencies: RequestHandlerDependencies
     return undefined;
   });
 
-  handle(requestChannels.installApplicationUpdate, () => {
-    applicationUpdates.install();
-    return undefined;
-  });
+  handle(requestChannels.installApplicationUpdate, () => applicationUpdates.install());
 
   handle(requestChannels.addGameExecutable, async (request, event) => {
     const {executablePicker} = currentMessages();

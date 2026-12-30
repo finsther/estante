@@ -1,9 +1,11 @@
 import {win32} from 'node:path';
 import type {GameStore} from '../../shared/model/game';
+import {isDriveRoot} from '../domain/windows-path';
 import type {Clock} from '../ports/clock';
 import type {GameLaunchDetails} from '../ports/game-launcher';
 import type {PlaySessionRepository} from '../ports/play-session-repository';
 import type {ProcessSnapshot, RunningProcess} from '../ports/process-snapshot';
+import type {IsSharedFolder} from './shared-folders';
 
 export const PROCESS_CHECK_INTERVAL_IN_MILLISECONDS = 5000;
 // A game that restarts itself, or a launcher handing over to the game, keeps the same session.
@@ -29,6 +31,7 @@ export interface PlaytimeTrackerDependencies {
   readonly sessions: PlaySessionRepository;
   readonly events: PlaytimeEvents;
   readonly clock: Clock;
+  readonly isSharedFolder: IsSharedFolder;
   // A failed check leaves every session as it was; the next one tries again.
   readonly checkFailed: (error: unknown) => void;
 }
@@ -66,22 +69,33 @@ function comparablePath(path: string): string {
   return win32.normalize(path).toLowerCase();
 }
 
+// A game may start with an executable chosen outside its folder, and then what is next to it belongs to the game too.
+function foldersOf(launchDetails: GameLaunchDetails, isSharedFolder: IsSharedFolder): string[] {
+  const {gameFolderPath} = launchDetails;
+  if (launchDetails.store !== 'local') {
+    return isDriveRoot(gameFolderPath) ? [] : [gameFolderPath];
+  }
+  return [gameFolderPath, win32.dirname(launchDetails.executablePath)].filter(
+    folderPath => !isSharedFolder(folderPath),
+  );
+}
+
 /*
  * A process belongs to the game when its executable lives in the game's folder. Following the launched process's
  * children instead would count programs a game starts and leaves open, such as Steam, as playtime forever.
  */
 export function gameProcessMatcher(
   launchDetails: GameLaunchDetails,
+  isSharedFolder: IsSharedFolder,
 ): (process: RunningProcess) => boolean {
   // Estante does not know which executable a store starts, so only the folder tells its games.
   const gameExecutable =
     launchDetails.store === 'local' ? comparablePath(launchDetails.executablePath) : undefined;
   const gameExecutableName =
     gameExecutable === undefined ? undefined : win32.basename(gameExecutable);
-  const gameFolder = comparablePath(launchDetails.gameFolderPath);
-  // A game kept at the root of a drive would claim every program on it, so only its executable counts.
-  const folderPrefix =
-    win32.parse(gameFolder).root === gameFolder ? undefined : gameFolder.replace(/\\?$/, '\\');
+  const folderPrefixes = foldersOf(launchDetails, isSharedFolder).map(folderPath =>
+    comparablePath(folderPath).replace(/\\?$/, '\\'),
+  );
   return ({executableName, executablePath: processExecutablePath}) => {
     if (processExecutablePath === undefined) {
       return executableName.toLowerCase() === gameExecutableName;
@@ -91,8 +105,7 @@ export function gameProcessMatcher(
       return true;
     }
     return (
-      folderPrefix !== undefined &&
-      processExecutable.startsWith(folderPrefix) &&
+      folderPrefixes.some(folderPrefix => processExecutable.startsWith(folderPrefix)) &&
       !STEAM_PROCESS_NAMES.has(win32.basename(processExecutable)) &&
       !processExecutable.includes(INSTALLERS_FOLDER)
     );
@@ -115,7 +128,7 @@ export class PlaytimeTracker {
       gameId,
       store: launchDetails.store,
       launchedAt: this.readClock(),
-      isGameProcess: gameProcessMatcher(launchDetails),
+      isGameProcess: gameProcessMatcher(launchDetails, this.dependencies.isSharedFolder),
     });
     this.checkTimer ??= setInterval(() => {
       try {

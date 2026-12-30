@@ -163,6 +163,27 @@ describe('scanLibraryFolder', () => {
     expect(listSpy).toHaveBeenCalledOnce();
   });
 
+  it('stops showing a folder as being scanned when the scan fails', async () => {
+    const libraryFolderId = addGamesFolder();
+    const scanLibraryFolder = createScanLibraryFolder({
+      ...dependencies,
+      scanner: {
+        list: (libraryFolderPath, onProgress) => {
+          onProgress({scannedFolderCount: 3, totalFolderCount: 40});
+          return Promise.reject(new Error('The worker stopped'));
+        },
+      },
+    });
+
+    await expect(scanLibraryFolder(libraryFolderId)).rejects.toThrow('The worker stopped');
+
+    expect(scanProgressed).toHaveBeenLastCalledWith({
+      libraryFolderId,
+      scannedFolderCount: 0,
+      totalFolderCount: 0,
+    });
+  });
+
   it('rejects a folder that is not in the library', async () => {
     const scanLibraryFolder = createScanLibraryFolder({
       ...dependencies,

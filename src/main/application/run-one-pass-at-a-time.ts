@@ -4,10 +4,13 @@ export function runOnePassAtATime(pass: () => Promise<void>): () => Promise<void
   let isAnotherPassNeeded = false;
 
   async function passUntilNothingIsLeft(): Promise<void> {
-    await pass();
-    if (isAnotherPassNeeded) {
-      isAnotherPassNeeded = false;
-      await passUntilNothingIsLeft();
+    try {
+      await pass();
+    } finally {
+      if (isAnotherPassNeeded) {
+        isAnotherPassNeeded = false;
+        await passUntilNothingIsLeft();
+      }
     }
   }
 

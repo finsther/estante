@@ -564,6 +564,7 @@ export const englishMessages: Messages = {
       folderAlreadyAdded: 'That folder is already in your library.',
       noFolders: 'Add the folder where you keep your games to get started.',
       scanAgain: 'Scan again',
+      scanFailed: 'The folder could not be scanned. Try again.',
       scanning: (scannedFolderCount: number, totalFolderCount: number) =>
         `Scanning ${numberFormat.format(scannedFolderCount)} of ${numberFormat.format(totalFolderCount)}`,
       lastScan: (scannedAt: Date) => `Last scan: ${dateTimeFormat.format(scannedAt)}`,
@@ -691,6 +692,9 @@ export const englishMessages: Messages = {
         readyAnnouncement: (version: string) => `Version ${version} of Estante is ready.`,
         check: 'Check',
         restart: 'Restart',
+        errors: {
+          gameRunning: 'Close the game you have open before restarting Estante.',
+        },
       },
     },
   },

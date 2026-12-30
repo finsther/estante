@@ -50,9 +50,15 @@ async function scanLibraryFolder(
     return failure('unknownLibraryFolder');
   }
 
-  const listing = await scanner.list(libraryFolder.path, progress => {
-    events.scanProgressed({libraryFolderId, ...progress});
-  });
+  const listing = await scanner
+    .list(libraryFolder.path, progress => {
+      events.scanProgressed({libraryFolderId, ...progress});
+    })
+    .catch((error: unknown) => {
+      // With nothing left to scan, the folder no longer shows as being scanned.
+      events.scanProgressed({libraryFolderId, scannedFolderCount: 0, totalFolderCount: 0});
+      throw error;
+    });
   const scannedAt = clock();
 
   if (!listing.isFound) {

@@ -7,6 +7,7 @@ import {Button} from '../../components/button';
 import {Icon} from '../../components/icon';
 import {IconButton} from '../../components/icon-button';
 import {PlainTooltip} from '../../components/plain-tooltip';
+import {useSnackbarStore} from '../../components/snackbar-store';
 import {messages} from '../../messages';
 import {
   useAddLibraryFolder,
@@ -42,8 +43,12 @@ export function LibraryFoldersCard() {
   const visibleFolders = libraryFolders.data?.filter(
     folder => !folderRemoval.isRemoving(folder.id),
   );
+  const showMessage = useSnackbarStore(state => state.showMessage);
   const scanFolder = useMutation({
     mutationFn: (libraryFolderId: number) => window.estante.scanLibraryFolder({libraryFolderId}),
+    onError: () => {
+      showMessage(folderMessages.scanFailed);
+    },
   });
 
   return (

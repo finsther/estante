@@ -11,7 +11,11 @@ let dependencies: AddGameExecutableDependencies;
 describe('addGameExecutable', () => {
   beforeEach(async () => {
     library = await createInMemoryLibrary();
-    dependencies = {...library, clock: () => addedAt};
+    dependencies = {
+      ...library,
+      clock: () => addedAt,
+      isSharedFolder: folderPath => folderPath === '/downloads',
+    };
   });
 
   it('adds a game named after the folder of its executable', () => {
@@ -55,6 +59,32 @@ describe('addGameExecutable', () => {
     expect(library.games.list()).toMatchObject([
       {id: added.value.gameId, executablePath: '/games/Celeste/Launcher.exe'},
     ]);
+  });
+
+  it('tells apart the games of a folder they share and names each after its executable', () => {
+    addGameExecutable(dependencies, '/downloads/Celeste.exe');
+
+    expect(addGameExecutable(dependencies, '/downloads/Hollow Knight.exe').ok).toBe(true);
+    expect(library.games.list()).toMatchObject([
+      {name: 'Celeste', gameFolderPath: '/downloads', executablePath: '/downloads/Celeste.exe'},
+      {name: 'Hollow Knight', executablePath: '/downloads/Hollow Knight.exe'},
+    ]);
+    expect(addGameExecutable(dependencies, '/downloads/Celeste.exe')).toEqual({
+      ok: false,
+      error: {code: 'gameAlreadyInLibrary'},
+    });
+  });
+
+  it('knows a shared executable that an earlier version added by its folder', () => {
+    library.games.addLocalGame({
+      libraryFolderId: null,
+      gameFolderPath: '/downloads',
+      executablePath: '/downloads/Celeste.exe',
+      addedAt,
+    });
+
+    expect(addGameExecutable(dependencies, '/downloads/Celeste.exe').ok).toBe(false);
+    expect(addGameExecutable(dependencies, '/downloads/Hades.exe').ok).toBe(true);
   });
 
   it('brings back a game whose folder was removed', () => {

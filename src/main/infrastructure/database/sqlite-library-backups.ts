@@ -3,7 +3,7 @@ import {drizzle} from 'drizzle-orm/better-sqlite3';
 import {migrate} from 'drizzle-orm/better-sqlite3/migrator';
 import {getTableConfig} from 'drizzle-orm/sqlite-core';
 import {existsSync} from 'node:fs';
-import {copyFile, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import type {LibraryBackup} from '../../../shared/model/library-backup';
 import {failure, success, type Result} from '../../../shared/result';
@@ -38,6 +38,17 @@ function listImageFileNames(connection: BetterSqlite3.Database): string[] {
   return (fileNames as string[]).filter(fileName => isSavedImageFileName(fileName));
 }
 
+// The new file takes the place of the previous one only once it is whole, so a full disk never costs both.
+async function replaceFile(newFilePath: string, filePath: string): Promise<void> {
+  const partialPath = `${filePath}.partial`;
+  try {
+    await copyFile(newFilePath, partialPath);
+    await rename(partialPath, filePath);
+  } finally {
+    await rm(partialPath, {force: true});
+  }
+}
+
 // A backup is the library's database in a single file, with the images inside it.
 export class SqliteLibraryBackups implements LibraryBackups {
   constructor(
@@ -58,7 +69,7 @@ export class SqliteLibraryBackups implements LibraryBackups {
       } finally {
         backup.close();
       }
-      await copyFile(temporaryPath, filePath);
+      await replaceFile(temporaryPath, filePath);
     });
   }
 

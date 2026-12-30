@@ -1,4 +1,4 @@
-import {queryOptions, useQueryClient} from '@tanstack/react-query';
+import {queryOptions, useMutation, useQueryClient} from '@tanstack/react-query';
 import {useEffect} from 'react';
 import {useSnackbarStore} from '../components/snackbar-store';
 import {messages} from '../messages';
@@ -11,9 +11,23 @@ export const applicationUpdateQuery = queryOptions({
   queryFn: () => window.estante.getApplicationUpdate(),
 });
 
+export function useInstallApplicationUpdate() {
+  const showMessage = useSnackbarStore(state => state.showMessage);
+
+  return useMutation({
+    mutationFn: () => window.estante.installApplicationUpdate(),
+    onSuccess: result => {
+      if (!result.ok) {
+        showMessage(updateMessages.errors[result.error.code]);
+      }
+    },
+  });
+}
+
 export function useApplicationUpdateChanges(): void {
   const queryClient = useQueryClient();
   const showMessage = useSnackbarStore(state => state.showMessage);
+  const {mutate: installApplicationUpdate} = useInstallApplicationUpdate();
   useEffect(
     () =>
       window.estante.onApplicationUpdateChanged(update => {
@@ -23,12 +37,12 @@ export function useApplicationUpdateChanges(): void {
             action: {
               label: updateMessages.restart,
               onPress: () => {
-                void window.estante.installApplicationUpdate();
+                installApplicationUpdate();
               },
             },
           });
         }
       }),
-    [queryClient, showMessage],
+    [queryClient, showMessage, installApplicationUpdate],
   );
 }

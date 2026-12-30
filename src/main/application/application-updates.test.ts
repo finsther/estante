@@ -8,6 +8,7 @@ const findNewVersion = vi.fn<ApplicationUpdater['findNewVersion']>();
 const downloadNewVersion = vi.fn<ApplicationUpdater['downloadNewVersion']>();
 const restartAndInstall = vi.fn<ApplicationUpdater['restartAndInstall']>();
 const updateFailed = vi.fn();
+let isGameRunning: boolean;
 let shownUpdates: ApplicationUpdate[];
 
 function createApplicationUpdates(): ApplicationUpdates {
@@ -15,6 +16,7 @@ function createApplicationUpdates(): ApplicationUpdates {
     updater: {isAvailable, findNewVersion, downloadNewVersion, restartAndInstall},
     events: {applicationUpdateChanged: update => shownUpdates.push(update)},
     updateFailed,
+    isAnyGameRunning: () => isGameRunning,
   });
 }
 
@@ -22,6 +24,7 @@ describe('ApplicationUpdates', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     shownUpdates = [];
+    isGameRunning = false;
     isAvailable.mockReturnValue(true);
     findNewVersion.mockResolvedValue('0.8.0');
     downloadNewVersion.mockResolvedValue(undefined);
@@ -97,5 +100,14 @@ describe('ApplicationUpdates', () => {
     await updates.check();
     updates.install();
     expect(restartAndInstall).toHaveBeenCalledOnce();
+  });
+
+  it('does not restart while a game is open', async () => {
+    const updates = createApplicationUpdates();
+    await updates.check();
+    isGameRunning = true;
+
+    expect(updates.install()).toEqual({ok: false, error: {code: 'gameRunning'}});
+    expect(restartAndInstall).not.toHaveBeenCalled();
   });
 });

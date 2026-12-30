@@ -1,4 +1,5 @@
 import type {ApplicationUpdate} from '../../shared/model/application-update';
+import {failure, success, type Result} from '../../shared/result';
 import type {ApplicationUpdater} from '../ports/application-updater';
 
 export interface ApplicationUpdateEvents {
@@ -9,6 +10,7 @@ export interface ApplicationUpdatesDependencies {
   readonly updater: ApplicationUpdater;
   readonly events: ApplicationUpdateEvents;
   readonly updateFailed: (error: unknown) => void;
+  readonly isAnyGameRunning: () => boolean;
 }
 
 export class ApplicationUpdates {
@@ -45,10 +47,15 @@ export class ApplicationUpdates {
     }
   }
 
-  install(): void {
+  // Restarting stops following the games that are open, which would cut their playtime short.
+  install(): Result<undefined, 'gameRunning'> {
+    if (this.dependencies.isAnyGameRunning()) {
+      return failure('gameRunning');
+    }
     if (this.update.status === 'ready') {
       this.dependencies.updater.restartAndInstall();
     }
+    return success(undefined);
   }
 
   // The download reports progress many times a second, but only whole percentages are shown.

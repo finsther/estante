@@ -198,7 +198,7 @@ describe('syncStoreLibrary', () => {
   it('is not repeated by adding its executable, which brings it back when it was removed', async () => {
     await syncSteamLibrary();
     const gameId = onlyGameId();
-    const dependencies = {...library, clock: () => addedAt};
+    const dependencies = {...library, clock: () => addedAt, isSharedFolder: () => false};
 
     expect(addGameExecutable(dependencies, hollowKnightExecutable)).toEqual({
       ok: false,
