@@ -2,7 +2,7 @@
 
 A desktop library for the games installed on your computer. Windows 11 first, offline first, dark theme with Material 3 Expressive.
 
-- Gathers the games in your folders and the ones installed in Steam, and opens them.
+- Gathers the games in your folders and the ones installed in Steam, Epic Games and GOG, and opens them.
 - Counts how long you play each game opened from Estante.
 - Shows genres, descriptions, banners and achievements, and lets you correct the details and choose your own images.
 - Marks your favorite games, groups games in collections, and filters the library by them.
@@ -11,21 +11,20 @@ The interface is in Spanish and English.
 
 ## Download
 
-Get the installer from [Releases](https://github.com/finsther/estante/releases/latest). It installs Estante for your Windows user, without administrator rights. From 0.7.0 on, Estante downloads new versions by itself and installs them when you quit it, or right away if you choose **Reiniciar**. To uninstall it, go to **Settings → Apps → Installed apps** in Windows.
+Get the installer from [Releases](https://github.com/finsther/estante/releases/latest). It installs Estante for your Windows user, without administrator rights. The installer is not signed, so Windows warns the first time it runs: choose **Más información** and then **Ejecutar de todas formas**.
+
+From 0.7.0 on, Estante downloads new versions by itself and installs them when you quit it, or right away if you choose **Reiniciar**. To uninstall it, go to **Settings → Apps → Installed apps** in Windows.
 
 See the [privacy policy](PRIVACY.md) for what Estante stores and what it sends to other services.
 
-## Requirements
+## First steps
 
-- Node.js 24 (see `.tool-versions`)
-- pnpm through Corepack: `corepack enable`
+1. The games installed in Steam, Epic Games and GOG appear by themselves.
+2. For the others, choose **Añadir juego → Añadir carpeta de juegos** and pick the folder that holds the folders of your games, such as `D:\Games`. Each folder inside it is a game.
+3. For a game kept somewhere else, choose **Añadir juego → Añadir un ejecutable** and pick its `.exe`.
+4. If a game opens the wrong program, choose another one in **Detalles → Cambiar ejecutable**.
 
-## Getting started
-
-```bash
-pnpm install
-pnpm dev
-```
+Genres, descriptions and banners need a [RAWG key](#game-metadata), and automatic covers need [access to IGDB](#game-covers). Without them everything else works, and you can write the details and choose the images yourself.
 
 ## Store games
 
@@ -61,6 +60,12 @@ An achievement that 10% of the players or fewer have is rare and wears gold. Ste
 - Every other game: Estante looks for the game's name in Steam's store and reads its list from `IPlayerService/GetGameAchievements`. Neither request needs a key. Steam does not document these two addresses, so they may change without notice; the lists already saved keep working.
 
 Lists are saved, so they work offline, and are refreshed once a week.
+
+## Playtime
+
+Estante counts the time of the games opened from it while it runs, in the tray too: closing the window leaves it there unless **Ajustes → Sistema → Seguir en la bandeja al cerrar** is off. The time the computer spends asleep is not counted.
+
+A game is running while any program in its folder is, so one that starts with a launcher counts whole. When its executable was chosen in another folder, the programs in that one count too. An executable in a folder it shares with other programs, such as Downloads or a folder with several games, counts only itself.
 
 ## Statistics
 
@@ -115,6 +120,16 @@ A opens the on-screen keyboard too, except in the search of Inicio once it shows
 
 Estante only listens to the controller while its window is in front, so it never moves behind a game. Choosing a file still needs a keyboard or a mouse.
 
+## Development
+
+It takes Node.js 24 (see `.tool-versions`) and pnpm, which comes through Corepack:
+
+```bash
+corepack enable
+pnpm install
+pnpm dev
+```
+
 ## Scripts
 
 | Script                   | What it does                                                                    |
@@ -162,7 +177,7 @@ Without a signature, an update is only checked against the SHA-512 in `latest.ym
 
 ## Code signing
 
-Releases are not signed, so Windows SmartScreen warns the first time the installer runs: choose "Más información" and then "Ejecutar de todas formas".
+Releases are not signed, which is why Windows SmartScreen warns the first time the installer runs.
 
 ## Layout
 
