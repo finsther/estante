@@ -595,6 +595,7 @@ export const spanishMexicoMessages = {
       folderAlreadyAdded: 'Esa carpeta ya está en tu biblioteca.',
       noFolders: 'Añade la carpeta donde guardas tus juegos para empezar.',
       scanAgain: 'Escanear de nuevo',
+      scanFailed: 'No se pudo escanear la carpeta. Inténtalo de nuevo.',
       scanning: (scannedFolderCount: number, totalFolderCount: number) =>
         `Escaneando ${numberFormat.format(scannedFolderCount)} de ${numberFormat.format(totalFolderCount)}`,
       lastScan: (scannedAt: Date) => `Último escaneo: ${dateTimeFormat.format(scannedAt)}`,
@@ -722,6 +723,9 @@ export const spanishMexicoMessages = {
         readyAnnouncement: (version: string) => `La versión ${version} de Estante está lista.`,
         check: 'Buscar',
         restart: 'Reiniciar',
+        errors: {
+          gameRunning: 'Cierra el juego que tienes abierto antes de reiniciar Estante.',
+        },
       },
     },
   },

@@ -262,6 +262,20 @@ export class SqliteGameRepository implements GameRepository {
       .get();
   }
 
+  findLocalGameByExecutable(executablePath: string): LocalGameEntry | undefined {
+    return this.database
+      .select(localGameColumns)
+      .from(games)
+      .innerJoin(gameLaunch, eq(gameLaunch.gameId, games.id))
+      .where(
+        and(
+          eq(games.store, LOCAL_STORE),
+          or(eq(gameLaunch.executablePath, executablePath), eq(games.storeGameId, executablePath)),
+        ),
+      )
+      .get();
+  }
+
   listLocalGames(): LocalGameEntry[] {
     return this.database
       .select(localGameColumns)
@@ -393,7 +407,9 @@ function insertLocalGame(transaction: EstanteTransaction, newGame: NewLocalGame)
     .insert(games)
     .values({
       store: LOCAL_STORE,
-      storeGameId: newGame.gameFolderPath,
+      storeGameId:
+        newGame.standaloneName === undefined ? newGame.gameFolderPath : newGame.executablePath,
+      storeName: newGame.standaloneName ?? null,
       libraryFolderId: newGame.libraryFolderId,
       addedAt: newGame.addedAt,
     })

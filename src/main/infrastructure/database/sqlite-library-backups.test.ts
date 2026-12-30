@@ -1,4 +1,5 @@
 import BetterSqlite3 from 'better-sqlite3';
+import {existsSync} from 'node:fs';
 import {copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -136,6 +137,26 @@ describe('SqliteLibraryBackups', () => {
       'cover of Celeste',
     );
     expect(newComputer.database.$client.pragma('foreign_key_check')).toEqual([]);
+  });
+
+  it('leaves the previous backup whole when the new one cannot be written', async () => {
+    const computer = await createComputer('home');
+    await computer.backups.save(backupPath, savedAt);
+    // A folder where the new file would be written stands for a disk with no room left.
+    await mkdir(`${backupPath}.partial`);
+
+    await expect(computer.backups.save(backupPath, endedAt)).rejects.toThrow();
+
+    expect(computer.backups.read(backupPath)).toMatchObject({ok: true, value: {savedAt}});
+  });
+
+  it('replaces the previous backup and leaves no other file next to it', async () => {
+    const computer = await createComputer('home');
+    await computer.backups.save(backupPath, savedAt);
+    await computer.backups.save(backupPath, endedAt);
+
+    expect(computer.backups.read(backupPath)).toMatchObject({ok: true, value: {savedAt: endedAt}});
+    expect(existsSync(`${backupPath}.partial`)).toBe(false);
   });
 
   it('keeps the replaced library, which can be restored too', async () => {

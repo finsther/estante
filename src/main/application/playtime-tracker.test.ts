@@ -63,6 +63,7 @@ describe('PlaytimeTracker', () => {
       sessions: library.sessions,
       events: {runningGamesChanged},
       clock: () => new Date(),
+      isSharedFolder: () => false,
       checkFailed,
     });
   });
@@ -297,40 +298,80 @@ describe('PlaytimeTracker', () => {
   });
 });
 
+const ownFolder = (): boolean => false;
+
 describe('gameProcessMatcher', () => {
   it('compares paths without regard to case', () => {
-    expect(gameProcessMatcher(hades)(process('d:\\JUEGOS\\hades\\HADES.EXE'))).toBe(true);
+    expect(gameProcessMatcher(hades, ownFolder)(process('d:\\JUEGOS\\hades\\HADES.EXE'))).toBe(
+      true,
+    );
   });
 
   it('does not take a folder that only starts with the same name', () => {
-    expect(gameProcessMatcher(hades)(process('D:\\Juegos\\Hades II\\Hades2.exe'))).toBe(false);
+    expect(gameProcessMatcher(hades, ownFolder)(process('D:\\Juegos\\Hades II\\Hades2.exe'))).toBe(
+      false,
+    );
   });
 
   it('falls back to the executable name when Windows hides the path', () => {
-    const isHades = gameProcessMatcher(hades);
+    const isHades = gameProcessMatcher(hades, ownFolder);
 
     expect(isHades({executableName: 'Hades.exe', executablePath: undefined})).toBe(true);
     expect(isHades({executableName: 'Steam.exe', executablePath: undefined})).toBe(false);
   });
 
   it('counts only the executable of a game kept at the root of a drive', () => {
-    const isRootGame = gameProcessMatcher({
-      store: 'local',
-      executablePath: 'E:\\Juego.exe',
-      launchArguments: '',
-      gameFolderPath: 'E:\\',
-    });
+    const isRootGame = gameProcessMatcher(
+      {
+        store: 'local',
+        executablePath: 'E:\\Juego.exe',
+        launchArguments: '',
+        gameFolderPath: 'E:\\',
+      },
+      folderPath => folderPath === 'E:\\',
+    );
 
     expect(isRootGame(process('E:\\Juego.exe'))).toBe(true);
     expect(isRootGame(process('E:\\Otro\\Programa.exe'))).toBe(false);
   });
 
+  it('counts what is next to an executable chosen outside the folder of the game', () => {
+    const isLauncherGame = gameProcessMatcher(
+      {...hades, executablePath: 'E:\\Recomp\\Launcher.exe'},
+      ownFolder,
+    );
+
+    expect(isLauncherGame(process('E:\\Recomp\\Launcher.exe'))).toBe(true);
+    expect(isLauncherGame(process('E:\\Recomp\\game\\Hades.exe'))).toBe(true);
+    expect(isLauncherGame(hadesGame)).toBe(true);
+    expect(isLauncherGame(process('E:\\Otro\\Programa.exe'))).toBe(false);
+  });
+
+  it('counts only the executable of a game in a folder it shares', () => {
+    const downloads = 'C:\\Users\\Ana\\Downloads';
+    const isLooseGame = gameProcessMatcher(
+      {
+        store: 'local',
+        executablePath: `${downloads}\\Celeste.exe`,
+        launchArguments: '',
+        gameFolderPath: downloads,
+      },
+      folderPath => folderPath === downloads,
+    );
+
+    expect(isLooseGame(process(`${downloads}\\Celeste.exe`))).toBe(true);
+    expect(isLooseGame(process(`${downloads}\\Instalador.exe`))).toBe(false);
+  });
+
   it("never counts Steam's own programs or the installers a game brings", () => {
-    const isSteamGame = gameProcessMatcher({
-      store: 'steam',
-      storeGameId: '1145360',
-      gameFolderPath: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Hades',
-    });
+    const isSteamGame = gameProcessMatcher(
+      {
+        store: 'steam',
+        storeGameId: '1145360',
+        gameFolderPath: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Hades',
+      },
+      ownFolder,
+    );
     const steamFolder = 'C:\\Program Files (x86)\\Steam';
     const gameFolder = `${steamFolder}\\steamapps\\common\\Hades`;
 

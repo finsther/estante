@@ -3,6 +3,7 @@ import type {CoverProviderAccess} from '../ports/cover-provider-access';
 import type {SearchedGame} from '../ports/game-cover-provider';
 import type {GameCoverRepository, GameCoverSearch} from '../ports/game-cover-repository';
 import type {GameRepository} from '../ports/game-repository';
+import {lookUpEachGame} from './look-up-each-game';
 import {runOnePassAtATime} from './run-one-pass-at-a-time';
 
 export interface SyncGameCoversDependencies {
@@ -36,7 +37,7 @@ function isSearchDue(
   );
 }
 
-// A rejected search stops the pass, so an offline start leaves every game awaiting for the next one.
+// A game whose search fails stays awaiting for the next pass.
 async function syncAwaitingCovers({
   games,
   covers,
@@ -48,7 +49,7 @@ async function syncAwaitingCovers({
     return;
   }
   // The user may call a game anything, so only its original information says which game it is.
-  for (const {id, originalInformation} of games.list()) {
+  await lookUpEachGame(games.list(), async ({id, originalInformation}) => {
     const searchedGame: SearchedGame = {
       name: originalInformation.name,
       releaseYear: originalInformation.releaseYear,
@@ -57,5 +58,5 @@ async function syncAwaitingCovers({
       const cover = await provider.findCover(searchedGame);
       covers.saveSearch(id, {searchedGame, searchedAt: clock(), cover});
     }
-  }
+  });
 }

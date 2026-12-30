@@ -7,6 +7,7 @@ import {ApplicationUpdates} from './application/application-updates';
 import {createDownloadProviderImages} from './application/download-provider-images';
 import {PlaytimeTracker} from './application/playtime-tracker';
 import {createScanLibraryFolder} from './application/scan-library-folder';
+import {createIsSharedFolder, type IsSharedFolder} from './application/shared-folders';
 import {createSyncAchievements} from './application/sync-achievements';
 import {createSyncGameCovers} from './application/sync-game-covers';
 import {createSyncGameMetadata} from './application/sync-game-metadata';
@@ -55,6 +56,7 @@ import {
   ElectronLoginItem,
   START_IN_TRAY_ARGUMENT,
 } from './infrastructure/system/electron-login-item';
+import {listSystemFolders} from './infrastructure/system/list-system-folders';
 import {openWindowsRegistry} from './infrastructure/system/open-windows-registry';
 import {WorkerLibraryFolderScanner} from './infrastructure/worker/worker-library-folder-scanner';
 import {registerRequestHandlers} from './ipc/register-request-handlers';
@@ -113,6 +115,7 @@ async function openGogRegistry(): Promise<GogRegistry | undefined> {
 // Reading processes needs Windows and koffi's native module; without either, Estante still runs, only without playtime.
 async function createPlaytimeTracker(
   database: EstanteDatabase,
+  isSharedFolder: IsSharedFolder,
 ): Promise<PlaytimeTracker | undefined> {
   if (process.platform !== 'win32') {
     return undefined;
@@ -124,6 +127,7 @@ async function createPlaytimeTracker(
       sessions: new SqlitePlaySessionRepository(database),
       events: rendererPlaytimeEvents,
       clock: () => new Date(),
+      isSharedFolder,
       checkFailed: error => {
         log.warn('Running games could not be checked', messageOf(error));
       },
@@ -245,7 +249,11 @@ async function start(): Promise<void> {
     },
   };
 
-  const playtime = await createPlaytimeTracker(database);
+  const isSharedFolder = createIsSharedFolder({
+    libraryFolders,
+    systemFolderPaths: listSystemFolders(),
+  });
+  const playtime = await createPlaytimeTracker(database, isSharedFolder);
 
   const gogRegistry = await openGogRegistry();
   const syncStoreLibrary = createSyncStoreLibrary({
@@ -267,6 +275,7 @@ async function start(): Promise<void> {
     updateFailed: error => {
       log.warn('Estante could not be updated', messageOf(error));
     },
+    isAnyGameRunning: () => playtime !== undefined && playtime.runningGameIds().length > 0,
   });
 
   function syncStoreLibrariesInBackground(): void {
@@ -279,6 +288,7 @@ async function start(): Promise<void> {
 
   registerRequestHandlers({
     applicationUpdates,
+    isSharedFolder,
     libraryFolders,
     games,
     metadata,

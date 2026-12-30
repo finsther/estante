@@ -225,7 +225,7 @@ const checkForApplicationUpdate = vi.fn<EstanteApi['checkForApplicationUpdate']>
   Promise.resolve(undefined),
 );
 const installApplicationUpdate = vi.fn<EstanteApi['installApplicationUpdate']>(() =>
-  Promise.resolve(undefined),
+  Promise.resolve({ok: true, value: undefined}),
 );
 let systemSettings: SystemSettings;
 const changeSystemSettings = vi.fn<EstanteApi['changeSystemSettings']>(settingsChange => {
@@ -1176,6 +1176,18 @@ describe('Application', () => {
     ).toBeDefined();
     await userEvent.click(screen.getByRole('button', {name: 'Reiniciar'}));
     expect(installApplicationUpdate).toHaveBeenCalledOnce();
+  });
+
+  it('asks to close the open game before restarting to update', async () => {
+    applicationUpdate = {status: 'ready', version: '0.8.0'};
+    installApplicationUpdate.mockResolvedValueOnce({ok: false, error: {code: 'gameRunning'}});
+    renderApplication('/settings');
+
+    await userEvent.click(await screen.findByRole('button', {name: 'Reiniciar'}));
+
+    expect(
+      await screen.findByText('Cierra el juego que tienes abierto antes de reiniciar Estante.'),
+    ).toBeDefined();
   });
 
   it('offers no updates outside the installed app', async () => {

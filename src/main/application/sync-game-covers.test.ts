@@ -117,6 +117,20 @@ describe('syncing game covers', () => {
     expect(awaitingImageUrls()).toEqual([]);
   });
 
+  it('goes on with the next games when the provider answers wrongly about one', async () => {
+    library.games.addLocalGame({
+      libraryFolderId: null,
+      gameFolderPath: '/games/Another',
+      executablePath: '/games/Another/Another.exe',
+      addedAt: firstSync,
+    });
+    findCover.mockRejectedValueOnce(new Error('Unexpected answer'));
+
+    await expect(sync()).rejects.toThrow('Unexpected answer');
+
+    expect(awaitingImageUrls()).toEqual([preyCover.imageUrl]);
+  });
+
   it('leaves the game awaiting when the provider cannot be reached', async () => {
     findCover.mockRejectedValueOnce(new Error('getaddrinfo ENOTFOUND api.igdb.com'));
 

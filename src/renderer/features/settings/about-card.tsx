@@ -1,6 +1,6 @@
 import {useQuery} from '@tanstack/react-query';
 import type {ApplicationUpdate} from '../../../shared/model/application-update';
-import {applicationUpdateQuery} from '../../api/application-update';
+import {applicationUpdateQuery, useInstallApplicationUpdate} from '../../api/application-update';
 import {queryKeys} from '../../api/query-keys';
 import {Button} from '../../components/button';
 import {Icon} from '../../components/icon';
@@ -22,6 +22,7 @@ function updateStatus(update: ApplicationUpdate): string {
 }
 
 function UpdateButton({status}: {status: ApplicationUpdate['status']}) {
+  const installApplicationUpdate = useInstallApplicationUpdate();
   if (status === 'unavailable') {
     return null;
   }
@@ -31,7 +32,7 @@ function UpdateButton({status}: {status: ApplicationUpdate['status']}) {
         variant="filled"
         iconName="restart_alt"
         onPress={() => {
-          void window.estante.installApplicationUpdate();
+          installApplicationUpdate.mutate();
         }}
       >
         {updateMessages.restart}

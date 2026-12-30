@@ -27,7 +27,7 @@ export const games = sqliteTable(
     libraryFolderId: integer('library_folder_id').references(() => libraryFolders.id, {
       onDelete: 'set null',
     }),
-    // The name the store gives the game; a local game is named after its folder.
+    // The name the store gives the game; a local game is named after its folder and has none, unless it shares the folder.
     storeName: text('store_name'),
     addedAt: integer('added_at', {mode: 'timestamp_ms'}).notNull(),
     // A game uninstalled from its store, or whose folder was removed, leaves the library but keeps its playtime for when it comes back.

@@ -2,6 +2,7 @@ import type {Clock} from '../ports/clock';
 import type {GameMetadataProvider} from '../ports/game-metadata-provider';
 import type {GameMetadataRepository} from '../ports/game-metadata-repository';
 import type {LibraryEvents} from '../ports/library-events';
+import {lookUpEachGame} from './look-up-each-game';
 import {runOnePassAtATime} from './run-one-pass-at-a-time';
 
 export interface SyncGameMetadataDependencies {
@@ -26,7 +27,7 @@ export function createSyncGameMetadata(
   return runOnePassAtATime(() => syncAwaitingGames(dependencies));
 }
 
-// A rejected lookup stops the pass, so an offline start leaves every game awaiting for the next one.
+// A game whose lookup fails stays awaiting for the next pass.
 async function syncAwaitingGames({
   metadata,
   metadataProviders,
@@ -40,13 +41,14 @@ async function syncAwaitingGames({
   const retryGamesNotFoundBefore = new Date(
     clock().getTime() - NOT_FOUND_RETRY_INTERVAL_IN_MILLISECONDS,
   );
-  for (const game of metadata.listGamesAwaitingMetadata(provider.id, retryGamesNotFoundBefore)) {
-    const providerGame = await provider.findGame(game.gameName);
+  const awaitingGames = metadata.listGamesAwaitingMetadata(provider.id, retryGamesNotFoundBefore);
+  await lookUpEachGame(awaitingGames, async ({gameId, gameName}) => {
+    const providerGame = await provider.findGame(gameName);
     if (providerGame === undefined) {
-      metadata.saveNoProviderGame(game.gameId, provider.id, clock());
+      metadata.saveNoProviderGame(gameId, provider.id, clock());
     } else {
-      metadata.saveProviderGame(game.gameId, provider.id, providerGame, clock());
+      metadata.saveProviderGame(gameId, provider.id, providerGame, clock());
       events.libraryChanged();
     }
-  }
+  });
 }
